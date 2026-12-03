@@ -6,6 +6,7 @@
 <meta name="theme-color" content="#0f4c5c">
 <title>جسور الاستجابة V2 | منصة الإغاثة الميدانية</title>
 <script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -84,6 +85,7 @@
 </div>
 
 <!-- إشعار -->
+<div id="syncBadge" class="fixed bottom-3 right-3 z-[55] px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-200 text-slate-600 shadow opacity-90">جارٍ الاتصال…</div>
 <div id="toast" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-[60] px-4 py-3 rounded-xl text-white text-sm font-bold shadow-xl opacity-0 pointer-events-none max-w-[92%] text-center"></div>
 
 <script>
@@ -138,7 +140,45 @@ function toast(msg, type='ok'){
 function shake(id){ const el=document.getElementById(id); if(!el) return; el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); el.focus(); }
 
 /* ===================== التخزين ===================== */
-function save(){ try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch(e){ toast('تعذّر الحفظ في ذاكرة المتصفح','err'); } }
+/* ===================== المزامنة السحابية (Supabase) ===================== */
+const SB_URL = 'https://qqblgfwujlvvngknaqow.supabase.co';
+const SB_KEY = 'sb_publishable_DX-RX0_67fsD6Ilc4KBC_w_oZ2hHjuM';
+const SB_ROW = 'main';
+const sb = (window.supabase && window.supabase.createClient) ? window.supabase.createClient(SB_URL, SB_KEY) : null;
+let cloudTimer = null, lastPushed = '', pendingRender = false;
+function syncBadge(txt, cls){ const b=document.getElementById('syncBadge'); if(!b) return; b.textContent=txt; b.className='fixed bottom-3 right-3 z-[55] px-2.5 py-1 rounded-full text-[11px] font-bold shadow '+cls; }
+function pushCloud(){
+  if(!sb) return;
+  clearTimeout(cloudTimer);
+  cloudTimer = setTimeout(async ()=>{
+    const json = JSON.stringify(state); lastPushed = json;
+    syncBadge('جارٍ الحفظ…','bg-amber-100 text-amber-800');
+    const { error } = await sb.from('jusoor_state').upsert({ id:SB_ROW, data:state, updated_at:new Date().toISOString() });
+    if(error){ syncBadge('غير متصل — محفوظ على الجهاز','bg-red-100 text-red-700'); }
+    else syncBadge('متزامن ●','bg-emerald-100 text-emerald-800');
+  }, 400);
+}
+function isTyping(){ const a=document.activeElement; return a && (a.tagName==='INPUT'||a.tagName==='TEXTAREA'||a.tagName==='SELECT'); }
+function applyRemote(data){
+  if(!data || !Array.isArray(data.gaps)) return;
+  const json = JSON.stringify(data);
+  if(json === JSON.stringify(state)) return;
+  state = data; try{ localStorage.setItem(STORAGE_KEY, json); }catch(e){}
+  if(isTyping()){ pendingRender = true; } else { render(); }
+}
+document.addEventListener('focusout', ()=>{ setTimeout(()=>{ if(pendingRender && !isTyping()){ pendingRender=false; render(); } }, 300); });
+async function initCloud(){
+  if(!sb){ syncBadge('وضع بلا اتصال','bg-slate-200 text-slate-600'); return; }
+  const { data, error } = await sb.from('jusoor_state').select('data').eq('id', SB_ROW).maybeSingle();
+  if(error){ syncBadge('غير متصل — محفوظ على الجهاز','bg-red-100 text-red-700'); return; }
+  if(data && data.data){ applyRemote(data.data); syncBadge('متزامن ●','bg-emerald-100 text-emerald-800'); }
+  else { pushCloud(); }
+  sb.channel('jusoor-live').on('postgres_changes', { event:'*', schema:'public', table:'jusoor_state', filter:'id=eq.'+SB_ROW }, p=>{
+    if(p.new && p.new.data){ applyRemote(p.new.data); syncBadge('متزامن ●','bg-emerald-100 text-emerald-800'); }
+  }).subscribe();
+  window.addEventListener('online', ()=>pushCloud());
+}
+function save(){ try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch(e){ toast('تعذّر الحفظ في ذاكرة المتصفح','err'); } pushCloud(); }
 function load(){
   try { const raw=localStorage.getItem(STORAGE_KEY); if(raw){ const s=JSON.parse(raw); if(s && Array.isArray(s.gaps)) return s; } } catch(e){}
   return null;
@@ -657,8 +697,9 @@ function render(){
 
 /* ===================== التشغيل ===================== */
 state = load();
-if(!state){ state = seedData(); save(); }
+if(!state){ state = seedData(); try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }catch(e){} }
 render();
+initCloud();
 </script>
 </body>
 </html>
