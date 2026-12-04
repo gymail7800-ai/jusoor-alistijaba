@@ -114,7 +114,12 @@ function gapLine(g, i) {
 
 /* ---------------- الأوامر ---------------- */
 async function cmdGaps(chatId) {
-  const gaps = await loadGaps();
+  let gaps;
+  try {
+    gaps = await loadGaps();
+  } catch {
+    return send(chatId, "⚠️ تعذّر جلب بيانات المنصة الآن. افتح الموقع مباشرة:", { reply_markup: MAIN_KEYBOARD });
+  }
   const open = openGaps(gaps);
   if (!open.length) {
     return send(chatId, "لا توجد فجوات جاهزة للتمويل حاليًا. ستصلك أي فجوة جديدة فور تسجيلها.", {
@@ -134,7 +139,13 @@ async function cmdGaps(chatId) {
 }
 
 async function cmdLatest(chatId) {
-  const gaps = (await loadGaps()).slice(-3).reverse();
+  let all;
+  try {
+    all = await loadGaps();
+  } catch {
+    return send(chatId, "⚠️ تعذّر جلب بيانات المنصة الآن.", { reply_markup: MAIN_KEYBOARD });
+  }
+  const gaps = all.slice(-3).reverse();
   if (!gaps.length) return send(chatId, "لا توجد سجلات بعد.");
   return send(chatId, "🆕 <b>أحدث الفجوات</b>\n\n" + gaps.map(gapLine).join("\n\n"), {
     reply_markup: MAIN_KEYBOARD,
@@ -142,7 +153,12 @@ async function cmdLatest(chatId) {
 }
 
 async function cmdStats(chatId) {
-  const gaps = await loadGaps();
+  let gaps;
+  try {
+    gaps = await loadGaps();
+  } catch {
+    return send(chatId, "⚠️ تعذّر جلب إحصائيات المنصة الآن.", { reply_markup: MAIN_KEYBOARD });
+  }
   const funded = gaps.filter((g) => g.funding);
   const delivered = gaps.filter((g) => g.status === "delivered");
   const fundedValue = funded.reduce((s, g) => s + Number(g.funding?.price || 0), 0);
@@ -262,7 +278,13 @@ async function broadcast(st, text) {
 }
 
 async function detectAndAnnounce(st) {
-  const gaps = await loadGaps();
+  let gaps;
+  try {
+    gaps = await loadGaps();
+  } catch (e) {
+    console.error("تعذّر قراءة بيانات المنصة:", e.message);
+    return false;
+  }
   const gapIds = gaps.map((g) => g.id);
   const fundedIds = gaps.filter((g) => g.funding).map((g) => g.id);
 
