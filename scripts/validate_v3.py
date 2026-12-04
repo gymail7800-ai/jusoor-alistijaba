@@ -38,7 +38,7 @@ assert "sb_publishable_" not in source
 assert "jusoor_response_v2" not in source, "V3 must not reuse V2 local storage"
 
 script_blocks = re.findall(r"<script([^>]*)>([\s\S]*?)</script>", source, re.IGNORECASE)
-inline_scripts = [body for attrs, body in script_blocks if not re.search(r"\\bsrc\\s*=", attrs, re.IGNORECASE)]
+inline_scripts = [body for attrs, body in script_blocks if not re.search(r"\bsrc\s*=", attrs, re.IGNORECASE)]
 assert len(inline_scripts) == 1, f"Expected one inline script, found {len(inline_scripts)}"
 with tempfile.NamedTemporaryFile("w", suffix=".js", encoding="utf-8") as js_file:
     js_file.write(inline_scripts[0])
