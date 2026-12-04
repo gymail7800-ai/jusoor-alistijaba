@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5">
 <meta name="theme-color" content="#0f4c5c">
-<title>جسور الاستجابة V2 | منصة الإغاثة الميدانية</title>
+<title>جسور الاستجابة V3 | بيئة التطوير والمعاينة</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -45,7 +45,7 @@
     <div class="rounded-2xl p-4 text-white" style="background:linear-gradient(135deg,#0f4c5c,#0f766e);">
       <div class="flex items-start justify-between gap-2">
         <div>
-          <h1 class="text-2xl font-extrabold">جسور الاستجابة <span class="text-xs bg-amber-400 text-slate-900 rounded-full px-2 py-0.5 align-middle">V2</span></h1>
+          <h1 class="text-2xl font-extrabold">جسور الاستجابة <span class="text-xs bg-amber-400 text-slate-900 rounded-full px-2 py-0.5 align-middle">V3 Preview</span></h1>
           <p class="text-sm opacity-90 mt-1">منصة ميدانية لربط الفجوات الإنسانية الموثّقة بالمانحين والموردين المحليين بشفافية كاملة</p>
         </div>
         <button style="display:none" data-old-reset="1" class="btn bg-white/15 hover:bg-white/25 text-xs whitespace-nowrap">↺ إعادة البيانات التجريبية</button>
@@ -53,6 +53,11 @@
       <div class="flex flex-wrap items-center justify-between gap-2 mt-3 pt-2 border-t border-white/15"><div id="authBar" class="flex flex-wrap items-center gap-2"></div><button onclick="openNotifModal()" class="relative px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-xs font-bold flex items-center gap-1.5"><span>🔔</span><span>الإشعارات</span><span id="notifBadge" class="hidden px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-[10px]">0</span></button></div><div id="stats" class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-4"></div>
     </div>
   </header>
+
+  <section class="mb-4 rounded-xl border border-amber-300 bg-amber-50 p-3 text-amber-950" role="alert">
+    <div class="font-extrabold text-sm">⚠️ نسخة تطوير ومعاينة معزولة — V3</div>
+    <p class="mt-1 text-xs leading-6">هذه نسخة اختبار محلية: لا تتصل بقاعدة بيانات الإنتاج ولا تزامن البيانات سحابياً. لا تُدخل بيانات مستفيدين حقيقية أو معلومات مالية أو إحداثيات حساسة. تسجيل الدخول والصلاحيات في هذه النسخة تجريبية وليست حماية أمنية معتمدة.</p>
+  </section>
 
   <!-- التبويبات -->
   <nav class="flex flex-wrap gap-2 mb-4 sticky top-0 z-20 py-2" style="background:#f1f5f4;">
@@ -68,7 +73,7 @@
   <section id="view-admin" class="view hidden space-y-4"></section></main><div id="loginModal" class="hidden fixed inset-0 z-50 bg-black/60 items-center justify-center p-4"><div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4"><div class="flex items-center justify-between border-b pb-2"><h3 class="font-extrabold text-base text-emerald-900">🔐 تسجيل الدخول</h3><button onclick="closeLoginModal()" class="text-slate-400 hover:text-slate-700 font-bold">✕</button></div><form onsubmit="doLogin(event)" class="space-y-3"><div><label class="block text-xs font-bold text-slate-700 mb-1">رقم الهاتف (للمندوب) أو كود المانح أو admin</label><input id="loginUser" required placeholder="مثال: 770112233 أو DONOR-01 أو admin" class="w-full border rounded-xl p-2.5 text-sm" dir="ltr"></div><div><label class="block text-xs font-bold text-slate-700 mb-1">كلمة المرور</label><input id="loginPass" type="password" required placeholder="••••" class="w-full border rounded-xl p-2.5 text-sm" dir="ltr"></div><p id="loginErr" class="hidden text-xs text-rose-600 font-bold"></p><div class="flex gap-2 pt-1"><button type="submit" class="flex-1 btn bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-bold">دخول</button><button type="button" onclick="closeLoginModal()" class="btn bg-slate-100 text-slate-700 text-sm">إلغاء</button></div></form><p class="text-[11px] text-slate-400 border-t pt-2">حسابات تجريبية: مندوب (770112233 / 1234) • مانح (DONOR-01 / 1234) • مدير (admin / 2026)</p></div></div><div id="notifModal" class="hidden fixed inset-0 z-50 bg-black/60 items-center justify-center p-4"><div class="bg-white rounded-2xl max-w-lg w-full p-5 shadow-2xl space-y-3"><div class="flex items-center justify-between border-b pb-2"><h3 class="font-extrabold text-base text-emerald-900">🔔 سجل الإشعارات والتنبيهات</h3><div class="flex items-center gap-2"><button onclick="markAllNotifsRead()" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">تحديد الكل كمقروء</button><button onclick="closeNotifModal()" class="text-slate-400 hover:text-slate-700 font-bold">✕</button></div></div><div id="notifBody"></div></div></div>
 
   <footer class="text-center text-xs text-slate-500 mt-8">
-    جسور الاستجابة V2 — رسوم التشغيل والتوثيق ثابتة 7% من قيمة التوريد المختارة — البيانات محفوظة محلياً على هذا الجهاز (LocalStorage)
+    جسور الاستجابة V3 Preview — بيئة تطوير محلية معزولة؛ لا تعتمد الأرقام أو الرسوم أو البيانات التجريبية لاتخاذ قرارات مالية أو ميدانية.
   </footer>
 </div>
 
@@ -90,7 +95,7 @@
 
 <script>
 /* ===================== الإعدادات العامة ===================== */
-const STORAGE_KEY = 'jusoor_response_v2';
+const STORAGE_KEY = 'jusoor_response_v3_preview';
 const FEE_RATE = 0.07;
 const GOVS = ['عدن','لحج','أبين','تعز','مأرب','الحديدة','حضرموت','شبوة','الضالع','المهرة','البيضاء','إب','ذمار','حجة','صعدة','الجوف','عمران','ريمة','المحويت','صنعاء','أمانة العاصمة','سقطرى'];
 const NEEDS = ['سلال غذائية','مياه شرب (صهاريج)','خيام ومواد إيواء','حقائب نظافة وصحة','أدوية ومستلزمات طبية','بطانيات وكسوة شتوية','أدوات طبخ وأسطوانات غاز','حليب أطفال ومكملات غذائية'];
@@ -102,7 +107,7 @@ const STATUS = {
 const DUP_RADIUS_M = 300; // نصف قطر منع الازدواجية بالأمتار
 
 let state = null;
-let currentTab = localStorage.getItem('jusoor_v2_tab') || 'donor';
+let currentTab = localStorage.getItem('jusoor_v3_preview_tab') || 'donor';
 const gpsTemp = {};      // إحداثيات ملتقطة مؤقتاً لكل نموذج
 const selOffer = {};     // العرض المختار لكل فجوة في واجهة المانح
 let logFilter = { status:'all', q:'' };
@@ -144,7 +149,8 @@ function shake(id){ const el=document.getElementById(id); if(!el) return; el.cla
 const SB_URL = 'https://qqblgfwujlvvngknaqow.supabase.co';
 const SB_KEY = 'sb_publishable_DX-RX0_67fsD6Ilc4KBC_w_oZ2hHjuM';
 const SB_ROW = 'main';
-const sb = (window.supabase && window.supabase.createClient) ? window.supabase.createClient(SB_URL, SB_KEY) : null;
+// V3 SAFE PREVIEW: deliberately disconnected from the production Supabase project.
+const sb = null;
 let cloudTimer = null, lastPushed = '', pendingRender = false;
 function syncBadge(txt, cls){ const b=document.getElementById('syncBadge'); if(!b) return; b.textContent=txt; b.className='fixed bottom-3 right-3 z-[55] px-2.5 py-1 rounded-full text-[11px] font-bold shadow '+cls; }
 function pushCloud(){
@@ -168,7 +174,7 @@ function applyRemote(data){
 }
 document.addEventListener('focusout', ()=>{ setTimeout(()=>{ if(pendingRender && !isTyping()){ pendingRender=false; render(); } }, 300); });
 async function initCloud(){
-  if(!sb){ syncBadge('وضع بلا اتصال','bg-slate-200 text-slate-600'); return; }
+  if(!sb){ syncBadge('معاينة محلية — لا مزامنة','bg-slate-200 text-slate-600'); return; }
   const { data, error } = await sb.from('jusoor_state').select('data').eq('id', SB_ROW).maybeSingle();
   if(error){ syncBadge('غير متصل — محفوظ على الجهاز','bg-red-100 text-red-700'); return; }
   if(data && data.data){ applyRemote(data.data); syncBadge('متزامن ●','bg-emerald-100 text-emerald-800'); }
@@ -682,7 +688,7 @@ document.getElementById('certModal').addEventListener('click', e=>{ if(e.target.
 
 /* ===================== التنقل والعرض ===================== */
 function switchTab(t){
-  currentTab=t; localStorage.setItem('jusoor_v2_tab',t);
+  currentTab=t; localStorage.setItem('jusoor_v3_preview_tab',t);
   document.querySelectorAll('.tab-btn').forEach(b=>b.classList.toggle('active', b.dataset.tab===t));
   document.querySelectorAll('.view').forEach(v=>v.classList.add('hidden'));
   document.getElementById('view-'+t).classList.remove('hidden');
