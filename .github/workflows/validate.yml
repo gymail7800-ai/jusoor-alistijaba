@@ -1,0 +1,53 @@
+name: فحص الملفات
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  html-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: التأكد من بنية الصفحة الأساسية
+        run: |
+          set -e
+          test -s index.html
+          grep -q '<!DOCTYPE html>' index.html
+          grep -qi 'dir="rtl"' index.html
+          echo "بنية الصفحة سليمة، الحجم: $(wc -c < index.html) بايت"
+
+      - name: منع رفع مفاتيح خاصة
+        run: |
+          set -e
+          if grep -nE 'service_role|sk-[A-Za-z0-9]{20,}|BEGIN (RSA|OPENSSH|EC) PRIVATE KEY' index.html README.md 2>/dev/null; then
+            echo "::error::تم العثور على ما يبدو أنه مفتاح خاص. أزلْه قبل الدمج."
+            exit 1
+          fi
+          echo "لا مفاتيح خاصة ظاهرة."
+
+      - name: التحقق من سلامة HTML
+        run: |
+          python3 - <<'PY'
+          from html.parser import HTMLParser
+          VOID = {'area','base','br','col','embed','hr','img','input','link','meta','source','track','wbr'}
+          class P(HTMLParser):
+              def __init__(self):
+                  super().__init__(); self.stack=[]; self.errs=[]
+              def handle_starttag(self, tag, attrs):
+                  if tag not in VOID: self.stack.append(tag)
+              def handle_endtag(self, tag):
+                  if tag in VOID: return
+                  if tag in self.stack:
+                      while self.stack and self.stack.pop() != tag: pass
+                  else:
+                      self.errs.append(f'وسم إغلاق زائد: {tag}')
+          p=P(); p.feed(open('index.html',encoding='utf-8').read())
+          print('وسوم غير مغلقة:', p.stack if p.stack else 'لا شيء')
+          for e in p.errs[:10]: print('تنبيه:', e)
+          PY

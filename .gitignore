@@ -1,0 +1,19 @@
+# ملفات النظام والمحرر
+.DS_Store
+Thumbs.db
+*.swp
+.vscode/
+.idea/
+
+# أسرار وبيانات محلية
+.env
+.env.*
+*.local
+secrets.json
+*.pem
+*.key
+
+# مخرجات مؤقتة
+node_modules/
+*.log
+tmp/
