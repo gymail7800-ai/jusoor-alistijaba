@@ -1,0 +1,47 @@
+name: بوت تليجرام
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "bot/bot.mjs"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: telegram-bot
+  cancel-in-progress: false
+
+jobs:
+  poll:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: فحص الصياغة
+        run: node --check bot/bot.mjs
+
+      - name: تشغيل دورة البوت
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+        run: node bot/bot.mjs
+
+      - name: حفظ حالة البوت في المستودع
+        run: |
+          git config user.name "jusoor-bot"
+          git config user.email "bot@users.noreply.github.com"
+          if [ -n "$(git status --porcelain bot/state.json)" ]; then
+            git add bot/state.json
+            git commit -m "bot: تحديث حالة البوت [skip ci]"
+            git push
+          else
+            echo "لا تغيير"
+          fi
