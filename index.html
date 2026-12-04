@@ -6,7 +6,6 @@
 <meta name="theme-color" content="#0f4c5c">
 <title>جسور الاستجابة V3 | بيئة التطوير والمعاينة</title>
 <script src="https://cdn.tailwindcss.com"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -146,9 +145,6 @@ function shake(id){ const el=document.getElementById(id); if(!el) return; el.cla
 
 /* ===================== التخزين ===================== */
 /* ===================== المزامنة السحابية (Supabase) ===================== */
-const SB_URL = 'https://qqblgfwujlvvngknaqow.supabase.co';
-const SB_KEY = 'sb_publishable_DX-RX0_67fsD6Ilc4KBC_w_oZ2hHjuM';
-const SB_ROW = 'main';
 // V3 SAFE PREVIEW: deliberately disconnected from the production Supabase project.
 const sb = null;
 let cloudTimer = null, lastPushed = '', pendingRender = false;
