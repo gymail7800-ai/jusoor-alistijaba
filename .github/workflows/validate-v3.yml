@@ -1,0 +1,29 @@
+name: Validate V3 preview
+
+on:
+  push:
+    branches: [jusoor-v3-development]
+    paths:
+      - "index.html"
+      - "scripts/**"
+      - ".github/workflows/validate-v3.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "index.html"
+      - "scripts/**"
+      - ".github/workflows/validate-v3.yml"
+
+jobs:
+  static-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Validate V3 isolation and JavaScript syntax
+        run: python scripts/validate_v3.py
