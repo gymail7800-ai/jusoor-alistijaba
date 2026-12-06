@@ -44,7 +44,7 @@ def main():
     )
 
     llm = LLM(
-        model="gemini/gemini-2.5-flash",
+        model="gemini/gemini-3.5-flash-lite",
         api_key=os.environ["GEMINI_API_KEY"],
     )
 
