@@ -31,6 +31,23 @@ def send_telegram(text: str):
         resp = requests.post(url, json={"chat_id": chat_id, "text": chunk}, timeout=30)
         resp.raise_for_status()
 
+def publish_to_supabase(summary: str):
+    headers = {"apikey": SUPABASE_KEY, "Authorization": f"Bearer {SUPABASE_KEY}", "Content-Type": "application/json", "Prefer": "return=minimal"}
+    try:
+        r_notif = requests.post(f"{SUPABASE_URL}/rest/v1/notifications", headers=headers, json={"type": "crewai_brief", "title": "تقرير فريق CrewAI", "body": summary}, timeout=30)
+        if not r_notif.ok:
+            print("Supabase notifications warning:", r_notif.status_code, r_notif.text)
+    except Exception as e:
+        print("Supabase notifications error:", e)
+    try:
+        r_audit = requests.post(f"{SUPABASE_URL}/rest/v1/audit_events", headers=headers, json={"action": "crewai_run", "actor": "crewai", "details": summary[:1000]}, timeout=30)
+        if not r_audit.ok:
+            r_audit = requests.post(f"{SUPABASE_URL}/rest/v1/audit_events", headers=headers, json={"event_type": "crewai_run", "actor": "crewai", "actor_role": "system", "payload": {"summary": summary[:1000]}}, timeout=30)
+            if not r_audit.ok:
+                print("Supabase audit_events warning:", r_audit.status_code, r_audit.text)
+    except Exception as e:
+        print("Supabase audit_events error:", e)
+
 def main():
     gaps, complaints = fetch_jusoor_data()
     context_payload = json.dumps(
@@ -103,6 +120,7 @@ def main():
     summary = str(result).strip()
     print(summary)
     send_telegram(summary)
+    publish_to_supabase(summary)
 
 if __name__ == "__main__":
     main()  
