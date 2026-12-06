@@ -23,6 +23,5 @@ jobs:
           المستودع: ${{ github.repository }}
           الفرع: ${{ github.ref_name }}
           رابط الموقع: ${PAGES_URL}"
-          curl -sS --fail-with-body -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
-            --data-urlencode "chat_id=${TELEGRAM_CHAT_ID}" \
-            --data-urlencode "text=${MESSAGE}"
+          curl -sS --fail-with-body -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/setChatMenuButton" -H "Content-Type: application/json" -d "$(jq -n --arg url "$PAGES_URL" '{menu_button:{type:"web_app",text:"🌐 فتح منصة جسور",web_app:{url:$url}}}')" && echo ""
+          curl -sS --fail-with-body -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" -H "Content-Type: application/json" -d "$(jq -n --arg chat_id "$TELEGRAM_CHAT_ID" --arg text "$MESSAGE" --arg url "$PAGES_URL" '{chat_id:$chat_id,text:$text,reply_markup:{inline_keyboard:[[{text:"🌐 فتح منصة جسور",web_app:{url:$url}}]]}}')" && echo ""
