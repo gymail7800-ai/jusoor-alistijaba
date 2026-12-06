@@ -1,11 +1,11 @@
 {
-  "lastUpdateId": 873199867,
+  "lastUpdateId": 873199878,
   "subscribers": [
     {
       "id": 6383647326,
       "name": "حساب",
       "type": "private",
-      "subscribed": true,
+      "subscribed": false,
       "at": "2026-12-06T13:27:29.164Z"
     }
   ],
