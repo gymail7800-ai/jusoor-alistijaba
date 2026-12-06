@@ -23,6 +23,6 @@ jobs:
           المستودع: ${{ github.repository }}
           الفرع: ${{ github.ref_name }}
           رابط الموقع: ${PAGES_URL}"
-          curl -sf -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
+          curl -sS --fail-with-body -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
             --data-urlencode "chat_id=${TELEGRAM_CHAT_ID}" \
             --data-urlencode "text=${MESSAGE}"
