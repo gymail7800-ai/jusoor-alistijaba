@@ -55,7 +55,7 @@ jobs:
 
             if [[ -n "$TELEGRAM_BOT_TOKEN" && -n "$TELEGRAM_CHAT_ID" ]]; then
               export PR_URL
-              python3 -c 'import os, requests; url = f"https://api.telegram.org/bot{os.environ[\"TELEGRAM_BOT_TOKEN\"]}/sendMessage"; text = f"🚀 طلب سحب جديد من وكلاء التطوير (Jusoor Auto Dev):\n{os.environ[\"PR_URL\"]}\n\nيمكنك مراجعته والموافقة عليه بضغطة زر."; requests.post(url, json={"chat_id": os.environ["TELEGRAM_CHAT_ID"], "text": text}, timeout=30).raise_for_status()'
+              python3 -c 'import os, requests; tok = os.environ["TELEGRAM_BOT_TOKEN"]; cid = os.environ["TELEGRAM_CHAT_ID"]; pr = os.environ["PR_URL"]; requests.post(f"https://api.telegram.org/bot{tok}/sendMessage", json={"chat_id": cid, "text": f"🚀 طلب سحب جديد من وكلاء التطوير (Jusoor Auto Dev):\n{pr}\n\nيمكنك مراجعته والموافقة عليه بضغطة زر."}, timeout=30).raise_for_status()'
             fi
           else
             echo "No changes detected."
