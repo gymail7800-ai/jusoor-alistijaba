@@ -1,7 +1,8 @@
 import hmac
 from fastapi import FastAPI, Header, HTTPException
 from .config import Settings
-from .contracts import TaskRequest, TaskResult
+from .contracts import TaskRequest, TaskResult, IntegrationTriageRequest, IntegrationTriageResult
+from .bridge import execute_triage_and_notify
 from .crew_runtime import run_mock, run_crewai
 
 app = FastAPI(
@@ -44,3 +45,22 @@ def create_task(request: TaskRequest, authorization: str | None = Header(default
     except Exception as exc:
         # Do not expose provider internals, prompts, or secrets to callers.
         raise HTTPException(status_code=502, detail="Agent execution failed") from exc
+
+@app.post("/v1/integrate/triage-and-notify", response_model=IntegrationTriageResult)
+def integrate_triage_and_notify(
+    request: IntegrationTriageRequest,
+    authorization: str | None = Header(default=None),
+):
+    if not settings.api_token:
+        raise HTTPException(status_code=503, detail="Task API is not configured with a private token")
+    expected = f"Bearer {settings.api_token}"
+    if not authorization or not hmac.compare_digest(authorization, expected):
+        raise HTTPException(status_code=401, detail="Unauthorized")
+    if not settings.enabled:
+        raise HTTPException(status_code=423, detail="AI engine is disabled")
+    try:
+        return execute_triage_and_notify(request, mode=settings.mode)
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail="Integration bridge execution failed") from exc
