@@ -37,12 +37,12 @@ uvicorn jusoor_ai_engine.main:app --host 127.0.0.1 --port 8090
 
 Install `pip install -e ".[crewai]` only in an approved runtime. Configure `AI_ENGINE_ENABLED=true`, `AI_ENGINE_MODE=crewai`, `AI_ENGINE_API_TOKEN`, `LLM_MODEL`, and `LLM_API_KEY` through a private secret manager/environment—not Git. Provider usage may incur charges. Do not enable this until the provider, model, runtime, and budget are explicitly approved.
 
-CrewAI is imported lazily and receives no tools. This first phase runs one role-specific agent per task; coordinated multi-agent workflows, Supabase access through a server-side policy gateway, audit trails, queues, and deployment are later gated phases.
+CrewAI is imported lazily and receives no tools. The `multi_agent` role coordinates five sequential specialists (operations, data, response, oversight, reporting). Each stage receives the previous stage's findings; the crew has no database, browser, messaging, or write tools. This is an analysis-only workflow, not autonomous execution. Supabase access through a server-side policy gateway, durable audit trails, queues, and deployment remain separately gated phases.
 
 ## API
 
 - `GET /health` — safe service status.
-- `POST /v1/tasks` — advisory task; requires `Authorization: Bearer <private-token>`.
+- `POST /v1/tasks` — advisory task; requires `Authorization: Bearer <private-token>`. Use `role: "multi_agent"` to run the five-stage CrewAI workflow.
 
 Example request body:
 
