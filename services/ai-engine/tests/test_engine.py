@@ -12,6 +12,15 @@ def test_mock_never_writes():
     assert result.writes_performed is False
 
 
+def test_multi_agent_mock_runs_all_stages_without_actions():
+    result = run_mock(TaskRequest(role="multi_agent", objective="Review response workflow"))
+    assert result.status == "simulated"
+    for role in ("operations", "data", "response", "oversight", "reporting"):
+        assert role in result.summary
+    assert result.writes_performed is False
+    assert result.requires_human_approval is True
+
+
 def test_live_mode_requires_private_provider_configuration():
     settings = Settings(enabled=True, mode="crewai")
     try:
@@ -34,3 +43,12 @@ def test_tasks_require_token_configuration():
         json={"role": "data", "objective": "Review aggregate data quality"},
     )
     assert response.status_code in {401, 503, 423}
+
+
+def test_contract_rejects_unknown_fields():
+    try:
+        TaskRequest(role="data", objective="Review aggregate data", admin=True)
+    except Exception:
+        pass
+    else:
+        raise AssertionError("Unexpected request fields must be rejected")
