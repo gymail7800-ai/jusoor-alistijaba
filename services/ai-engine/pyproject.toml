@@ -14,7 +14,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-crewai = ["crewai>=0.80,<2"]
+crewai = ["crewai[google-genai]>=0.80,<2"]
 test = ["httpx>=0.27,<1", "pytest>=8,<9"]
 
 [tool.setuptools.packages.find]
