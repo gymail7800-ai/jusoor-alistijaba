@@ -1,0 +1,33 @@
+name: Check HTML JS
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  check-js:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Extract and check JS from index.html
+        run: |
+          python3 - << 'EOF'
+          import re, subprocess, sys
+          html = open("index.html", encoding="utf-8").read()
+          failed = False
+          for i, m in enumerate(re.finditer(r"<script\b([^>]*)>(.*?)</script>", html, re.S | re.I), 1):
+              if re.search(r"\bsrc\s*=", m.group(1), re.I) or not m.group(2).strip():
+                  continue
+              line = html[:m.start(2)].count("\n") + 1
+              path = f"/tmp/script_{i}.js"
+              open(path, "w", encoding="utf-8").write("\n" * (line - 1) + m.group(2))
+              print(f"Checking script {i} (starts at line {line})")
+              r = subprocess.run(["node", "--check", path], capture_output=True, text=True)
+              if r.returncode != 0:
+                  print(r.stderr)
+                  failed = True
+          sys.exit(1 if failed else 0)
+          EOF
