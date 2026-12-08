@@ -236,7 +236,7 @@
           <h2 class="text-lg font-extrabold text-slate-900">دخول المندوب / المدير</h2>
           <p class="text-xs text-slate-500">سجل الدخول للوصول إلى أزرار واتساب ومراجعة حالات التشابه</p>
         </div>
-        <div id="authFeedback" class="hidden p-3 rounded-xl text-xs font-bold border"></div>
+        <div class="grid grid-cols-2 gap-2 p-1 bg-slate-100 rounded-xl"><button type="button" id="authTabLogin" onclick="switchAuthTab('login')" class="py-2 px-3 rounded-lg text-xs font-extrabold bg-emerald-600 text-white shadow-sm transition">تسجيل الدخول</button><button type="button" id="authTabSignup" onclick="switchAuthTab('signup')" class="py-2 px-3 rounded-lg text-xs font-extrabold text-slate-600 hover:text-slate-900 transition">إنشاء حساب بالبريد الإلكتروني</button></div><div id="authFeedback" class="hidden p-3 rounded-xl text-xs font-bold border"></div>
         <form onsubmit="handleAdminLogin(event)" class="space-y-3">
           <div>
             <label class="block text-xs font-bold text-slate-700 mb-1">البريد الإلكتروني</label>
@@ -244,10 +244,10 @@
           </div>
           <div>
             <label class="block text-xs font-bold text-slate-700 mb-1">كلمة المرور</label>
-            <input id="loginPassword" type="password" dir="ltr" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+            <input id="loginPassword" type="password" dir="ltr" required minlength="6" placeholder="6 أحرف فأكثر" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
           </div>
-          <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm">تسجيل الدخول</button>
-        </form><div class="relative my-3"><div class="absolute inset-0 flex items-center"><div class="w-full border-t border-slate-200"></div></div><div class="relative flex justify-center text-xs"><span class="bg-white px-2 text-slate-400">أو</span></div></div><button type="button" onclick="handleMagicLinkLogin()" class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-700 hover:to-blue-700 text-white font-extrabold text-sm shadow-md hover:shadow-lg flex items-center justify-center gap-2 transition"><span>✨ الدخول السريع عبر بريدك Gmail (Magic Link)</span></button>
+          <button type="submit" id="authSubmitBtn" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm">تسجيل الدخول</button>
+        </form><div class="relative my-3"><div class="absolute inset-0 flex items-center"><div class="w-full border-t border-slate-200"></div></div><div class="relative flex justify-center text-xs"><span class="bg-white px-2 text-slate-400">أو</span></div></div><div class="text-center space-y-1"><button type="button" onclick="handleMagicLinkLogin()" class="text-xs font-bold text-slate-500 hover:text-slate-800 underline transition"><span>✨ الدخول السريع عبر بريدك Gmail (Magic Link)</span></button><p class="text-[11px] text-slate-400">خيار ثانوي: يوصى بالتسجيل المباشر بالبريد الإلكتروني وكلمة المرور أعلاه</p></div>
       </div>
 
       <div id="adminWorkspace" class="hidden space-y-5">
@@ -655,13 +655,13 @@
       }
     }
 
-    async function handleAdminLogin(e) {
+    let currentAuthMode = 'login'; function switchAuthTab(mode) { currentAuthMode = mode === 'signup' ? 'signup' : 'login'; const loginTab = document.getElementById('authTabLogin'); const signupTab = document.getElementById('authTabSignup'); const submitBtn = document.getElementById('authSubmitBtn'); const fb = document.getElementById('authFeedback'); const activeCls = 'py-2 px-3 rounded-lg text-xs font-extrabold bg-emerald-600 text-white shadow-sm transition'; const inactiveCls = 'py-2 px-3 rounded-lg text-xs font-extrabold text-slate-600 hover:text-slate-900 transition'; if (loginTab) loginTab.className = currentAuthMode === 'login' ? activeCls : inactiveCls; if (signupTab) signupTab.className = currentAuthMode === 'signup' ? activeCls : inactiveCls; if (submitBtn) submitBtn.textContent = currentAuthMode === 'signup' ? 'إنشاء حساب بالبريد الإلكتروني' : 'تسجيل الدخول'; if (fb) fb.className = 'hidden p-3 rounded-xl text-xs font-bold border'; } async function handleAdminLogin(e) {
       e.preventDefault();
       const email = document.getElementById('loginEmail').value.trim();
       const password = document.getElementById('loginPassword').value;
       const fb = document.getElementById('authFeedback');
       if (!sb) return;
-      const { data, error } = await sb.auth.signInWithPassword({ email, password });
+      if (password.length < 6) { fb.textContent = 'كلمة المرور يجب أن تكون 6 أحرف فأكثر'; fb.className = 'p-3 rounded-xl text-xs font-bold border bg-rose-50 border-rose-200 text-rose-800'; return; } if (currentAuthMode === 'signup') { const { data: sData, error: sErr } = await sb.auth.signUp({ email, password }); if (sErr) { fb.textContent = 'تعذر إنشاء الحساب: ' + sErr.message; fb.className = 'p-3 rounded-xl text-xs font-bold border bg-rose-50 border-rose-200 text-rose-800'; return; } if (sData && sData.session && sData.user) { benState.user = sData.user; fb.className = 'hidden'; renderAdminViews(); return; } fb.textContent = 'تم إنشاء الحساب بنجاح! يمكنك الآن تسجيل الدخول أو تأكيد بريدك الإلكتروني.'; fb.className = 'p-3 rounded-xl text-xs font-bold border bg-emerald-50 border-emerald-200 text-emerald-800'; return; } const { data, error } = await sb.auth.signInWithPassword({ email, password });
       if (error) {
         fb.textContent = 'تعذر تسجيل الدخول: ' + error.message;
         fb.className = 'p-3 rounded-xl text-xs font-bold border bg-rose-50 border-rose-200 text-rose-800';
