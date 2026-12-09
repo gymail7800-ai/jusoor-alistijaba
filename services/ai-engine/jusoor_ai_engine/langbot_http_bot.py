@@ -35,7 +35,7 @@ class HttpBotInbound(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
     session_id: str = Field(min_length=3, max_length=100, pattern=_ID)
     session_type: Literal["person", "group"] = "person"
-    sender: Sender = Field(default_factory=Sender)
+    sender: Sender | None = None
     message: list[PlainSegment] = Field(min_length=1, max_length=16)
 
 
@@ -84,7 +84,7 @@ def to_synthetic_event(inbound: HttpBotInbound, *, event_id: str) -> SyntheticCh
     return SyntheticChannelEvent(
         synthetic=True, channel="http_bot", event_id=event_id,
         conversation_ref=inbound.session_id,
-        actor_ref=inbound.sender.id or "langbot-synthetic-actor",
+        actor_ref=(inbound.sender.id if inbound.sender and inbound.sender.id else "langbot-synthetic-actor"),
         message_text=text,
     )
 
