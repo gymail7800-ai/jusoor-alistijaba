@@ -18,6 +18,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from .identity_lifecycle import HmacActorHasher
 from .langbot_http_bot import HttpBotInbound, verify_langbot_signature
 from .channel_linking import ChannelLinkService
+from .channel_sessions import HmacUpstreamSessionHasher
 
 _MAX_BODY = 1024 * 1024
 _IDEMPOTENCY_KEY = re.compile(r"^[A-Za-z0-9._:-]{8,200}$")
@@ -43,7 +44,7 @@ class LangBotQueuedEvent(BaseModel):
     platform: str = "http_bot"
     bot_ref: str = Field(min_length=3, max_length=120)
     actor_ref_hash: str = Field(pattern=r"^[0-9a-f]{64}$")
-    session_id: str = Field(min_length=3, max_length=100)
+    session_id_hash: str = Field(pattern=r"^[0-9a-f]{64}$")
     session_type: str
     message_text: str = Field(min_length=1, max_length=1000)
 
@@ -87,6 +88,7 @@ def create_langbot_ingress_router(
     secret_resolver: SecretResolver,
     actor_hasher: HmacActorHasher,
     event_sink: DurableInboundEventSink,
+    session_hasher: HmacUpstreamSessionHasher,
     channel_link_service: ChannelLinkService | None = None,
 ) -> APIRouter:
     """Create an unmounted router; all secrets and durable infrastructure are injected."""
@@ -176,11 +178,19 @@ def create_langbot_ingress_router(
             b"jusoor-langbot-v1\0" + bot_ref.encode() + b"\0"
             + timestamp.encode("ascii") + b"." + raw_body
         ).hexdigest()
+        try:
+            session_id_hash = session_hasher.digest(
+                "http_bot", bot_ref, inbound.session_id
+            )
+        except Exception:
+            raise HTTPException(
+                status_code=503, detail="session_hashing_unavailable"
+            ) from None
         event = LangBotQueuedEvent(
             event_id=event_id,
             bot_ref=bot_ref,
             actor_ref_hash=actor_hash,
-            session_id=inbound.session_id,
+            session_id_hash=session_id_hash,
             session_type=inbound.session_type,
             message_text=message_text,
         )
