@@ -35,8 +35,34 @@ BEGIN
      OR NOT (SELECT rolbypassrls FROM pg_roles WHERE rolname='jusoor_langbot_ingress') THEN
     RAISE EXCEPTION 'LangBot ingress role is not NOLOGIN and insert-only';
   END IF;
+  IF NOT (SELECT rolcanlogin = false AND rolbypassrls = true FROM pg_roles WHERE rolname='jusoor_langbot_worker')
+     OR NOT has_column_privilege('jusoor_langbot_worker','public.langbot_inbound_events','message_text','SELECT')
+     OR NOT has_column_privilege('jusoor_langbot_worker','public.langbot_inbound_events','status','UPDATE')
+     OR has_table_privilege('jusoor_langbot_worker','public.langbot_inbound_events','INSERT')
+     OR has_table_privilege('jusoor_langbot_worker','public.langbot_inbound_events','DELETE')
+     OR has_table_privilege('jusoor_langbot_worker','public.langbot_inbound_events','SELECT')
+     OR has_column_privilege('jusoor_langbot_worker','public.langbot_inbound_events','message_text','UPDATE') THEN
+    RAISE EXCEPTION 'LangBot worker role is not column-scoped and server-only';
+  END IF;
 END
 $checks$;
+
+SET ROLE jusoor_langbot_worker;
+DO $worker_column_guard$
+BEGIN
+  BEGIN
+    SELECT * FROM public.langbot_inbound_events;
+    RAISE EXCEPTION 'worker role unexpectedly has full-row SELECT';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+  BEGIN
+    UPDATE public.langbot_inbound_events SET message_text='forbidden';
+    RAISE EXCEPTION 'worker role unexpectedly has payload UPDATE';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+END
+$worker_column_guard$;
+RESET ROLE;
 
 SET ROLE jusoor_langbot_ingress;
 INSERT INTO public.langbot_inbound_events
@@ -60,5 +86,8 @@ BEGIN
 END
 $insert_only$;
 RESET ROLE;
+
+-- Keep the schema-only fixture from being claimed by worker integration tests.
+DELETE FROM public.langbot_inbound_events WHERE event_id=repeat('a',64);
 
 SELECT 'LangBot inbox PostgreSQL schema checks passed' AS result;
