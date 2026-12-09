@@ -278,11 +278,8 @@ class PostgresApprovalRepository:
             return False
         with self._connection_factory() as conn:
             with conn.cursor() as cur:
-                memberships = self._locked_memberships(
-                    cur, organization_id, [requester_id]
-                )
-                if memberships.get(requester_id) != (requester.role, "active"):
-                    return False
+                # Lock approval first, then memberships in stable user-id order.
+                # This matches approve_request and avoids lock-order deadlocks.
                 cur.execute(
                     """SELECT id, organization_id, requester_user_id,
                               approver_user_id, action, record_ref, status,
@@ -301,6 +298,36 @@ class PostgresApprovalRepository:
                 request = self._request(row)
                 approval_id = request.approval_ref
                 if request.expires_at <= now:
+                    cur.execute(
+                        """UPDATE public.gateway_approval_requests
+                           SET status = 'expired' WHERE id = %s""",
+                        (approval_id,),
+                    )
+                    self._event(cur, approval_id, organization_id, requester_id,
+                                "expired", now)
+                    return False
+                if request.approver_ref is None:
+                    return False
+                memberships = self._locked_memberships(
+                    cur, organization_id, [requester_id, request.approver_ref]
+                )
+                requester_membership = memberships.get(requester_id)
+                approver_membership = memberships.get(request.approver_ref)
+                if (
+                    requester_membership != (requester.role, "active")
+                    or not can_perform(requester.role, action)
+                    or approver_membership is None
+                    or approver_membership[1] != "active"
+                    or approver_membership[0] not in APPROVER_ROLES[action]
+                ):
+                    cur.execute(
+                        """UPDATE public.gateway_approval_requests
+                           SET status = 'revoked' WHERE id = %s""",
+                        (approval_id,),
+                    )
+                    self._event(cur, approval_id, organization_id, requester_id,
+                                "revoked", now)
+                    return False
                     cur.execute(
                         """UPDATE public.gateway_approval_requests
                            SET status = 'expired' WHERE id = %s""",
