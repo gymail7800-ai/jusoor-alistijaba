@@ -6,16 +6,21 @@ from typing import Any
 
 from .approval_workflow import APPROVER_ROLES
 from .authorization_policy import can_perform
+from .gateway_policy import RECORD_SCOPED_ACTIONS
 from .execution_outbox import ExecutionJob
 
 
 class PostgresExecutionAuthorizationGuard:
     """Re-check consumed approval and both active memberships before dispatch."""
 
-    def __init__(self, connection_factory: Callable[[], Any]) -> None:
+    def __init__(
+        self, connection_factory: Callable[[], Any], *,
+        record_access: Callable[[ExecutionJob], bool] | None = None,
+    ) -> None:
         if not callable(connection_factory):
             raise TypeError("connection_factory must be callable")
         self._connection_factory = connection_factory
+        self._record_access = record_access
 
     def __call__(self, job: ExecutionJob) -> bool:
         if not isinstance(job, ExecutionJob):
@@ -60,4 +65,12 @@ class PostgresExecutionAuthorizationGuard:
             or approver_role not in APPROVER_ROLES[job.action]
         ):
             return False
+        if job.action in RECORD_SCOPED_ACTIONS:
+            if job.record_ref is None or not callable(self._record_access):
+                return False
+            try:
+                if self._record_access(job) is not True:
+                    return False
+            except Exception:
+                return False
         return True
