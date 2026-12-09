@@ -34,6 +34,8 @@
 - No ACL revocation for `check_beneficiary_similarity`; this is a separate migration gate after a server-side replacement is deployed and tested.
 - No data changes, production SQL, or live application test.
 
-## Verification status
+## Synthetic CI validation
 
-The SQL package has been committed to the development branch and its contents must be reviewed. The verification script has **not** been executed against PostgreSQL/Supabase. No claim of successful remediation or passing RLS tests is made.
+A new disposable PostgreSQL fixture, `supabase/tests/legacy_function_hardening_fixture.sql`, builds synthetic versions of the required roles, policies, trigger functions, event trigger, and helper functions. The workflow `.github/workflows/validate-legacy-function-hardening-postgres.yml` applies the draft and runs the verification SQL only inside an ephemeral PostgreSQL 16 service.
+
+This validates SQL syntax and the proposed ACL/policy/trigger/search_path behavior against a synthetic schema. It does **not** establish that the live Supabase schema, policy definitions, function bodies, trigger names, owners, or API settings still match the draft. The draft remains unapplied to every live Supabase project.
