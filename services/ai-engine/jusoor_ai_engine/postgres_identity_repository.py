@@ -65,6 +65,47 @@ class PostgresIdentityRepository:
             for user_id, organization_id, role, status in rows
         ]
 
+    def list_bindings_for_organization(
+        self, organization_ref: str, subject_ref: str | None = None
+    ):
+        """List binding metadata for an organization; never exposes raw actor IDs.
+
+        This method uses the dedicated read-only identity connection. The caller
+        must enforce active membership and owner/admin visibility before returning
+        any records to a client.
+        """
+        if not isinstance(organization_ref, str) or not organization_ref.strip():
+            return []
+        if subject_ref is not None and (
+            not isinstance(subject_ref, str) or not subject_ref.strip()
+        ):
+            return []
+
+        query = """
+            SELECT id::text, organization_id::text, user_id::text, platform,
+                   bot_ref, actor_ref_hash, status, activated_by::text, activated_at
+            FROM public.channel_bindings
+            WHERE organization_id = %s::uuid
+              AND (%s::uuid IS NULL OR user_id = %s::uuid)
+            ORDER BY created_at DESC, id
+        """
+        with self._connection_factory() as connection:
+            with connection.cursor() as cursor:
+                cursor.execute(query, (organization_ref, subject_ref, subject_ref))
+                rows = cursor.fetchall()
+
+        from .identity_lifecycle import ChannelBindingLifecycleRecord
+        return [
+            ChannelBindingLifecycleRecord(
+                binding_ref=str(row[0]), organization_ref=str(row[1]),
+                subject_ref=str(row[2]), platform=row[3], bot_ref=row[4],
+                actor_ref_hash=row[5], status=row[6],
+                activated_by=str(row[7]) if row[7] is not None else None,
+                activated_at=row[8],
+            )
+            for row in rows
+        ]
+
     def find_binding(
         self, platform: str, bot_ref: str, actor_ref_hash: str
     ) -> ChannelBinding | None:
