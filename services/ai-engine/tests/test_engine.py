@@ -75,3 +75,17 @@ def test_http_api_keeps_live_crewai_blocked_without_trusted_classifier(monkeypat
     )
     assert response.status_code == 503
     assert "trusted server-side data classification" in response.json()["detail"]
+
+
+
+def test_task_context_rejects_oversized_values():
+    try:
+        TaskRequest(
+            role="data",
+            objective="Review synthetic aggregate data",
+            context={"sample": "x" * 2001},
+        )
+    except Exception:
+        pass
+    else:
+        raise AssertionError("Oversized context must be rejected")
