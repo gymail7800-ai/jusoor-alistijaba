@@ -28,6 +28,7 @@ ORG = "20000000-0000-4000-8000-000000000001"
 ADMIN = "00000000-0000-4000-8000-000000000011"
 MEMBER = "00000000-0000-4000-8000-000000000012"
 APPROVER = "00000000-0000-4000-8000-000000000013"
+ROLLBACK_MEMBER = "00000000-0000-4000-8000-000000000014"
 NOW = datetime(2026, 12, 9, 12, 0, tzinfo=timezone.utc)
 
 
@@ -53,8 +54,8 @@ class ProofVerifier:
 def service_and_repository():
     with connect() as conn:
         conn.execute(
-            "INSERT INTO auth.users(id) VALUES (%s), (%s), (%s) ON CONFLICT DO NOTHING",
-            (ADMIN, MEMBER, APPROVER),
+            "INSERT INTO auth.users(id) VALUES (%s), (%s), (%s), (%s) ON CONFLICT DO NOTHING",
+            (ADMIN, MEMBER, APPROVER, ROLLBACK_MEMBER),
         )
         conn.execute(
             "INSERT INTO public.organizations(id) VALUES (%s) ON CONFLICT DO NOTHING",
@@ -147,18 +148,18 @@ def test_failed_audit_validation_rolls_back_membership_insert(service_and_reposi
         action="membership_invited",
         organization_ref=ORG,
         actor_ref="not-a-uuid",
-        target_ref=MEMBER,
+        target_ref=ROLLBACK_MEMBER,
         resource_ref="pending-membership",
         occurred_at=NOW,
     )
     with pytest.raises(LifecycleError, match="invalid identity reference"):
         repo.create_invited_membership(
-            ORG, MEMBER, "field_agent", ADMIN, event
+            ORG, ROLLBACK_MEMBER, "field_agent", ADMIN, event
         )
     with connect() as conn:
         count = conn.execute(
             """SELECT count(*) FROM public.organization_memberships
                WHERE organization_id = %s AND user_id = %s""",
-            (ORG, MEMBER),
+            (ORG, ROLLBACK_MEMBER),
         ).fetchone()[0]
         assert count == 0
