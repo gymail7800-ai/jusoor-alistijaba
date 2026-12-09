@@ -20,10 +20,8 @@ def health():
         "service": "jusoor-ai-engine",
         "enabled": settings.enabled,
         "mode": settings.mode,
-        "live_execution_available": bool(
-            settings.enabled and settings.mode == "crewai"
-            and settings.llm_model and settings.llm_api_key
-        ),
+        # No trusted data-classification adapter is mounted in this service yet.
+        "live_execution_available": False,
     }
 
 
