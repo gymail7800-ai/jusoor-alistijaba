@@ -1,9 +1,4 @@
-"""Single-use account-to-channel linking primitives; no routes or secret loading.
-
-The repository adapter must atomically consume a challenge, create a binding,
-and append metadata-only audit. Plaintext challenge values are returned once
-and are never passed to persistence.
-"""
+"""Single-use account-to-channel linking primitives; no routes or secret loading."""
 from __future__ import annotations
 
 import hashlib
@@ -14,7 +9,6 @@ from datetime import datetime, timedelta, timezone
 from typing import Literal, Protocol
 
 from .identity_lifecycle import HmacActorHasher
-from dataclasses import dataclass
 
 Platform = Literal["telegram", "http_bot"]
 ChallengeStatus = Literal["linked", "invalid", "expired", "exhausted", "replayed", "scope_mismatch"]
@@ -82,7 +76,6 @@ class ChannelLinkService:
         if not isinstance(bot_ref, str) or not 3 <= len(bot_ref) <= 120:
             raise ValueError("invalid bot reference")
         now = self._now()
-        # 192 bits from the CSPRNG; base32 is chat-friendly and case-insensitive.
         token = secrets.token_urlsafe(24)
         digest = self._challenge_digest(token)
         self._repository.create_challenge(LinkChallenge(
@@ -99,7 +92,7 @@ class ChannelLinkService:
         self, token: str, *, platform: Platform, bot_ref: str,
         raw_actor_ref: str, private_chat: bool,
     ) -> LinkCompletion:
-        # These values must be supplied only by the authenticated LangBot adapter.
+        # These values must come only from the authenticated LangBot adapter.
         if (
             not isinstance(token, str) or not 20 <= len(token) <= 100
             or not isinstance(raw_actor_ref, str) or not 1 <= len(raw_actor_ref) <= 256
