@@ -84,3 +84,30 @@ production security.
 ## PostgreSQL durable inbox extension
 
 The `PostgresLangBotEventSink` source adapter now implements the durable `accept_once` contract with a parameterized `INSERT ... ON CONFLICT DO NOTHING`. The dedicated `jusoor_langbot_ingress` role in the draft schema has INSERT-only access. The adapter runs synchronous DB-API work in a worker thread and requires an injected connection factory. An ephemeral PostgreSQL 16 CI workflow checks the schema grants and exercises real database duplicate suppression with synthetic records. This remains a draft and CI-only; no live database has been changed. The queue worker/lease/retry lifecycle is still unimplemented.
+
+## Durable queue worker — development-only extension
+
+`PostgresLangBotQueueRepository` and `LangBotQueueWorker` implement a separate
+server-side consumer boundary. The repository claims one event at a time with
+`FOR UPDATE SKIP LOCKED`, increments attempts atomically, and assigns a
+bounded lease. Expired leases can be reclaimed; a stale worker cannot
+acknowledge or retry an event after another worker has acquired its lease.
+Retries store only a fixed error code and are capped by a configurable
+`max_attempts` (1–20). Expired jobs at the attempt limit are terminalized
+as failed.
+
+The `jusoor_langbot_worker` role is NOLOGIN/BYPASSRLS and receives column-scoped
+SELECT over the event envelope and lifecycle columns, plus column-scoped
+UPDATE over status/attempt/lease/error fields only. It has no INSERT, DELETE,
+full-table SELECT, or message-text UPDATE. The ingress role remains insert-only.
+Both roles must be granted only to dedicated server-side logins; never to
+browser clients, `anon`, `authenticated`, `service_role`, or agents.
+
+The worker calls only an injected handler and does not itself invoke CrewAI,
+tools, business workflows, or beneficiary operations. The handler must still
+perform trusted identity binding, active membership and action-specific
+authorization checks before any future protected operation. The current
+handler interface is an integration seam, not an authorization implementation.
+No worker process, scheduler, database login, migration, live database, or
+deployment has been created or activated. PostgreSQL CI exercises synthetic
+events against an ephemeral PostgreSQL service only.
