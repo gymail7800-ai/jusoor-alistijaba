@@ -43,8 +43,8 @@ CREATE TABLE IF NOT EXISTS public.gateway_execution_outbox (
     OR (status <> 'processing' AND lease_token IS NULL AND lease_expires_at IS NULL)
   ),
   CONSTRAINT gateway_execution_result_consistency CHECK (
-    (status = 'succeeded' AND finished_at IS NOT NULL)
-    OR (status <> 'succeeded' AND finished_at IS NULL)
+    (status IN ('succeeded', 'failed', 'unknown') AND finished_at IS NOT NULL)
+    OR (status IN ('queued', 'processing') AND finished_at IS NULL)
   )
 );
 
@@ -91,7 +91,7 @@ GRANT INSERT ON TABLE public.gateway_execution_events TO jusoor_approval_service
 -- Worker can claim/update lifecycle fields and append metadata events only.
 GRANT SELECT (id, approval_id, organization_id, requester_user_id, action,
               record_ref, intent_digest, idempotency_key, status, attempt_count,
-              lease_token, lease_expires_at, result_ref, error_code, created_at)
+              lease_token, result_ref, error_code, lease_expires_at, created_at)
   ON TABLE public.gateway_execution_outbox TO jusoor_execution_worker;
 GRANT UPDATE (status, attempt_count, lease_token, lease_expires_at,
               result_ref, error_code, updated_at, finished_at)
