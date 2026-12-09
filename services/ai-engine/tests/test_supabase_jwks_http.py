@@ -1,4 +1,5 @@
 import io
+from urllib.error import HTTPError
 
 import pytest
 
@@ -68,7 +69,7 @@ def test_fetcher_rejects_non_json_and_oversized_responses(monkeypatch):
 def test_fetcher_rejects_redirects_or_http_failures(monkeypatch):
     class RedirectingOpener:
         def open(self, request, timeout):
-            raise RuntimeError("redirect blocked")
+            raise HTTPError(URL, 302, "redirect", {}, None)
     monkeypatch.setattr(http_module, "build_opener", lambda *args: RedirectingOpener())
-    with pytest.raises(RuntimeError, match="redirect blocked"):
+    with pytest.raises(RuntimeError, match="fetch failed"):
         SupabaseJWKSHTTPFetcher(ISSUER)(URL)
