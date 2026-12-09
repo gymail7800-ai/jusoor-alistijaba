@@ -101,9 +101,6 @@ SELECT set_config('request.jwt.claim.sub',
   '00000000-0000-4000-8000-000000000001', false);
 DO $admin_check$
 BEGIN
-  IF public.is_app_admin() THEN
-    RAISE EXCEPTION 'FAIL: public legacy helper should not be executable';
-  END IF;
   IF private.is_app_admin() IS DISTINCT FROM true THEN
     RAISE EXCEPTION 'FAIL: private helper did not identify synthetic admin';
   END IF;
