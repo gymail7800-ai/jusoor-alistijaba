@@ -53,7 +53,7 @@ def body_bytes(**updates):
     return json.dumps(value, ensure_ascii=False, separators=(",", ":")).encode()
 
 
-def make_client(*, sink=None, secret_resolver=None):
+def make_client(*, sink=None, secret_resolver=None, channel_link_service=None):
     app = FastAPI()
     sink = sink or Sink()
     app.include_router(create_langbot_ingress_router(
@@ -61,6 +61,7 @@ def make_client(*, sink=None, secret_resolver=None):
         secret_resolver=secret_resolver or (lambda ref: SECRET if ref == BOT else None),
         actor_hasher=HmacActorHasher(b"actor-hash-secret-material-32-bytes!"),
         event_sink=sink,
+        channel_link_service=channel_link_service,
     ))
     return TestClient(app), sink
 
@@ -171,3 +172,68 @@ def test_invalid_secret_configuration_is_not_accepted():
         headers=signed_headers(body),
     )
     assert response.status_code == 503
+
+
+
+class FakeChannelLinkService:
+    def __init__(self):
+        self.calls = []
+
+    def complete_from_trusted_webhook(
+        self, token, *, platform, bot_ref, raw_actor_ref, private_chat
+    ):
+        self.calls.append({
+            "token": token, "platform": platform, "bot_ref": bot_ref,
+            "raw_actor_ref": raw_actor_ref, "private_chat": private_chat,
+        })
+        return type("Result", (), {"status": "linked"})()
+
+
+def test_link_challenge_is_consumed_at_trusted_private_ingress_not_queued():
+    link_service = FakeChannelLinkService()
+    client, sink = make_client(channel_link_service=link_service)
+    challenge = "A" * 32
+    body = body_bytes(message=[{"type": "Plain", "text": challenge}])
+    response = client.post(
+        f"/internal/langbot/bots/{BOT}", content=body,
+        headers=signed_headers(body, key="link-delivery-001"),
+    )
+    assert response.status_code == 202
+    assert len(link_service.calls) == 1
+    assert link_service.calls[0]["token"] == challenge
+    assert link_service.calls[0]["platform"] == "http_bot"
+    assert link_service.calls[0]["bot_ref"] == BOT
+    assert link_service.calls[0]["raw_actor_ref"] == "telegram-actor-001"
+    assert link_service.calls[0]["private_chat"] is True
+    assert sink.events == {}
+
+
+def test_group_chat_challenge_is_not_queued_or_treated_as_private():
+    link_service = FakeChannelLinkService()
+    client, sink = make_client(channel_link_service=link_service)
+    challenge = "B" * 32
+    body = body_bytes(
+        session_type="group",
+        message=[{"type": "Plain", "text": challenge}],
+    )
+    response = client.post(
+        f"/internal/langbot/bots/{BOT}", content=body,
+        headers=signed_headers(body, key="link-delivery-002"),
+    )
+    assert response.status_code == 202
+    assert len(link_service.calls) == 1
+    assert link_service.calls[0]["private_chat"] is False
+    assert sink.events == {}
+
+
+def test_non_challenge_messages_continue_to_durable_queue():
+    link_service = FakeChannelLinkService()
+    client, sink = make_client(channel_link_service=link_service)
+    body = body_bytes(message=[{"type": "Plain", "text": "مرحباً، هذه رسالة عادية"}])
+    response = client.post(
+        f"/internal/langbot/bots/{BOT}", content=body,
+        headers=signed_headers(body, key="normal-delivery-001"),
+    )
+    assert response.status_code == 202
+    assert link_service.calls == []
+    assert len(sink.events) == 1
