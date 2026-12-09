@@ -19,6 +19,7 @@ from jusoor_ai_engine.postgres_approval_repository import (
 )
 from jusoor_ai_engine.gateway_policy import TrustedPrincipal
 from jusoor_ai_engine.execution_status_repository import PostgresExecutionStatusRepository
+from jusoor_ai_engine.execution_authorization import PostgresExecutionAuthorizationGuard
 from jusoor_ai_engine.execution_outbox import (
     ExecutionHandlerResult, PostgresExecutionOutboxWorker,
 )
@@ -371,6 +372,12 @@ def status_reader_connection():
     return conn
 
 
+def authorization_connection():
+    conn = connect()
+    conn.execute("SET ROLE jusoor_execution_authorizer")
+    return conn
+
+
 def enqueue_fixture_approval(service):
     requester = actor(REQUESTER, "field_agent")
     message = "Submit an approved synthetic case"
@@ -532,7 +539,7 @@ def test_ambiguous_handler_exception_is_recorded_unknown(approval_service):
     worker = PostgresExecutionOutboxWorker(worker_connection)
     result = worker.process_one(
         lambda _job: (_ for _ in ()).throw(TimeoutError("synthetic timeout")),
-        now=NOW,
+        authorize=lambda _job: True, now=NOW,
     )
     assert result == "unknown"
     with connect() as conn:
@@ -708,7 +715,7 @@ def test_success_without_durable_result_reference_is_unknown_not_succeeded(appro
     worker = PostgresExecutionOutboxWorker(worker_connection)
     result = worker.process_one(
         lambda _job: ExecutionHandlerResult(succeeded=True, result_ref=None),
-        now=NOW,
+        authorize=lambda _job: True, now=NOW,
     )
     assert result == "unknown"
     with connect() as conn:
@@ -717,3 +724,53 @@ def test_success_without_durable_result_reference_is_unknown_not_succeeded(appro
             (receipt.execution_ref,),
         ).fetchone()
     assert row == ("unknown", "handler_outcome_unknown")
+
+
+
+def test_execution_authorization_guard_rechecks_requester_and_approver_membership(approval_service):
+    service, _, _ = approval_service
+    _, principal, message = enqueue_fixture_approval(service)
+    receipt = service.enqueue_approved_execution(
+        requester=principal, organization_ref=ORG,
+        action="submit_for_verification", record_ref="case-outbox-01",
+        message_text=message,
+    )
+    worker = PostgresExecutionOutboxWorker(worker_connection)
+    job = worker.claim_next(now=NOW, lease_seconds=30)
+    assert job is not None and job.execution_ref == receipt.execution_ref
+    assert job.intent_digest and len(job.intent_digest) == 64
+    guard = PostgresExecutionAuthorizationGuard(authorization_connection)
+    assert guard(job) is True
+
+    with connect() as conn:
+        conn.execute(
+            """UPDATE public.organization_memberships SET status = 'suspended'
+               WHERE organization_id = %s AND user_id = %s""",
+            (ORG, REVIEWER),
+        )
+    assert guard(job) is False
+
+
+def test_worker_does_not_call_handler_when_fresh_authorization_denies(approval_service):
+    service, _, _ = approval_service
+    _, principal, message = enqueue_fixture_approval(service)
+    receipt = service.enqueue_approved_execution(
+        requester=principal, organization_ref=ORG,
+        action="submit_for_verification", record_ref="case-outbox-01",
+        message_text=message,
+    )
+    worker = PostgresExecutionOutboxWorker(worker_connection)
+    calls = []
+    result = worker.process_one(
+        lambda job: calls.append(job),
+        authorize=lambda _job: False,
+        now=NOW,
+    )
+    assert result == "failed"
+    assert calls == []
+    with connect() as conn:
+        row = conn.execute(
+            "SELECT status, error_code FROM public.gateway_execution_outbox WHERE id = %s",
+            (receipt.execution_ref,),
+        ).fetchone()
+    assert row == ("failed", "authorization_denied")
