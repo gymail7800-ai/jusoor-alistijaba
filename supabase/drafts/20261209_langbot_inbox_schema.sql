@@ -30,7 +30,7 @@ CREATE TABLE IF NOT EXISTS public.langbot_inbound_events (
   platform text NOT NULL CHECK (platform = 'http_bot'),
   bot_ref text NOT NULL CHECK (length(bot_ref) BETWEEN 3 AND 120),
   actor_ref_hash text NOT NULL CHECK (actor_ref_hash ~ '^[0-9a-f]{64}$'),
-  session_id_hash text NOT NULL CHECK (session_id_hash ~ '^[0-9a-f]{64}  session_type text NOT NULL CHECK (session_type IN ('person', 'group')),
+  session_id_hash text NOT NULL CHECK (session_id_hash ~ '^[0-9a-f]{64}$'),
   message_text text NOT NULL CHECK (length(message_text) BETWEEN 1 AND 1000),
   status text NOT NULL DEFAULT 'queued'
     CHECK (status IN ('queued', 'processing', 'processed', 'failed')),
@@ -125,7 +125,7 @@ GRANT INSERT ON TABLE public.langbot_inbound_events TO jusoor_langbot_ingress;
 GRANT SELECT (event_id) ON TABLE public.langbot_inbound_events TO jusoor_langbot_ingress;
 
 -- Worker can read only the event envelope and update only lifecycle columns.
-GRANT SELECT (event_id, platform, bot_ref, actor_ref_hash, session_id,
+GRANT SELECT (event_id, platform, bot_ref, actor_ref_hash, session_id_hash,
               session_type, message_text, status, attempts, received_at,
               lease_expires_at, lease_owner)
   ON TABLE public.langbot_inbound_events TO jusoor_langbot_worker;
