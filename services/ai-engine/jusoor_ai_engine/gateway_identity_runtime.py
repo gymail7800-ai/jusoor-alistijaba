@@ -17,6 +17,7 @@ from .identity_resolver import (
 )
 from .postgres_identity_repository import PostgresIdentityRepository
 from .supabase_jwt import SupabaseJWTVerifier
+from .supabase_jwks_http import SupabaseJWKSHTTPFetcher
 from .supabase_jwks_provider import SupabaseJWKSProvider
 
 Platform = Literal["telegram", "web", "http_bot"]
@@ -86,7 +87,7 @@ class GatewayIdentityRuntime:
 def build_postgres_gateway_identity_runtime(
     *,
     issuer: str,
-    fetch_jwks: Callable[[str], Mapping[str, Any]],
+    fetch_jwks: Callable[[str], Mapping[str, Any]] | None = None,
     connection_factory: Callable[[], Any],
     actor_hash_secret: bytes,
     audience: str = "authenticated",
@@ -99,9 +100,10 @@ def build_postgres_gateway_identity_runtime(
     be obtained from a server-side secret manager. fetch_jwks must use HTTPS,
     certificate validation, a short timeout, and disabled redirects.
     """
+    jwks_fetcher = fetch_jwks or SupabaseJWKSHTTPFetcher(issuer)
     provider = SupabaseJWKSProvider(
         issuer=issuer,
-        fetch_json=fetch_jwks,
+        fetch_json=jwks_fetcher,
         ttl_seconds=jwks_cache_ttl_seconds,
     )
     verifier = SupabaseJWTVerifier(
