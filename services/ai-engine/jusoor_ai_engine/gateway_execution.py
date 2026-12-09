@@ -13,6 +13,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from .channel_sessions import AuthorizedChannelSession
 from .gateway_policy import (
+    DataClassification,
     GatewayAuthorizationRequest,
     GatewayDecision,
     TrustedPrincipal,
@@ -26,7 +27,6 @@ class ExecutionIntent(BaseModel):
 
     organization_ref: str = Field(min_length=3, max_length=120)
     action: str
-    data_classification: str
     record_ref: str | None = Field(default=None, min_length=3, max_length=120)
 
 
@@ -51,6 +51,13 @@ class RecordAccessVerifier(Protocol):
     def verify_access(
         self, principal: TrustedPrincipal, action: str, record_ref: str
     ) -> bool: ...
+
+
+class DataClassificationResolver(Protocol):
+    """Classify data from trusted server-side metadata, never from user text."""
+    def classify_request(
+        self, principal: TrustedPrincipal, action: str, record_ref: str | None
+    ) -> DataClassification: ...
 
 
 class HumanApprovalAuthority(Protocol):
@@ -80,11 +87,13 @@ class GatewayExecutionService:
     def __init__(
         self, *, principal_resolver: PrincipalResolver,
         record_access: RecordAccessVerifier,
+        data_classification: DataClassificationResolver,
         approvals: HumanApprovalAuthority,
         dispatcher: ActionDispatcher,
     ) -> None:
         self._principal_resolver = principal_resolver
         self._record_access = record_access
+        self._data_classification = data_classification
         self._approvals = approvals
         self._dispatcher = dispatcher
 
@@ -112,10 +121,13 @@ class GatewayExecutionService:
             return self._denied("session_principal_mismatch")
 
         try:
+            classification = self._data_classification.classify_request(
+                principal, intent.action, intent.record_ref
+            )
             request = GatewayAuthorizationRequest(
                 organization_ref=intent.organization_ref,
                 action=intent.action,
-                data_classification=intent.data_classification,
+                data_classification=classification,
                 record_ref=intent.record_ref,
             )
         except Exception:
