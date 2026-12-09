@@ -224,6 +224,19 @@ class PostgresApprovalRepository:
                 request = self._request(row)
                 if request.status != "pending":
                     raise ApprovalError("approval request is no longer pending")
+                if request.expires_at <= now:
+                    cur.execute(
+                        """UPDATE public.gateway_approval_requests
+                           SET status = 'expired' WHERE id = %s
+                           RETURNING id, organization_id, requester_user_id,
+                                     approver_user_id, action, record_ref, status,
+                                     expires_at, approved_at, consumed_at""",
+                        (approval_id,),
+                    )
+                    expired_row = cur.fetchone()
+                    self._event(cur, approval_id, organization_id, approver_id,
+                                "expired", now)
+                    return self._request(expired_row)
                 if request.requester_ref == approver_id:
                     raise ApprovalError("requester cannot reject own action")
                 memberships = self._locked_memberships(
