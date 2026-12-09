@@ -27,6 +27,7 @@ BEGIN
     RAISE EXCEPTION 'Browser/service role has unexpected LangBot inbox access';
   END IF;
   IF NOT has_table_privilege('jusoor_langbot_ingress','public.langbot_inbound_events','INSERT')
+     OR NOT has_column_privilege('jusoor_langbot_ingress','public.langbot_inbound_events','event_id','SELECT')
      OR has_table_privilege('jusoor_langbot_ingress','public.langbot_inbound_events','SELECT')
      OR has_table_privilege('jusoor_langbot_ingress','public.langbot_inbound_events','UPDATE')
      OR has_table_privilege('jusoor_langbot_ingress','public.langbot_inbound_events','DELETE')
