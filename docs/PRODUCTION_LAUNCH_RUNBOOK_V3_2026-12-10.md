@@ -75,6 +75,8 @@ Source reports:
 - Connect LangBot only after webhook signature, replay protection, durable inbox, private-chat restriction, membership/session re-check and rate limits are operational.
 - Connect CrewAI only through the gateway. Agents receive minimized, authorized context; they cannot approve their own actions, write directly to beneficiary tables, or trigger money movement.
 - Human approval must bind the exact action intent and be idempotent with operation outcome reconciliation before any external side effect.
+- The development branch now contains a transactional approval-to-outbox adapter, lease-based worker primitives, an unmounted requester-scoped status API, and synthetic PostgreSQL tests for rollback, retries, concurrent claims, stale leases, and ambiguous outcomes. These are not mounted or connected to a real external action handler.
+- Do not enable a downstream handler until it enforces the stable idempotency key at the external effect boundary and can reconcile `unknown` outcomes. A database outbox alone does not guarantee exactly-once external effects.
 - Start with read-only / draft-only agent actions. No automated funding, payments, supplier commitments, beneficiary notification, or irreversible delivery status changes in the first release.
 
 ### Phase 5 — Operational acceptance
