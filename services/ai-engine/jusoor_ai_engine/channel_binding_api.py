@@ -14,6 +14,7 @@ from uuid import uuid4
 from fastapi import APIRouter, Header, HTTPException, Query
 from pydantic import BaseModel, ConfigDict
 
+from .authorization_policy import can_perform
 from .identity_lifecycle import LifecycleAuditEvent, LifecycleError
 
 ReasonCode = Literal["user_request", "administrative_cleanup"]
