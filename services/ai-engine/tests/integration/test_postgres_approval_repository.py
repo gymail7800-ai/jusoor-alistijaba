@@ -242,8 +242,14 @@ def test_approval_role_has_narrow_privileges_and_browser_roles_have_none():
                 (browser_role,),
             ).fetchone()[0] is False
         assert conn.execute(
-            "SELECT has_table_privilege('jusoor_approval_service', 'public.gateway_approval_requests', 'SELECT')"
+            "SELECT has_column_privilege('jusoor_approval_service', 'public.gateway_approval_requests', 'intent_digest', 'SELECT')"
         ).fetchone()[0] is True
+        assert conn.execute(
+            "SELECT has_column_privilege('jusoor_approval_service', 'public.organization_memberships', 'status', 'SELECT')"
+        ).fetchone()[0] is True
+        assert conn.execute(
+            "SELECT has_column_privilege('jusoor_approval_service', 'public.organization_memberships', 'created_by', 'SELECT')"
+        ).fetchone()[0] is False
         assert conn.execute(
             "SELECT has_table_privilege('jusoor_approval_service', 'public.gateway_approval_events', 'UPDATE')"
         ).fetchone()[0] is False
