@@ -7,11 +7,13 @@ on:
       - "supabase/drafts/20261209_identity_store_schema.sql"
       - "supabase/drafts/20261209_channel_sessions_schema.sql"
       - "supabase/drafts/20261209_human_approvals_schema.sql"
+      - "supabase/drafts/20261210_execution_outbox_schema.sql"
       - "services/ai-engine/jusoor_ai_engine/approval_workflow.py"
       - "services/ai-engine/jusoor_ai_engine/postgres_approval_repository.py"
       - "services/ai-engine/jusoor_ai_engine/gateway_execution.py"
       - "services/ai-engine/tests/test_approval_workflow.py"
       - "services/ai-engine/tests/integration/test_postgres_approval_repository.py"
+      - "services/ai-engine/tests/integration/test_execution_outbox_schema.py"
       - "services/ai-engine/pyproject.toml"
       - ".github/workflows/validate-human-approvals-postgres.yml"
   pull_request:
@@ -20,9 +22,11 @@ on:
       - "supabase/drafts/20261209_identity_store_schema.sql"
       - "supabase/drafts/20261209_channel_sessions_schema.sql"
       - "supabase/drafts/20261209_human_approvals_schema.sql"
+      - "supabase/drafts/20261210_execution_outbox_schema.sql"
       - "services/ai-engine/jusoor_ai_engine/approval_workflow.py"
       - "services/ai-engine/jusoor_ai_engine/postgres_approval_repository.py"
       - "services/ai-engine/tests/integration/test_postgres_approval_repository.py"
+      - "services/ai-engine/tests/integration/test_execution_outbox_schema.py"
       - ".github/workflows/validate-human-approvals-postgres.yml"
   workflow_dispatch:
 
@@ -64,15 +68,18 @@ jobs:
             -f services/ai-engine/tests/integration/identity_store_postgres.sql
           psql -h localhost -U postgres -d jusoor_approval_test -v ON_ERROR_STOP=1 \
             -f supabase/drafts/20261209_channel_sessions_schema.sql
-      - name: Apply approval draft to ephemeral PostgreSQL
+      - name: Apply approval and execution outbox drafts to ephemeral PostgreSQL
         env:
           PGPASSWORD: postgres
         run: |
           psql -h localhost -U postgres -d jusoor_approval_test -v ON_ERROR_STOP=1 \
             -f supabase/drafts/20261209_human_approvals_schema.sql
-      - name: Exercise approval workflow and privilege boundaries
+          psql -h localhost -U postgres -d jusoor_approval_test -v ON_ERROR_STOP=1 \
+            -f supabase/drafts/20261210_execution_outbox_schema.sql
+      - name: Exercise approval and outbox schema boundaries
         env:
           JUSOOR_TEST_DSN: postgresql://postgres:postgres@localhost:5432/jusoor_approval_test
         run: |
           python -m pytest -q \
-            services/ai-engine/tests/integration/test_postgres_approval_repository.py
+            services/ai-engine/tests/integration/test_postgres_approval_repository.py \
+            services/ai-engine/tests/integration/test_execution_outbox_schema.py
