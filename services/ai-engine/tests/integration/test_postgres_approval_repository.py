@@ -1,0 +1,242 @@
+"""Transactional approval integration tests against ephemeral PostgreSQL only."""
+from __future__ import annotations
+
+import os
+from datetime import datetime, timedelta, timezone
+
+import psycopg
+import pytest
+
+from jusoor_ai_engine.approval_workflow import (
+    ApprovalActor,
+    ApprovalError,
+    HumanApprovalService,
+)
+from jusoor_ai_engine.postgres_approval_repository import (
+    HmacApprovalDigest,
+    PostgresApprovalRepository,
+)
+
+pytestmark = pytest.mark.skipif(
+    not os.getenv("JUSOOR_TEST_DSN"),
+    reason="requires isolated PostgreSQL CI service",
+)
+
+ORG = "10000000-0000-4000-8000-000000000001"
+REQUESTER = "00000000-0000-4000-8000-000000000001"
+LEGACY_USER = "00000000-0000-4000-8000-000000000002"
+REVIEWER = "00000000-0000-4000-8000-000000000003"
+DONOR = "00000000-0000-4000-8000-000000000004"
+OTHER_ORG = "10000000-0000-4000-8000-000000000002"
+NOW = datetime.now(timezone.utc)
+
+
+def connect():
+    return psycopg.connect(os.environ["JUSOOR_TEST_DSN"])
+
+
+def approval_connection():
+    conn = connect()
+    conn.execute("SET ROLE jusoor_approval_service")
+    return conn
+
+
+def actor(subject, role, organization=ORG):
+    return ApprovalActor(
+        subject_ref=subject, organization_ref=organization,
+        role=role, membership_active=True,
+    )
+
+
+@pytest.fixture()
+def approval_service():
+    with connect() as conn:
+        conn.execute(
+            "INSERT INTO auth.users(id) VALUES (%s), (%s), (%s) ON CONFLICT DO NOTHING",
+            (REVIEWER, DONOR, "00000000-0000-4000-8000-000000000005"),
+        )
+        conn.execute(
+            "INSERT INTO public.organizations(id) VALUES (%s) ON CONFLICT DO NOTHING",
+            (OTHER_ORG,),
+        )
+        conn.execute(
+            """INSERT INTO public.organization_memberships
+               (organization_id, user_id, role, status, created_by, approved_by, approved_at)
+               VALUES
+               (%s, %s, 'reviewer', 'active', %s, %s, %s),
+               (%s, %s, 'donor', 'active', %s, %s, %s),
+               (%s, %s, 'system_admin', 'active', %s, %s, %s),
+               (%s, %s, 'reviewer', 'active', %s, %s, %s)
+               ON CONFLICT (organization_id, user_id) DO UPDATE
+                 SET role = EXCLUDED.role, status = 'active',
+                     approved_by = EXCLUDED.approved_by,
+                     approved_at = EXCLUDED.approved_at""",
+            (ORG, REVIEWER, LEGACY_USER, LEGACY_USER, NOW,
+             ORG, DONOR, LEGACY_USER, LEGACY_USER, NOW,
+             ORG, "00000000-0000-4000-8000-000000000005", LEGACY_USER, LEGACY_USER, NOW,
+             OTHER_ORG, REVIEWER, LEGACY_USER, LEGACY_USER, NOW),
+        )
+    repo = PostgresApprovalRepository(approval_connection)
+    digest = HmacApprovalDigest(b"integration-approval-key-material-32bytes")
+    service = HumanApprovalService(repo, digest, clock=lambda: NOW)
+    return service, repo, digest
+
+
+def test_request_approval_and_one_time_consumption_is_atomic(approval_service):
+    service, repo, digest = approval_service
+    requester = actor(REQUESTER, "field_agent")
+    reviewer = actor(REVIEWER, "reviewer")
+
+    pending = service.request(
+        requester, "submit_for_verification", "case-100",
+        "Submit case 100 for independent review",
+    )
+    assert pending.status == "pending"
+    approved = service.approve(pending.approval_ref, reviewer)
+    assert approved.status == "approved"
+    assert approved.approver_ref == REVIEWER
+
+    assert service.consume_approval(
+        requester=requester, action="submit_for_verification",
+        record_ref="case-100", message_text="Submit case 100 for independent review",
+    ) is True
+    assert service.consume_approval(
+        requester=requester, action="submit_for_verification",
+        record_ref="case-100", message_text="Submit case 100 for independent review",
+    ) is False
+
+    with connect() as conn:
+        row = conn.execute(
+            """SELECT status, requester_user_id, approver_user_id, consumed_at
+               FROM public.gateway_approval_requests WHERE id = %s""",
+            (pending.approval_ref,),
+        ).fetchone()
+        events = conn.execute(
+            """SELECT event_type FROM public.gateway_approval_events
+               WHERE approval_id = %s ORDER BY occurred_at, id""",
+            (pending.approval_ref,),
+        ).fetchall()
+    assert row[0] == "consumed"
+    assert str(row[1]) == REQUESTER
+    assert str(row[2]) == REVIEWER
+    assert row[3] is not None
+    assert [item[0] for item in events] == ["requested", "approved", "consumed"]
+
+
+def test_wrong_message_or_record_cannot_consume_approval(approval_service):
+    service, _, _ = approval_service
+    requester = actor(REQUESTER, "field_agent")
+    pending = service.request(
+        requester, "submit_for_verification", "case-101", "Submit exact payload A"
+    )
+    service.approve(pending.approval_ref, actor(REVIEWER, "reviewer"))
+    assert service.consume_approval(
+        requester=requester, action="submit_for_verification",
+        record_ref="case-101", message_text="Submit altered payload B",
+    ) is False
+    assert service.consume_approval(
+        requester=requester, action="submit_for_verification",
+        record_ref="case-102", message_text="Submit exact payload A",
+    ) is False
+
+
+def test_self_approval_and_ineligible_approver_are_denied(approval_service):
+    service, _, _ = approval_service
+    requester = actor(REQUESTER, "field_agent")
+    pending = service.request(
+        requester, "submit_for_verification", "case-102", "Submit"
+    )
+    with pytest.raises(ApprovalError, match="requester cannot approve"):
+        service.approve(pending.approval_ref, requester)
+    with pytest.raises(ApprovalError, match="independent eligible approver"):
+        service.approve(pending.approval_ref, actor(DONOR, "donor"))
+
+
+def test_expired_approval_cannot_be_approved_or_consumed(approval_service):
+    service, repo, _ = approval_service
+    requester = actor(REQUESTER, "field_agent")
+    pending = service.request(
+        requester, "submit_for_verification", "case-103", "Submit"
+    )
+    # Move the test clock past the request's fixed expiry by using repository
+    # methods with an explicit later timestamp.
+    later = NOW + timedelta(minutes=11)
+    expired = repo.approve_request(
+        approval_ref=pending.approval_ref,
+        approver=actor(REVIEWER, "reviewer"), now=later,
+    )
+    assert expired.status == "expired"
+    assert service.consume_approval(
+        requester=requester, action="submit_for_verification",
+        record_ref="case-103", message_text="Submit",
+    ) is False
+
+
+def test_rejected_approval_is_terminal(approval_service):
+    service, _, _ = approval_service
+    requester = actor(REQUESTER, "field_agent")
+    pending = service.request(
+        requester, "submit_for_verification", "case-104", "Submit"
+    )
+    rejected = service.reject(pending.approval_ref, actor(REVIEWER, "reviewer"))
+    assert rejected.status == "rejected"
+    with pytest.raises(ApprovalError, match="no longer pending"):
+        service.approve(pending.approval_ref, actor(REVIEWER, "reviewer"))
+    assert service.consume_approval(
+        requester=requester, action="submit_for_verification",
+        record_ref="case-104", message_text="Submit",
+    ) is False
+
+
+def test_cross_organization_approver_cannot_approve_request(approval_service):
+    service, _, _ = approval_service
+    pending = service.request(
+        actor(REQUESTER, "field_agent"), "submit_for_verification",
+        "case-105", "Submit",
+    )
+    with pytest.raises(ApprovalError, match="approval request unavailable"):
+        service.approve(
+            pending.approval_ref,
+            actor(REVIEWER, "reviewer", organization=OTHER_ORG),
+        )
+
+
+def test_approval_role_and_membership_are_rechecked_at_decision_time(approval_service):
+    service, _, _ = approval_service
+    pending = service.request(
+        actor(REQUESTER, "field_agent"), "submit_for_verification",
+        "case-106", "Submit",
+    )
+    with connect() as conn:
+        conn.execute(
+            """UPDATE public.organization_memberships SET role = 'donor'
+               WHERE organization_id = %s AND user_id = %s""",
+            (ORG, REVIEWER),
+        )
+    with pytest.raises(ApprovalError, match="independent eligible approver"):
+        service.approve(pending.approval_ref, actor(REVIEWER, "reviewer"))
+
+
+def test_approval_role_has_narrow_privileges_and_browser_roles_have_none():
+    with connect() as conn:
+        assert conn.execute(
+            "SELECT rolcanlogin, rolbypassrls FROM pg_roles WHERE rolname = 'jusoor_approval_service'"
+        ).fetchone() == (False, True)
+        for browser_role in ("anon", "authenticated", "service_role"):
+            assert conn.execute(
+                "SELECT has_table_privilege(%s, 'public.gateway_approval_requests', 'SELECT')",
+                (browser_role,),
+            ).fetchone()[0] is False
+            assert conn.execute(
+                "SELECT has_table_privilege(%s, 'public.gateway_approval_events', 'INSERT')",
+                (browser_role,),
+            ).fetchone()[0] is False
+        assert conn.execute(
+            "SELECT has_table_privilege('jusoor_approval_service', 'public.gateway_approval_requests', 'SELECT')"
+        ).fetchone()[0] is True
+        assert conn.execute(
+            "SELECT has_table_privilege('jusoor_approval_service', 'public.gateway_approval_events', 'UPDATE')"
+        ).fetchone()[0] is False
+        assert conn.execute(
+            "SELECT has_column_privilege('jusoor_approval_service', 'public.organization_memberships', 'status', 'UPDATE')"
+        ).fetchone()[0] is False
