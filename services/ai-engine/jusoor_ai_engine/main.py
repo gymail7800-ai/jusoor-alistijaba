@@ -2,7 +2,7 @@ import hmac
 from fastapi import FastAPI, Header, HTTPException
 from .config import Settings
 from .contracts import TaskRequest, TaskResult, IntegrationTriageRequest, IntegrationTriageResult
-from .bridge import execute_triage_and_notify
+from .bridge import execute_triage_and_notify, redact_context, redact_pii
 from .crew_runtime import run_mock, run_crewai
 
 app = FastAPI(
@@ -37,9 +37,15 @@ def create_task(request: TaskRequest, authorization: str | None = Header(default
     if not settings.enabled:
         raise HTTPException(status_code=423, detail="AI engine is disabled")
     try:
+        # Apply the same PII minimization to the general task endpoint as the
+        # integration bridge before any model provider can receive user input.
+        safe_request = request.model_copy(update={
+            "objective": redact_pii(request.objective),
+            "context": redact_context(request.context),
+        })
         if settings.mode == "mock":
-            return run_mock(request)
-        return run_crewai(request, settings)
+            return run_mock(safe_request)
+        return run_crewai(safe_request, settings)
     except RuntimeError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
     except Exception as exc:
