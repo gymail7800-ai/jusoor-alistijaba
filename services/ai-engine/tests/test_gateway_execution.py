@@ -209,7 +209,7 @@ def test_human_approval_is_consumed_before_consequential_dispatch():
     gateway, _, approvals, dispatcher = service(approval=True)
     result = gateway.execute(
         session=session(),
-        intent=intent(action="submit_for_verification"),
+        intent=intent(action="submit_for_verification", record_ref="case-001"),
         message_text="Submit the synthetic draft",
     )
     assert result.executed is True
@@ -225,7 +225,7 @@ def test_missing_or_failed_human_approval_prevents_dispatch():
     ):
         result = gateway.execute(
             session=session(),
-            intent=intent(action="submit_for_verification"),
+            intent=intent(action="submit_for_verification", record_ref="case-001"),
             message_text="Submit the synthetic draft",
         )
         assert result.executed is False
@@ -284,3 +284,31 @@ def test_invalid_message_and_dispatch_failure_are_handled_safely():
     assert failed.reason == "dispatch_failed"
     assert "private dispatcher failure" not in str(failed)
     assert len(failed_dispatcher.calls) == 1
+
+
+def test_sensitive_record_action_without_record_reference_is_denied():
+    gateway, records, approvals, dispatcher = service()
+    result = gateway.execute(
+        session=session(),
+        intent=intent(action="submit_for_verification"),
+        message_text="Submit it",
+    )
+    assert result.executed is False
+    assert result.reason == "record_scope_required"
+    assert records.calls == []
+    assert approvals.calls == []
+    assert dispatcher.calls == []
+
+
+def test_sensitive_record_action_requires_verified_record_access_before_approval():
+    gateway, records, approvals, dispatcher = service(record=False, approval=True)
+    result = gateway.execute(
+        session=session(),
+        intent=intent(action="submit_for_verification", record_ref="case-001"),
+        message_text="Submit it",
+    )
+    assert result.executed is False
+    assert result.reason == "record_access_not_verified"
+    assert len(records.calls) == 1
+    assert approvals.calls == []
+    assert dispatcher.calls == []
