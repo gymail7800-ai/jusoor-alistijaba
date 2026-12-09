@@ -58,8 +58,8 @@ def service():
 
 
 def test_request_is_bound_to_record_and_expires_in_ten_minutes():
-    service, repo, _ = service()
-    result = service.request(
+    approval_service, repo, _ = service()
+    result = approval_service.request(
         actor("field-user"), "submit_for_verification",
         "case-001", "Submit the verified draft",
     )
@@ -69,14 +69,14 @@ def test_request_is_bound_to_record_and_expires_in_ten_minutes():
 
 
 def test_requester_cannot_request_action_outside_role_capability():
-    service, repo, _ = service()
+    approval_service, repo, _ = service()
     with pytest.raises(ApprovalError):
         service.request(actor("field-user"), "manage_members", None, "Manage")
     assert repo.requests == []
 
 
 def test_record_bound_actions_require_record_reference():
-    service, repo, _ = service()
+    approval_service, repo, _ = service()
     with pytest.raises(ApprovalError):
         service.request(
             actor("field-user"), "submit_for_verification", None, "Submit"
@@ -85,7 +85,7 @@ def test_record_bound_actions_require_record_reference():
 
 
 def test_invalid_and_inactive_actors_are_rejected():
-    service, repo, _ = service()
+    approval_service, repo, _ = service()
     with pytest.raises(ApprovalError):
         service.request(
             actor("inactive").model_copy(update={"membership_active": False}),
@@ -118,20 +118,20 @@ def test_short_digest_key_is_rejected():
 
 
 def test_approval_and_rejection_delegate_to_repository_with_actor():
-    service, repo, _ = service()
-    request = service.request(
+    approval_service, repo, _ = service()
+    request = approval_service.request(
         actor("field-user"), "submit_for_verification",
         "case-001", "Submit",
     )
-    approved = service.approve(request.approval_ref, actor("reviewer", "reviewer"))
-    rejected = service.reject(request.approval_ref, actor("reviewer", "reviewer"))
+    approved = approval_service.approve(request.approval_ref, actor("reviewer", "reviewer"))
+    rejected = approval_service.reject(request.approval_ref, actor("reviewer", "reviewer"))
     assert approved.status == "approved"
     assert rejected.status == "rejected"
     assert len(repo.approvals) == 1
 
 
 def test_gateway_consumption_requires_matching_active_channel_principal():
-    service, repo, _ = service()
+    approval_service, repo, _ = service()
     from jusoor_ai_engine.gateway_policy import TrustedPrincipal
 
     principal = TrustedPrincipal(
@@ -139,13 +139,13 @@ def test_gateway_consumption_requires_matching_active_channel_principal():
         role="field_agent", authentication_method="supabase_jwt",
         membership_active=True, channel_binding_verified=True,
     )
-    assert service.consume_approval(
+    assert approval_service.consume_approval(
         requester=principal, organization_ref="org-alpha",
         action="submit_for_verification", record_ref="case-001",
         message_text="Submit",
     ) is True
     assert repo.consumed[0]["intent_digest"]
-    assert service.consume_approval(
+    assert approval_service.consume_approval(
         requester=principal, organization_ref="org-other",
         action="submit_for_verification", record_ref="case-001",
         message_text="Submit",
