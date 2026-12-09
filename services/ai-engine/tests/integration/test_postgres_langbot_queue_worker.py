@@ -25,6 +25,12 @@ def worker_connection(dsn):
     return conn
 
 
+def clear_synthetic_queue(dsn):
+    # This integration suite runs only against its disposable PostgreSQL service.
+    with psycopg.connect(dsn) as conn:
+        conn.execute("DELETE FROM public.langbot_inbound_events")
+
+
 def insert_event(dsn, event_id):
     with psycopg.connect(dsn) as conn:
         conn.execute(
@@ -38,6 +44,7 @@ def insert_event(dsn, event_id):
 
 
 def test_worker_claim_ack_and_column_scoped_role(dsn):
+    clear_synthetic_queue(dsn)
     event_id = uuid.uuid4().hex + uuid.uuid4().hex
     insert_event(dsn, event_id)
     repo = PostgresLangBotQueueRepository(lambda: worker_connection(dsn))
@@ -60,6 +67,7 @@ def test_worker_claim_ack_and_column_scoped_role(dsn):
 
 
 def test_worker_retries_are_bounded_and_handler_failure_is_generic(dsn):
+    clear_synthetic_queue(dsn)
     event_id = uuid.uuid4().hex + uuid.uuid4().hex
     insert_event(dsn, event_id)
     repo = PostgresLangBotQueueRepository(lambda: worker_connection(dsn))
@@ -81,6 +89,7 @@ def test_worker_retries_are_bounded_and_handler_failure_is_generic(dsn):
 
 
 def test_expired_lease_reclaim_invalidates_previous_worker(dsn):
+    clear_synthetic_queue(dsn)
     event_id = uuid.uuid4().hex + uuid.uuid4().hex
     insert_event(dsn, event_id)
     repo = PostgresLangBotQueueRepository(lambda: worker_connection(dsn))
