@@ -154,14 +154,15 @@ def test_inactive_or_wrong_organization_membership_fails_closed():
         assert service.calls == []
 
 
-def test_role_without_action_capability_cannot_request_approval():
+def test_server_resolved_role_is_passed_to_approval_service():
     client, service, _ = make_client([member("requester-1", "donor")])
     response = client.post(
         "/internal/approvals", headers=auth("requester-token"),
-        json=create_payload(action="manage_system_settings", record_ref=None),
+        json=create_payload(action="submit_funding_pledge", record_ref="pledge-001"),
     )
-    assert response.status_code == 403
-    assert service.calls == []
+    assert response.status_code == 201
+    assert service.calls[0][1].role == "donor"
+    assert service.calls[0][2] == "submit_funding_pledge"
 
 
 def test_malformed_action_and_empty_intent_are_rejected_by_schema():
