@@ -178,6 +178,40 @@ class HumanApprovalService:
             intent_digest=digest, now=self._clock(),
         )
 
+    def enqueue_approved_execution(
+        self, *, requester, organization_ref: str, action: Action,
+        record_ref: str | None, message_text: str,
+    ) -> ApprovalExecution | None:
+        """Atomically consume an approval and create its durable outbox item."""
+        if (
+            getattr(requester, "subject_ref", None) is None
+            or requester.organization_ref != organization_ref
+            or requester.membership_active is not True
+            or requester.channel_binding_verified is not True
+        ):
+            return None
+        actor = ApprovalActor(
+            subject_ref=requester.subject_ref,
+            organization_ref=requester.organization_ref,
+            role=requester.role,
+            membership_active=requester.membership_active,
+        )
+        if action not in HUMAN_APPROVAL_ACTIONS or not can_perform(actor.role, action):
+            return None
+        if not isinstance(message_text, str) or not message_text.strip() or len(message_text) > 1000:
+            return None
+        digest = self._digest.digest(
+            requester=actor, action=action, record_ref=record_ref,
+            message_text=message_text,
+        )
+        enqueue = getattr(self._repository, "enqueue_approved_execution", None)
+        if not callable(enqueue):
+            return None
+        return enqueue(
+            requester=actor, action=action, record_ref=record_ref,
+            intent_digest=digest, now=self._clock(),
+        )
+
     @staticmethod
     def _validate_actor(actor: ApprovalActor) -> None:
         if not isinstance(actor, ApprovalActor) or actor.membership_active is not True:
