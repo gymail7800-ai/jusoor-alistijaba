@@ -80,9 +80,13 @@ REVOKE ALL ON TABLE public.gateway_approval_events
 
 -- Dedicated server-only approval adapter. It can read active memberships and
 -- lock membership rows using UPDATE(id) only. It cannot change membership data.
-GRANT SELECT ON TABLE public.organization_memberships TO jusoor_approval_service;
+GRANT SELECT (organization_id, user_id, role, status)
+  ON TABLE public.organization_memberships TO jusoor_approval_service;
 GRANT UPDATE (id) ON TABLE public.organization_memberships TO jusoor_approval_service;
-GRANT SELECT ON TABLE public.gateway_approval_requests TO jusoor_approval_service;
+GRANT SELECT (id, organization_id, requester_user_id, approver_user_id,
+              action, record_ref, intent_digest, status, created_at,
+              expires_at, approved_at, consumed_at)
+  ON TABLE public.gateway_approval_requests TO jusoor_approval_service;
 GRANT INSERT (organization_id, requester_user_id, action, record_ref,
               intent_digest, status, created_at, expires_at)
   ON TABLE public.gateway_approval_requests TO jusoor_approval_service;
