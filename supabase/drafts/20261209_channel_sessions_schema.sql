@@ -60,6 +60,8 @@ GRANT SELECT ON TABLE public.organization_memberships,
   public.channel_bindings TO jusoor_channel_session;
 GRANT SELECT, INSERT, UPDATE ON TABLE public.channel_sessions
   TO jusoor_channel_session;
+GRANT INSERT ON TABLE public.identity_lifecycle_audit
+  TO jusoor_channel_session;
 
 COMMIT;
 
