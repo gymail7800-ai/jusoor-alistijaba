@@ -216,19 +216,49 @@ class PostgresIdentityLifecycleRepository:
 
     def revoke_binding(self, binding_ref: str,
                        event: LifecycleAuditEvent) -> ChannelBindingLifecycleRecord:
+        """Revoke only while the caller still has active org membership.
+
+        Authorization is rechecked under row locks in the same transaction as
+        the state transition and audit insert. Owners may revoke their own link;
+        only system admins may revoke another member's link.
+        """
         with self._connection_factory() as conn:
             with conn.cursor() as cur:
                 cur.execute(
-                    """SELECT id, organization_id, user_id, platform, bot_ref,
-                              actor_ref_hash, status, activated_by, activated_at
-                       FROM public.channel_bindings WHERE id = %s FOR UPDATE""",
-                    (self._uuid(binding_ref),),
+                    """SELECT b.id, b.organization_id, b.user_id, b.platform,
+                              b.bot_ref, b.actor_ref_hash, b.status,
+                              b.activated_by, b.activated_at,
+                              m.user_id, m.role, m.status
+                       FROM public.channel_bindings AS b
+                       JOIN public.organization_memberships AS m
+                         ON m.organization_id = b.organization_id
+                        AND m.user_id = %s
+                       WHERE b.id = %s
+                       FOR UPDATE OF b, m""",
+                    (self._uuid(event.actor_ref), self._uuid(binding_ref)),
                 )
-                old = self._binding(cur.fetchone())
-                if old is None or old.status not in {"pending", "active"}:
+                row = cur.fetchone()
+                if row is None:
+                    raise LifecycleError("channel binding authorization failed")
+                old = self._binding(row[:9])
+                member_user_id, member_role, member_status = row[9:12]
+                if (
+                    old is None
+                    or old.status not in {"pending", "active"}
+                    or member_status != "active"
+                    or old.organization_ref != event.organization_ref
+                    or old.subject_ref != event.target_ref
+                    or event.resource_ref != old.binding_ref
+                    or event.action != "channel_binding_revoked"
+                    or (
+                        old.subject_ref != str(member_user_id)
+                        and member_role != "system_admin"
+                    )
+                ):
                     raise LifecycleError("channel binding transition is not allowed")
                 cur.execute(
-                    """UPDATE public.channel_bindings SET status = 'revoked', revoked_at = now()
+                    """UPDATE public.channel_bindings
+                       SET status = 'revoked', revoked_at = now()
                        WHERE id = %s
                        RETURNING id, organization_id, user_id, platform, bot_ref,
                                  actor_ref_hash, status, activated_by, activated_at""",
