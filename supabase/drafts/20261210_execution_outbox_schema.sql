@@ -86,6 +86,7 @@ GRANT SELECT (id, approval_id, status, idempotency_key)
 GRANT INSERT (approval_id, organization_id, requester_user_id, action,
               record_ref, intent_digest, idempotency_key, status)
   ON TABLE public.gateway_execution_outbox TO jusoor_approval_service;
+GRANT INSERT ON TABLE public.gateway_execution_events TO jusoor_approval_service;
 
 -- Worker can claim/update lifecycle fields and append metadata events only.
 GRANT SELECT (id, approval_id, organization_id, requester_user_id, action,
