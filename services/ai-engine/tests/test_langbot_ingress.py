@@ -1,6 +1,7 @@
 import hashlib
 import hmac
 import json
+import time
 
 import pytest
 from fastapi import FastAPI
@@ -28,7 +29,8 @@ class Sink:
         return True
 
 
-def signed_headers(body, *, key="delivery-000001", timestamp="1700000000", now=1700000000):
+def signed_headers(body, *, key="delivery-000001", timestamp=None):
+    timestamp = timestamp or str(int(time.time()))
     signature = hmac.new(
         SECRET.encode(), timestamp.encode() + b"." + body, hashlib.sha256
     ).hexdigest()
@@ -106,14 +108,14 @@ def test_modified_body_signature_and_stale_timestamp_are_rejected():
     assert len(sink.events) == 0
 
 
-def test_unknown_bot_and_missing_idempotency_key_fail_closed():
+def test_unknown_bot_and_malformed_idempotency_key_fail_closed():
     client, sink = make_client()
     body = body_bytes()
     headers = signed_headers(body)
     assert client.post(
         "/internal/langbot/bots/unknown-bot", content=body, headers=headers,
     ).status_code == 404
-    headers.pop("X-LB-Idempotency-Key")
+    headers["X-LB-Idempotency-Key"] = "bad key"
     assert client.post(
         f"/internal/langbot/bots/{BOT}", content=body, headers=headers,
     ).status_code == 400
