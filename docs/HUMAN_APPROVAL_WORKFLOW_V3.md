@@ -41,8 +41,10 @@ database has been changed, and no approval secrets have been loaded.
 
 The requester and approver must be different user IDs. Membership status and
 roles are checked again inside the approval transaction. Cross-organization,
-inactive, changed-role, self-approved, expired, rejected, consumed, mismatched
-intent, and replayed requests are denied.
+inactive, changed-role, self-approved, expired, rejected, consumed, revoked,
+mismatched-intent, and replayed requests are denied. If either party loses
+the required active membership or role after approval, the approval is marked
+revoked and cannot be consumed.
 
 ## Exact intent binding
 
