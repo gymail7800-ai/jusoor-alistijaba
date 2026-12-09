@@ -18,6 +18,9 @@ from jusoor_ai_engine.postgres_approval_repository import (
     PostgresApprovalRepository,
 )
 from jusoor_ai_engine.gateway_policy import TrustedPrincipal
+from jusoor_ai_engine.execution_outbox import (
+    ExecutionHandlerResult, PostgresExecutionOutboxWorker,
+)
 
 pytestmark = pytest.mark.skipif(
     not os.getenv("JUSOOR_TEST_DSN"),
@@ -349,3 +352,184 @@ def test_approved_request_is_revoked_if_approver_membership_changes(approval_ser
     assert row[0] == "revoked"
     assert len(events) == 3
     assert {event[0] for event in events} == {"requested", "approved", "revoked"}
+
+
+
+def worker_connection():
+    conn = connect()
+    conn.execute("SET ROLE jusoor_execution_worker")
+    return conn
+
+
+def enqueue_fixture_approval(service):
+    requester = actor(REQUESTER, "field_agent")
+    message = "Submit an approved synthetic case"
+    pending = service.request(
+        requester, "submit_for_verification", "case-outbox-01", message
+    )
+    service.approve(pending.approval_ref, actor(REVIEWER, "reviewer"))
+    principal = gateway_actor(REQUESTER, "field_agent")
+    return pending, principal, message
+
+
+def test_approval_consumption_and_outbox_insert_are_atomic_and_idempotent(approval_service):
+    service, _, _ = approval_service
+    pending, principal, message = enqueue_fixture_approval(service)
+
+    first = service.enqueue_approved_execution(
+        requester=principal, organization_ref=ORG,
+        action="submit_for_verification", record_ref="case-outbox-01",
+        message_text=message,
+    )
+    second = service.enqueue_approved_execution(
+        requester=principal, organization_ref=ORG,
+        action="submit_for_verification", record_ref="case-outbox-01",
+        message_text=message,
+    )
+    assert first is not None and second is not None
+    assert first.execution_ref == second.execution_ref
+    assert first.idempotency_key == second.idempotency_key
+    assert first.status == second.status == "queued"
+
+    with connect() as conn:
+        approval = conn.execute(
+            "SELECT status FROM public.gateway_approval_requests WHERE id = %s",
+            (pending.approval_ref,),
+        ).fetchone()[0]
+        rows = conn.execute(
+            """SELECT id, idempotency_key, status
+               FROM public.gateway_execution_outbox WHERE approval_id = %s""",
+            (pending.approval_ref,),
+        ).fetchall()
+        events = conn.execute(
+            """SELECT event_type FROM public.gateway_approval_events
+               WHERE approval_id = %s ORDER BY occurred_at, id""",
+            (pending.approval_ref,),
+        ).fetchall()
+    assert approval == "consumed"
+    assert len(rows) == 1
+    assert str(rows[0][0]) == first.execution_ref
+    assert rows[0][1] == first.idempotency_key
+    assert rows[0][2] == "queued"
+    assert [item[0] for item in events].count("consumed") == 1
+
+
+def test_outbox_insert_failure_rolls_back_approval_consumption(approval_service):
+    service, _, _ = approval_service
+    pending, principal, message = enqueue_fixture_approval(service)
+    with connect() as conn:
+        conn.execute("""
+            CREATE OR REPLACE FUNCTION public.test_reject_execution_outbox()
+            RETURNS trigger LANGUAGE plpgsql AS $$
+            BEGIN
+              RAISE EXCEPTION 'synthetic outbox insert failure';
+            END $$;
+        """)
+        conn.execute("""
+            CREATE TRIGGER test_reject_execution_outbox
+            BEFORE INSERT ON public.gateway_execution_outbox
+            FOR EACH ROW EXECUTE FUNCTION public.test_reject_execution_outbox();
+        """)
+    try:
+        with pytest.raises(psycopg.Error):
+            service.enqueue_approved_execution(
+                requester=principal, organization_ref=ORG,
+                action="submit_for_verification", record_ref="case-outbox-01",
+                message_text=message,
+            )
+    finally:
+        with connect() as conn:
+            conn.execute("DROP TRIGGER IF EXISTS test_reject_execution_outbox ON public.gateway_execution_outbox")
+            conn.execute("DROP FUNCTION IF EXISTS public.test_reject_execution_outbox()")
+    with connect() as conn:
+        status = conn.execute(
+            "SELECT status FROM public.gateway_approval_requests WHERE id = %s",
+            (pending.approval_ref,),
+        ).fetchone()[0]
+        count = conn.execute(
+            "SELECT count(*) FROM public.gateway_execution_outbox WHERE approval_id = %s",
+            (pending.approval_ref,),
+        ).fetchone()[0]
+    assert status == "approved"
+    assert count == 0
+
+
+def test_worker_claims_and_completes_once_and_rejects_stale_lease(approval_service):
+    service, _, _ = approval_service
+    pending, principal, message = enqueue_fixture_approval(service)
+    receipt = service.enqueue_approved_execution(
+        requester=principal, organization_ref=ORG,
+        action="submit_for_verification", record_ref="case-outbox-01",
+        message_text=message,
+    )
+    worker = PostgresExecutionOutboxWorker(worker_connection)
+    job = worker.claim_next(now=NOW, lease_seconds=30)
+    assert job is not None
+    assert job.execution_ref == receipt.execution_ref
+    assert job.idempotency_key == receipt.idempotency_key
+    from dataclasses import replace
+    assert worker.complete(
+        replace(job, lease_token="00000000-0000-4000-8000-000000000099"),
+        now=NOW + timedelta(seconds=1),
+        result=ExecutionHandlerResult(succeeded=True, result_ref="synthetic-result-01"),
+    ) is False
+    assert worker.complete(
+        job, now=NOW + timedelta(seconds=2),
+        result=ExecutionHandlerResult(succeeded=True, result_ref="synthetic-result-01"),
+    ) is True
+    assert worker.complete(
+        job, now=NOW + timedelta(seconds=3),
+        result=ExecutionHandlerResult(succeeded=True, result_ref="synthetic-result-01"),
+    ) is False
+    with connect() as conn:
+        row = conn.execute(
+            "SELECT status, result_ref, attempt_count FROM public.gateway_execution_outbox WHERE id = %s",
+            (receipt.execution_ref,),
+        ).fetchone()
+    assert row == ("succeeded", "synthetic-result-01", 1)
+
+
+def test_expired_worker_lease_becomes_unknown_and_is_not_requeued(approval_service):
+    service, _, _ = approval_service
+    _, principal, message = enqueue_fixture_approval(service)
+    receipt = service.enqueue_approved_execution(
+        requester=principal, organization_ref=ORG,
+        action="submit_for_verification", record_ref="case-outbox-01",
+        message_text=message,
+    )
+    worker = PostgresExecutionOutboxWorker(worker_connection)
+    job = worker.claim_next(now=NOW, lease_seconds=5)
+    assert job is not None and job.execution_ref == receipt.execution_ref
+    changed = worker.mark_expired_leases_unknown(now=NOW + timedelta(seconds=6))
+    assert changed == 1
+    assert worker.claim_next(now=NOW + timedelta(seconds=7)) is None
+    with connect() as conn:
+        row = conn.execute(
+            "SELECT status, error_code FROM public.gateway_execution_outbox WHERE id = %s",
+            (receipt.execution_ref,),
+        ).fetchone()
+    assert row == ("unknown", "lease_expired_outcome_unknown")
+
+
+def test_ambiguous_handler_exception_is_recorded_unknown(approval_service):
+    service, _, _ = approval_service
+    _, principal, message = enqueue_fixture_approval(service)
+    service.enqueue_approved_execution(
+        requester=principal, organization_ref=ORG,
+        action="submit_for_verification", record_ref="case-outbox-01",
+        message_text=message,
+    )
+    worker = PostgresExecutionOutboxWorker(worker_connection)
+    result = worker.process_one(
+        lambda _job: (_ for _ in ()).throw(TimeoutError("synthetic timeout")),
+        now=NOW,
+    )
+    assert result == "unknown"
+    with connect() as conn:
+        row = conn.execute(
+            """SELECT status, error_code FROM public.gateway_execution_outbox
+               WHERE action = 'submit_for_verification'
+                 AND record_ref = 'case-outbox-01'
+               ORDER BY created_at DESC LIMIT 1"""
+        ).fetchone()
+    assert row == ("unknown", "handler_outcome_unknown")
