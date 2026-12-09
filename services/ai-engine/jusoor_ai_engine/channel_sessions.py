@@ -198,7 +198,7 @@ class PostgresChannelSessionRepository:
             with connection.cursor() as cursor:
                 cursor.execute(
                     """SELECT s.id::text, s.user_id::text, s.status,
-                              m.role, m.status
+                              m.role, m.status, s.organization_id::text
                        FROM public.channel_sessions AS s
                        JOIN public.organization_memberships AS m
                          ON m.organization_id = s.organization_id
@@ -211,7 +211,7 @@ class PostgresChannelSessionRepository:
                 row = cursor.fetchone()
                 if row is None:
                     raise SessionError("channel session not found")
-                found_ref, owner_ref, state, role, membership_status = row
+                found_ref, owner_ref, state, role, membership_status, found_org = row
                 if membership_status != "active":
                     raise SessionError("active membership required")
                 if owner_ref != requester_ref and role != "system_admin":
@@ -226,6 +226,19 @@ class PostgresChannelSessionRepository:
                 )
                 if cursor.rowcount != 1:
                     raise SessionError("channel session transition conflict")
+                cursor.execute(
+                    """INSERT INTO public.identity_lifecycle_audit
+                       (event_ref, action, organization_id, actor_user_id,
+                        target_user_id, resource_ref, occurred_at, reason_code)
+                       VALUES (%s, 'channel_session_revoked', %s::uuid,
+                               %s::uuid, %s::uuid, %s, %s, %s)""",
+                    (
+                        f"session-revoke-{uuid4().hex}", found_org,
+                        requester_ref, owner_ref, found_ref, now,
+                        "user_request" if owner_ref == requester_ref
+                        else "administrative_cleanup",
+                    ),
+                )
         return SessionRevocation(session_ref=str(found_ref), status="revoked")
 
     def _now(self) -> datetime:
