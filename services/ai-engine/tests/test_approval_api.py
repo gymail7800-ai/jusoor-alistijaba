@@ -243,3 +243,98 @@ def test_decision_rejects_client_supplied_role():
     )
     assert response.status_code == 422
     assert service.calls == []
+
+
+def test_missing_and_malformed_bearer_headers_are_rejected():
+    client, service, memberships = make_client([
+        member("requester-1", "field_agent")
+    ])
+    for headers in ({}, {"Authorization": "Basic requester-token"},
+                    {"Authorization": "Bearer  requester-token"},
+                    {"Authorization": "Bearer requester-token "}):
+        response = client.post(
+            "/internal/approvals", headers=headers, json=create_payload()
+        )
+        assert response.status_code == 401
+    assert memberships.calls == []
+    assert service.calls == []
+
+
+def test_membership_backend_failure_returns_generic_unavailable():
+    class BrokenMemberships:
+        def list_for_subject(self, subject_ref):
+            raise RuntimeError("database password must not escape")
+
+    service = ApprovalService()
+    app = FastAPI()
+    app.include_router(create_approval_router(
+        token_verifier=Verifier(),
+        memberships=BrokenMemberships(),
+        approval_service=service,
+    ))
+    response = TestClient(app).post(
+        "/internal/approvals", headers=auth("requester-token"),
+        json=create_payload(),
+    )
+    assert response.status_code == 503
+    assert "database password" not in response.text
+    assert service.calls == []
+
+
+def test_self_approval_and_ineligible_approver_fail_closed_at_api_boundary():
+    client, service, _ = make_client([
+        member("requester-1", "field_agent"),
+        member("reviewer-1", "reviewer"),
+        member("inactive-1", "reviewer", active=False),
+        member("outsider-1", "donor"),
+    ])
+    # The persistent service owns separation-of-duties and approval-state checks.
+    # Model those denials at this HTTP boundary and assert no internal detail leaks.
+    service.fail = ApprovalError("requester cannot approve own action")
+    self_approval = client.post(
+        "/internal/approvals/approval-123/approve",
+        headers=auth("requester-token"),
+        json={"organization_ref": "org-alpha"},
+    )
+    assert self_approval.status_code == 404
+    assert "requester cannot approve" not in self_approval.text
+
+    service.fail = ApprovalError("independent eligible approver required")
+    ineligible = client.post(
+        "/internal/approvals/approval-123/approve",
+        headers=auth("outsider-token"),
+        json={"organization_ref": "org-alpha"},
+    )
+    assert ineligible.status_code == 404
+    assert "eligible approver" not in ineligible.text
+
+
+def test_expired_consumed_or_replayed_decision_is_non_disclosing():
+    client, service, _ = make_client([member("reviewer-1", "reviewer")])
+    for internal_reason in (
+        "approval request is expired",
+        "approval request is already consumed",
+        "approval request is no longer pending",
+    ):
+        service.fail = ApprovalError(internal_reason)
+        response = client.post(
+            "/internal/approvals/approval-123/approve",
+            headers=auth("reviewer-token"),
+            json={"organization_ref": "org-alpha"},
+        )
+        assert response.status_code == 404
+        assert internal_reason not in response.text
+
+
+def test_api_rejects_service_response_that_does_not_match_requested_decision():
+    client, service, _ = make_client([member("reviewer-1", "reviewer")])
+    service.approve = lambda approval_ref, actor: SimpleNamespace(
+        approval_ref=approval_ref, status="pending",
+        expires_at=NOW + timedelta(minutes=10),
+    )
+    response = client.post(
+        "/internal/approvals/approval-123/approve",
+        headers=auth("reviewer-token"),
+        json={"organization_ref": "org-alpha"},
+    )
+    assert response.status_code == 404
