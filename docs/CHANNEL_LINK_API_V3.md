@@ -67,7 +67,9 @@ from the validated `session_type` (`person` only).
 
 The challenge is not written into the normal inbound message queue. Group
 messages are passed with `private_chat=False`, so the repository rejects them;
-the challenge is still not queued as ordinary text. A generic HTTP 202 response
+the challenge is still not queued as ordinary text. If a challenge-shaped
+message arrives while no linking service is injected, ingress returns a generic
+503 and does not queue the token. A generic HTTP 202 response
 does not reveal whether the challenge was valid, expired, replayed or linked.
 Normal messages continue to the durable inbox unchanged.
 
