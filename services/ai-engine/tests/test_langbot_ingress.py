@@ -237,3 +237,15 @@ def test_non_challenge_messages_continue_to_durable_queue():
     assert response.status_code == 202
     assert link_service.calls == []
     assert len(sink.events) == 1
+
+
+def test_challenge_is_not_queued_when_link_handler_is_not_configured():
+    client, sink = make_client()
+    challenge = "C" * 32
+    body = body_bytes(message=[{"type": "Plain", "text": challenge}])
+    response = client.post(
+        f"/internal/langbot/bots/{BOT}", content=body,
+        headers=signed_headers(body, key="link-delivery-003"),
+    )
+    assert response.status_code == 503
+    assert sink.events == {}
