@@ -638,13 +638,13 @@ def test_definitive_worker_failure_is_terminal_and_audited(approval_service):
         message_text=message,
     )
     worker = PostgresExecutionOutboxWorker(worker_connection)
-    job = worker.claim_next(now=NOW, lease_seconds=30)
+    job = worker.claim_next(now=NOW + timedelta(seconds=1), lease_seconds=30)
     assert job is not None and job.execution_ref == receipt.execution_ref
     assert worker.complete(
-        job, now=NOW + timedelta(seconds=1),
+        job, now=NOW + timedelta(seconds=2),
         result=ExecutionHandlerResult(succeeded=False, error_code="policy_rejected"),
     ) is True
-    assert worker.claim_next(now=NOW + timedelta(seconds=2)) is None
+    assert worker.claim_next(now=NOW + timedelta(seconds=3)) is None
     with connect() as conn:
         status = conn.execute(
             "SELECT status FROM public.gateway_execution_outbox WHERE id = %s",
