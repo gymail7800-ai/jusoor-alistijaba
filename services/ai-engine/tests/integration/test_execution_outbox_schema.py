@@ -25,7 +25,7 @@ def test_execution_outbox_is_forced_rls_and_roles_are_server_only():
                 (table,),
             ).fetchone()
             assert flags == (True, True)
-        for role in ("jusoor_approval_service", "jusoor_execution_worker", "jusoor_execution_reader"):
+        for role in ("jusoor_approval_service", "jusoor_execution_worker", "jusoor_execution_reader", "jusoor_execution_authorizer"):
             assert conn.execute(
                 "SELECT rolcanlogin, rolbypassrls FROM pg_roles WHERE rolname = %s",
                 (role,),
@@ -133,3 +133,29 @@ def test_execution_status_reader_is_read_only_and_sees_only_minimal_columns():
                 "SELECT has_table_privilege('jusoor_execution_reader', 'public.gateway_execution_outbox', %s)",
                 (privilege,),
             ).fetchone()[0] is False
+
+
+
+def test_execution_authorizer_is_read_only_and_cannot_access_outbox_payload():
+    with connect() as conn:
+        assert conn.execute(
+            """SELECT has_column_privilege(
+                 'jusoor_execution_authorizer', 'public.organization_memberships',
+                 'role', 'SELECT')"""
+        ).fetchone()[0] is True
+        assert conn.execute(
+            """SELECT has_column_privilege(
+                 'jusoor_execution_authorizer', 'public.gateway_approval_requests',
+                 'intent_digest', 'SELECT')"""
+        ).fetchone()[0] is True
+        for table in ("public.gateway_approval_requests", "public.organization_memberships"):
+            for privilege in ("INSERT", "UPDATE", "DELETE"):
+                assert conn.execute(
+                    "SELECT has_table_privilege('jusoor_execution_authorizer', %s, %s)",
+                    (table, privilege),
+                ).fetchone()[0] is False
+        assert conn.execute(
+            """SELECT has_table_privilege(
+                 'jusoor_execution_authorizer', 'public.gateway_execution_outbox',
+                 'SELECT')"""
+        ).fetchone()[0] is False
