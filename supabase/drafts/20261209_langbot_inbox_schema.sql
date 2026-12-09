@@ -54,6 +54,8 @@ ALTER TABLE public.langbot_inbound_events FORCE ROW LEVEL SECURITY;
 REVOKE ALL ON TABLE public.langbot_inbound_events
   FROM PUBLIC, anon, authenticated, service_role;
 GRANT INSERT ON TABLE public.langbot_inbound_events TO jusoor_langbot_ingress;
+-- PostgreSQL requires SELECT on the conflict target for ON CONFLICT DO NOTHING.
+GRANT SELECT (event_id) ON TABLE public.langbot_inbound_events TO jusoor_langbot_ingress;
 
 COMMIT;
 
