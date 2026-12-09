@@ -14,7 +14,7 @@ Required headers:
 - `Content-Type: application/json`
 - `X-LB-Timestamp`
 - `X-LB-Signature` in `sha256=<64 lowercase hex>` format
-- `X-LB-Idempotency-Key` (required by Jusoor even though upstream marks it optional)
+- `X-LB-Idempotency-Key` (optional upstream hint; format-validated when present)
 
 The route checks the bot reference against a server-configured allowlist, reads
 at most 1 MiB of raw request bytes, verifies HMAC-SHA256 over the exact
@@ -29,8 +29,10 @@ identity, and arbitrary message fields are rejected.
 
 The inbound sender ID is used only within the request to compute the
 platform/bot-scoped HMAC actor digest. The queued event contains the digest,
-not the raw sender ID. The event ID is a SHA-256 digest over a versioned
-namespace, bot reference, and caller idempotency key. Message text and session
+not the raw sender ID. The event ID is a SHA-256 digest over a versioned namespace, bot reference,
+timestamp, and exact raw body. Replay identity is deliberately derived only
+from material covered by LangBot's HMAC; the optional idempotency header is not
+covered by that signing format and is never trusted as an authentication input. Message text and session
 reference are retained in the queue event; the sink must apply data retention,
 encryption, access controls, and audit requirements before production use.
 
