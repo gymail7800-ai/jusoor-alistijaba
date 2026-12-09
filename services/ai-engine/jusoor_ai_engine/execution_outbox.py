@@ -1,0 +1,204 @@
+"""Durable PostgreSQL outbox worker primitives.
+
+This module never loads credentials or chooses business handlers. A production
+host must inject a handler that enforces the supplied idempotency key at the
+external effect boundary. Ambiguous exceptions are recorded as unknown.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import datetime, timedelta
+from typing import Any, Callable
+from uuid import UUID, uuid4
+import re
+
+
+_SAFE_CODE = re.compile(r"^[a-z0-9_]{1,64}$")
+
+
+@dataclass(frozen=True)
+class ExecutionJob:
+    execution_ref: str
+    organization_ref: str
+    action: str
+    record_ref: str | None
+    idempotency_key: str
+    lease_token: str
+    attempt_count: int
+
+
+@dataclass(frozen=True)
+class ExecutionHandlerResult:
+    succeeded: bool
+    result_ref: str | None = None
+    error_code: str | None = None
+
+
+class PostgresExecutionOutboxWorker:
+    """Claims and finalizes durable work using short database transactions."""
+
+    def __init__(self, connection_factory: Callable[[], Any]) -> None:
+        if not callable(connection_factory):
+            raise TypeError("connection_factory must be callable")
+        self._connection_factory = connection_factory
+
+    def claim_next(
+        self, *, now: datetime, lease_seconds: int = 60,
+    ) -> ExecutionJob | None:
+        if not 5 <= lease_seconds <= 900:
+            raise ValueError("lease_seconds must be between 5 and 900")
+        token = str(uuid4())
+        with self._connection_factory() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """WITH candidate AS (
+                         SELECT id
+                         FROM public.gateway_execution_outbox
+                         WHERE status = 'queued'
+                         ORDER BY created_at, id
+                         FOR UPDATE SKIP LOCKED
+                         LIMIT 1
+                       )
+                       UPDATE public.gateway_execution_outbox AS item
+                       SET status = 'processing',
+                           attempt_count = item.attempt_count + 1,
+                           lease_token = %s,
+                           lease_expires_at = %s,
+                           updated_at = %s
+                       FROM candidate
+                       WHERE item.id = candidate.id
+                       RETURNING item.id, item.organization_id, item.action,
+                                 item.record_ref, item.idempotency_key,
+                                 item.lease_token, item.attempt_count""",
+                    (token, now + timedelta(seconds=lease_seconds), now),
+                )
+                row = cur.fetchone()
+                if row is None:
+                    return None
+                cur.execute(
+                    """INSERT INTO public.gateway_execution_events
+                       (execution_id, organization_id, event_type,
+                        occurred_at, attempt_number)
+                       VALUES (%s, %s, 'claimed', %s, %s)""",
+                    (row[0], row[1], now, row[6]),
+                )
+                return ExecutionJob(
+                    execution_ref=str(row[0]),
+                    organization_ref=str(row[1]),
+                    action=row[2],
+                    record_ref=row[3],
+                    idempotency_key=row[4],
+                    lease_token=str(row[5]),
+                    attempt_count=row[6],
+                )
+
+    def complete(
+        self, job: ExecutionJob, *, now: datetime,
+        result: ExecutionHandlerResult,
+    ) -> bool:
+        if not isinstance(job, ExecutionJob) or not isinstance(result, ExecutionHandlerResult):
+            raise TypeError("job and result must be trusted worker values")
+        if result.result_ref is not None and len(result.result_ref) > 160:
+            raise ValueError("result_ref is too long")
+        if result.error_code is not None and not _SAFE_CODE.fullmatch(result.error_code):
+            raise ValueError("error_code must be a safe lowercase code")
+        status = "succeeded" if result.succeeded else "failed"
+        if result.succeeded and result.error_code is not None:
+            raise ValueError("successful result cannot contain error_code")
+        if not result.succeeded and not result.error_code:
+            raise ValueError("definitive failure requires a safe error_code")
+        with self._connection_factory() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """UPDATE public.gateway_execution_outbox
+                       SET status = %s, lease_token = NULL, lease_expires_at = NULL,
+                           result_ref = %s, error_code = %s,
+                           updated_at = %s, finished_at = %s
+                       WHERE id = %s AND status = 'processing'
+                         AND lease_token = %s
+                       RETURNING id, organization_id, attempt_count""",
+                    (status, result.result_ref, result.error_code, now, now,
+                     job.execution_ref, job.lease_token),
+                )
+                row = cur.fetchone()
+                if row is None:
+                    return False
+                cur.execute(
+                    """INSERT INTO public.gateway_execution_events
+                       (execution_id, organization_id, event_type,
+                        occurred_at, attempt_number, error_code)
+                       VALUES (%s, %s, %s, %s, %s, %s)""",
+                    (row[0], row[1], status, now, row[2], result.error_code),
+                )
+                return True
+
+    def mark_expired_leases_unknown(self, *, now: datetime) -> int:
+        """Never requeue expired leases: an external effect may have happened."""
+        with self._connection_factory() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """UPDATE public.gateway_execution_outbox
+                       SET status = 'unknown', lease_token = NULL,
+                           lease_expires_at = NULL,
+                           error_code = 'lease_expired_outcome_unknown',
+                           updated_at = %s, finished_at = %s
+                       WHERE status = 'processing' AND lease_expires_at <= %s
+                       RETURNING id, organization_id, attempt_count""",
+                    (now, now, now),
+                )
+                rows = cur.fetchall()
+                for execution_id, organization_id, attempts in rows:
+                    cur.execute(
+                        """INSERT INTO public.gateway_execution_events
+                           (execution_id, organization_id, event_type,
+                            occurred_at, attempt_number, error_code)
+                           VALUES (%s, %s, 'unknown', %s, %s,
+                                   'lease_expired_outcome_unknown')""",
+                        (execution_id, organization_id, now, attempts),
+                    )
+                return len(rows)
+
+    def process_one(
+        self, handler: Callable[[ExecutionJob], ExecutionHandlerResult], *,
+        now: datetime, lease_seconds: int = 60,
+    ) -> str:
+        """Run one injected idempotent handler; ambiguous exceptions become unknown."""
+        job = self.claim_next(now=now, lease_seconds=lease_seconds)
+        if job is None:
+            return "empty"
+        try:
+            result = handler(job)
+            if not isinstance(result, ExecutionHandlerResult):
+                raise TypeError("handler returned an invalid result")
+        except Exception:
+            self._mark_unknown(job, now=now)
+            return "unknown"
+        completed = self.complete(job, now=now, result=result)
+        return ("succeeded" if result.succeeded else "failed") if completed else "stale"
+
+    def _mark_unknown(self, job: ExecutionJob, *, now: datetime) -> bool:
+        with self._connection_factory() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """UPDATE public.gateway_execution_outbox
+                       SET status = 'unknown', lease_token = NULL,
+                           lease_expires_at = NULL,
+                           error_code = 'handler_outcome_unknown',
+                           updated_at = %s, finished_at = %s
+                       WHERE id = %s AND status = 'processing'
+                         AND lease_token = %s
+                       RETURNING id, organization_id, attempt_count""",
+                    (now, now, job.execution_ref, job.lease_token),
+                )
+                row = cur.fetchone()
+                if row is None:
+                    return False
+                cur.execute(
+                    """INSERT INTO public.gateway_execution_events
+                       (execution_id, organization_id, event_type,
+                        occurred_at, attempt_number, error_code)
+                       VALUES (%s, %s, 'unknown', %s, %s,
+                               'handler_outcome_unknown')""",
+                    (row[0], row[1], now, row[2]),
+                )
+                return True
