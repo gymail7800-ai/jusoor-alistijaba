@@ -1,5 +1,5 @@
 from typing import Literal
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 AgentRole = Literal["operations", "data", "response", "oversight", "reporting", "multi_agent"]
 
@@ -9,6 +9,13 @@ class TaskRequest(BaseModel):
     role: AgentRole
     objective: str = Field(min_length=5, max_length=2000)
     context: dict[str, str] = Field(default_factory=dict, max_length=20)
+
+    @field_validator("context")
+    @classmethod
+    def validate_context_size(cls, value: dict[str, str]) -> dict[str, str]:
+        if any(len(key) > 80 or len(item) > 2000 for key, item in value.items()):
+            raise ValueError("context keys must be <=80 and values <=2000 characters")
+        return value
 
 
 class TaskResult(BaseModel):
@@ -27,6 +34,13 @@ class IntegrationTriageRequest(BaseModel):
     role: AgentRole = "response"
     objective: str = Field(min_length=5, max_length=2000)
     context: dict[str, str] = Field(default_factory=dict, max_length=20)
+
+    @field_validator("context")
+    @classmethod
+    def validate_context_size(cls, value: dict[str, str]) -> dict[str, str]:
+        if any(len(key) > 80 or len(item) > 2000 for key, item in value.items()):
+            raise ValueError("context keys must be <=80 and values <=2000 characters")
+        return value
 
 
 class IntegrationTriageResult(BaseModel):
