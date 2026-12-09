@@ -104,3 +104,39 @@ class MockSessionRegistry:
     @property
     def session_count(self) -> int:
         return len(self._sessions)
+
+class MockSyncCollector:
+    """Model LangBot's sync reply collection, including cumulative stream snapshots."""
+
+    def __init__(self) -> None:
+        self._replies: list[list[dict]] = []
+        self._open_streams: dict[str, int] = {}
+
+    @property
+    def parts(self) -> tuple[dict, ...]:
+        return tuple(part for reply in self._replies for part in reply)
+
+    def add(
+        self,
+        parts: list[dict],
+        *,
+        stream_key: str | None = None,
+        closes_stream: bool = False,
+    ) -> None:
+        # Store validated plain message components only in this synthetic model.
+        from .langbot_http_bot import PlainReply
+
+        safe_parts = [
+            PlainReply.model_validate(part).model_dump() for part in parts
+        ]
+        if stream_key is None:
+            self._replies.append(safe_parts)
+            return
+        index = self._open_streams.get(stream_key)
+        if index is None:
+            index = len(self._replies)
+            self._replies.append([])
+            self._open_streams[stream_key] = index
+        self._replies[index] = safe_parts
+        if closes_stream:
+            self._open_streams.pop(stream_key, None)
