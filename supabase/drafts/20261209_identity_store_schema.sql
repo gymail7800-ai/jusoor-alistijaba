@@ -87,7 +87,7 @@ CREATE TABLE IF NOT EXISTS public.identity_lifecycle_audit (
     'membership_invited', 'membership_activated',
     'membership_suspended', 'membership_revoked',
     'channel_binding_requested', 'channel_binding_activated',
-    'channel_binding_revoked'
+    'channel_binding_revoked', 'channel_session_revoked'
   )),
   organization_id uuid NOT NULL REFERENCES public.organizations(id) ON DELETE RESTRICT,
   actor_user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE RESTRICT,
