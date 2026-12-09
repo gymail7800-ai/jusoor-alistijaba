@@ -309,3 +309,35 @@ def test_expiry_after_approval_prevents_consumption(approval_service):
             (pending.approval_ref,),
         ).fetchone()[0]
     assert status == "expired"
+
+
+def test_approved_request_is_revoked_if_approver_membership_changes(approval_service):
+    service, _, _ = approval_service
+    requester = actor(REQUESTER, "field_agent")
+    pending = service.request(
+        requester, "submit_for_verification", "case-revoked", "Submit revoke case"
+    )
+    service.approve(pending.approval_ref, actor(REVIEWER, "reviewer"))
+    with connect() as conn:
+        conn.execute(
+            """UPDATE public.organization_memberships SET status = 'suspended'
+               WHERE organization_id = %s AND user_id = %s""",
+            (ORG, REVIEWER),
+        )
+    assert service.consume_approval(
+        requester=gateway_actor(REQUESTER, "field_agent"), organization_ref=ORG,
+        action="submit_for_verification", record_ref="case-revoked",
+        message_text="Submit revoke case",
+    ) is False
+    with connect() as conn:
+        row = conn.execute(
+            "SELECT status FROM public.gateway_approval_requests WHERE id = %s",
+            (pending.approval_ref,),
+        ).fetchone()
+        events = conn.execute(
+            """SELECT event_type FROM public.gateway_approval_events
+               WHERE approval_id = %s ORDER BY occurred_at, id""",
+            (pending.approval_ref,),
+        ).fetchall()
+    assert row[0] == "revoked"
+    assert [event[0] for event in events] == ["requested", "approved", "revoked"]
