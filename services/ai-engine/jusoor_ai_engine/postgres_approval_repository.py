@@ -274,12 +274,12 @@ class PostgresApprovalRepository:
     ) -> bool:
         organization_id = self._uuid(requester.organization_ref)
         requester_id = self._uuid(requester.subject_ref)
-        if not can_perform(requester.role, action):
+        if not can_perform(requester.role, action) or action not in APPROVER_ROLES:
             return False
         with self._connection_factory() as conn:
             with conn.cursor() as cur:
-                # Lock approval first, then memberships in stable user-id order.
-                # This matches approve_request and avoids lock-order deadlocks.
+                # Lock approval first, then both memberships in stable order.
+                # approve_request uses the same order to avoid deadlocks.
                 cur.execute(
                     """SELECT id, organization_id, requester_user_id,
                               approver_user_id, action, record_ref, status,
@@ -297,7 +297,17 @@ class PostgresApprovalRepository:
                     return False
                 request = self._request(row)
                 approval_id = request.approval_ref
+
                 if request.expires_at <= now:
+                    cur.execute(
+                        """UPDATE public.gateway_approval_requests
+                           SET status = 'expired' WHERE id = %s""",
+                        (approval_id,),
+                    )
+                    self._event(cur, approval_id, organization_id, requester_id,
+                                "expired", now)
+                    return False
+
                 if request.approver_ref is None:
                     return False
                 memberships = self._locked_memberships(
@@ -320,14 +330,7 @@ class PostgresApprovalRepository:
                     self._event(cur, approval_id, organization_id, requester_id,
                                 "revoked", now)
                     return False
-                    cur.execute(
-                        """UPDATE public.gateway_approval_requests
-                           SET status = 'expired' WHERE id = %s""",
-                        (approval_id,),
-                    )
-                    self._event(cur, approval_id, organization_id, requester_id,
-                                "expired", now)
-                    return False
+
                 cur.execute(
                     """UPDATE public.gateway_approval_requests
                        SET status = 'consumed', consumed_at = %s
