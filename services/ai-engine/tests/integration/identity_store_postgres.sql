@@ -24,7 +24,7 @@ CREATE TABLE IF NOT EXISTS public.organizations (
   id uuid PRIMARY KEY
 );
 
-\ir ../../supabase/drafts/20261209_identity_store_schema.sql
+\ir ../../../../supabase/drafts/20261209_identity_store_schema.sql
 
 DO $assertions$
 DECLARE
