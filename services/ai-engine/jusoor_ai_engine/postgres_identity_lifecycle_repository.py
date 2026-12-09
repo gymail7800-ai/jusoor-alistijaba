@@ -244,16 +244,19 @@ class PostgresIdentityLifecycleRepository:
                 member_user_id, member_role, member_status = row[9:12]
                 if (
                     old is None
-                    or old.status not in {"pending", "active"}
                     or member_status != "active"
-                    or old.organization_ref != event.organization_ref
-                    or old.subject_ref != event.target_ref
-                    or event.resource_ref != old.binding_ref
-                    or event.action != "channel_binding_revoked"
                     or (
                         old.subject_ref != str(member_user_id)
                         and member_role != "system_admin"
                     )
+                ):
+                    raise LifecycleError("channel binding authorization failed")
+                if (
+                    old.status not in {"pending", "active"}
+                    or old.organization_ref != event.organization_ref
+                    or old.subject_ref != event.target_ref
+                    or event.resource_ref != old.binding_ref
+                    or event.action != "channel_binding_revoked"
                 ):
                     raise LifecycleError("channel binding transition is not allowed")
                 cur.execute(
