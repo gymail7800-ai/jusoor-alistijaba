@@ -96,6 +96,19 @@ class Approvals:
             raise RuntimeError("private approval failure")
         return self.allowed
 
+    def enqueue_approved_execution(self, **kwargs):
+        from jusoor_ai_engine.approval_workflow import ApprovalExecution
+        self.calls.append(kwargs)
+        if self.error:
+            raise RuntimeError("private approval failure")
+        if not self.allowed:
+            return None
+        return ApprovalExecution(
+            execution_ref="synthetic-execution-001",
+            idempotency_key="approval:synthetic-approval-001",
+            status="queued",
+        )
+
 
 class Dispatcher:
     def __init__(self, error=False):
@@ -205,17 +218,21 @@ def test_record_scoped_action_requires_server_verified_access():
     assert dispatcher.calls == []
 
 
-def test_human_approval_is_consumed_before_consequential_dispatch():
+def test_human_approval_is_consumed_and_action_is_queued_not_dispatched():
     gateway, _, approvals, dispatcher = service(approval=True)
     result = gateway.execute(
         session=session(),
         intent=intent(action="submit_for_verification", record_ref="case-001"),
         message_text="Submit the synthetic draft",
     )
-    assert result.executed is True
+    assert result.executed is False
+    assert result.reason == "queued_for_execution"
+    assert result.execution_ref == "synthetic-execution-001"
+    assert result.idempotency_key == "approval:synthetic-approval-001"
+    assert result.execution_status == "queued"
     assert len(approvals.calls) == 1
     assert approvals.calls[0]["requester"].subject_ref == "user-alpha"
-    assert len(dispatcher.calls) == 1
+    assert dispatcher.calls == []
 
 
 def test_missing_or_failed_human_approval_prevents_dispatch():
