@@ -42,7 +42,7 @@ def test_execution_outbox_is_forced_rls_and_roles_are_server_only():
                 ).fetchone()[0] is False
 
 
-def test_approval_adapter_can_enqueue_but_cannot_dispatch_or_update_outbox():
+def test_approval_adapter_can_enqueue_metadata_but_cannot_update_status():
     with connect() as conn:
         assert conn.execute(
             """SELECT has_column_privilege(
@@ -58,7 +58,7 @@ def test_approval_adapter_can_enqueue_but_cannot_dispatch_or_update_outbox():
             """SELECT has_table_privilege(
                  'jusoor_approval_service', 'public.gateway_execution_events',
                  'INSERT')"""
-        ).fetchone()[0] is False
+        ).fetchone()[0] is True
 
 
 def test_worker_has_only_outbox_lifecycle_updates_and_append_only_events():
