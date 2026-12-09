@@ -2,7 +2,6 @@ import asyncio
 from datetime import datetime, timezone
 from types import SimpleNamespace
 
-from jusoor_ai_engine.channel_sessions import HmacUpstreamSessionHasher
 from jusoor_ai_engine.postgres_langbot_queue_worker import LangBotQueueWorker
 
 
@@ -56,7 +55,7 @@ def test_agent_facing_handler_runs_only_after_session_authorization():
     repo = QueueRepository()
     guard = SessionGuard()
     hasher = HmacUpstreamSessionHasher(b"worker-session-key-material-32-bytes")
-    worker = LangBotQueueWorker(repo, session_guard=guard, session_hasher=hasher)
+    worker = LangBotQueueWorker(repo, session_guard=guard)
     called = []
     async def handler(event, session):
         called.append((event.event_id, session.session_ref))
@@ -65,7 +64,7 @@ def test_agent_facing_handler_runs_only_after_session_authorization():
     assert result == "processed"
     assert len(guard.calls) == 1
     assert guard.calls[0]["actor_ref_hash"] == EVENT.actor_ref_hash
-    assert len(guard.calls[0]["upstream_session_hash"]) == 64
+    assert guard.calls[0]["upstream_session_hash"] == EVENT.session_id_hash
     assert called == [(EVENT.event_id, "00000000-0000-4000-8000-000000000001")]
     assert len(repo.acks) == 1
 
@@ -75,7 +74,6 @@ def test_agent_facing_handler_never_runs_when_session_is_revoked_or_expired():
     guard = SessionGuard(fail=True)
     worker = LangBotQueueWorker(
         repo, session_guard=guard,
-        session_hasher=HmacUpstreamSessionHasher(b"worker-session-key-material-32-bytes"),
     )
     called = []
     async def handler(_event, _session):
