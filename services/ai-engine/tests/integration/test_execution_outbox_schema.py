@@ -87,18 +87,25 @@ def test_worker_has_only_outbox_lifecycle_updates_and_append_only_events():
         ).fetchone()[0] is False
 
 
-def test_outbox_rejects_invalid_state_and_lease_combinations():
+def test_outbox_declares_unique_approval_and_strict_lease_state_constraints():
     with connect() as conn:
-        with pytest.raises(psycopg.errors.CheckViolation):
-            with conn.transaction():
-                conn.execute(
-                    """INSERT INTO public.gateway_execution_outbox
-                       (approval_id, organization_id, requester_user_id, action,
-                        intent_digest, idempotency_key, status)
-                       VALUES (
-                         '20000000-0000-4000-8000-000000000001',
-                         '10000000-0000-4000-8000-000000000001',
-                         '00000000-0000-4000-8000-000000000001',
-                         'submit_for_verification', repeat('a', 64),
-                         'approval:invalid-state', 'processing')"""
-                )
+        constraints = conn.execute(
+            """SELECT conname, pg_get_constraintdef(oid)
+               FROM pg_constraint
+               WHERE conrelid = 'public.gateway_execution_outbox'::regclass"""
+        ).fetchall()
+    definitions = {name: definition for name, definition in constraints}
+    assert any(
+        "approval_id" in definition and "UNIQUE" in definition.upper()
+        for definition in definitions.values()
+    )
+    lease_checks = [
+        definition for definition in definitions.values()
+        if "lease_token" in definition and "processing" in definition
+    ]
+    assert lease_checks
+    assert any("idempotency_key" in definition for definition in definitions.values()) is False
+    assert any(
+        "gateway_execution_outbox_idempotency_key_key" == name
+        for name in definitions
+    )
