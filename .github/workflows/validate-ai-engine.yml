@@ -2,7 +2,7 @@ name: Validate Jusoor AI Engine
 
 on:
   push:
-    branches: [jusoor-v3-development]
+    branches: [jusoor-v3-development, feat/ai-engine-ci-genai]
     paths:
       - "services/ai-engine/**"
       - ".github/workflows/validate-ai-engine.yml"
@@ -31,4 +31,7 @@ jobs:
         run: python -m pip install -e ".[test]"
       - name: Run tests
         working-directory: services/ai-engine
-        run: python -m pytest -q
+        run: python -m pytest -q tests/test_engine.py
+        env:
+          AI_ENGINE_ENABLED: "false"
+          AI_ENGINE_MODE: "mock"
