@@ -9,7 +9,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any, Callable
-from uuid import UUID, uuid4
+from uuid import uuid4
 import re
 
 
@@ -105,6 +105,8 @@ class PostgresExecutionOutboxWorker:
         status = "succeeded" if result.succeeded else "failed"
         if result.succeeded and result.error_code is not None:
             raise ValueError("successful result cannot contain error_code")
+        if result.succeeded and not result.result_ref:
+            raise ValueError("successful result requires a durable result_ref")
         if not result.succeeded and not result.error_code:
             raise ValueError("definitive failure requires a safe error_code")
         with self._connection_factory() as conn:
@@ -173,7 +175,11 @@ class PostgresExecutionOutboxWorker:
         except Exception:
             self._mark_unknown(job, now=now)
             return "unknown"
-        completed = self.complete(job, now=now, result=result)
+        try:
+            completed = self.complete(job, now=now, result=result)
+        except Exception:
+            self._mark_unknown(job, now=now)
+            return "unknown"
         return ("succeeded" if result.succeeded else "failed") if completed else "stale"
 
     def _mark_unknown(self, job: ExecutionJob, *, now: datetime) -> bool:
