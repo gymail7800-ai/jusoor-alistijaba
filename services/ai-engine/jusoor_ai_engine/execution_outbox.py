@@ -19,9 +19,12 @@ _SAFE_CODE = re.compile(r"^[a-z0-9_]{1,64}$")
 @dataclass(frozen=True)
 class ExecutionJob:
     execution_ref: str
+    approval_ref: str
     organization_ref: str
+    requester_ref: str
     action: str
     record_ref: str | None
+    intent_digest: str
     idempotency_key: str
     lease_token: str
     attempt_count: int
@@ -67,8 +70,9 @@ class PostgresExecutionOutboxWorker:
                            updated_at = %s
                        FROM candidate
                        WHERE item.id = candidate.id
-                       RETURNING item.id, item.organization_id, item.action,
-                                 item.record_ref, item.idempotency_key,
+                       RETURNING item.id, item.approval_id, item.organization_id,
+                                 item.requester_user_id, item.action, item.record_ref,
+                                 item.intent_digest, item.idempotency_key,
                                  item.lease_token, item.attempt_count""",
                     (token, now + timedelta(seconds=lease_seconds), now),
                 )
@@ -84,12 +88,15 @@ class PostgresExecutionOutboxWorker:
                 )
                 return ExecutionJob(
                     execution_ref=str(row[0]),
-                    organization_ref=str(row[1]),
-                    action=row[2],
-                    record_ref=row[3],
-                    idempotency_key=row[4],
-                    lease_token=str(row[5]),
-                    attempt_count=row[6],
+                    approval_ref=str(row[1]),
+                    organization_ref=str(row[2]),
+                    requester_ref=str(row[3]),
+                    action=row[4],
+                    record_ref=row[5],
+                    intent_digest=row[6],
+                    idempotency_key=row[7],
+                    lease_token=str(row[8]),
+                    attempt_count=row[9],
                 )
 
     def complete(
@@ -162,12 +169,33 @@ class PostgresExecutionOutboxWorker:
 
     def process_one(
         self, handler: Callable[[ExecutionJob], ExecutionHandlerResult], *,
+        authorize: Callable[[ExecutionJob], bool],
         now: datetime, lease_seconds: int = 60,
     ) -> str:
-        """Run one injected idempotent handler; ambiguous exceptions become unknown."""
+        """Run one handler only after a fresh server-side authorization check."""
+        if not callable(authorize):
+            raise TypeError("a server-side authorization guard is required")
         job = self.claim_next(now=now, lease_seconds=lease_seconds)
         if job is None:
             return "empty"
+        try:
+            authorized = authorize(job) is True
+        except Exception:
+            authorized = False
+            denial_code = "authorization_check_failed"
+        else:
+            denial_code = "authorization_denied"
+        if not authorized:
+            try:
+                self.complete(
+                    job, now=now,
+                    result=ExecutionHandlerResult(
+                        succeeded=False, error_code=denial_code
+                    ),
+                )
+            except Exception:
+                self._mark_unknown(job, now=now)
+            return "failed"
         try:
             result = handler(job)
             if not isinstance(result, ExecutionHandlerResult):
