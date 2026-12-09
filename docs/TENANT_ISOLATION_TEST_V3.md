@@ -9,7 +9,10 @@ The disposable CI fixture creates two synthetic users, two synthetic organizatio
 - Each user can read the record belonging to their own organization.
 - Each user cannot see the other organization's record.
 - A user cannot update another organization's record.
-- The fixture fails if a cross-tenant row becomes visible or changes.
+- A user cannot change their own row's organization to another tenant (`WITH CHECK`).
+- A user can insert and delete a row in their own organization.
+- Cross-tenant INSERT and DELETE are denied.
+- The fixture fails if a cross-tenant row becomes visible, changes, or is created.
 
 The fixture uses an emulated `auth.uid()` based on a synthetic request claim. It is not a replacement for validating Supabase JWT verification, PostgREST claim handling, actual project grants, or the production schema.
 
@@ -18,7 +21,7 @@ The fixture uses an emulated `auth.uid()` based on a synthetic request claim. It
 - The test uses a disposable PostgreSQL 16 GitHub Actions service and synthetic values only.
 - It does not inspect or modify the live Jusoor Supabase project.
 - It does not prove that the live project has equivalent RLS policies.
-- It does not validate INSERT/DELETE, Storage object policies, RPC/function execution, service-role bypass, cross-organization joins, or application endpoint authorization.
+- It does not validate Storage object policies, RPC/function execution, service-role bypass, cross-organization joins, or application endpoint authorization.
 - The current role matrix and gateway policy remain design-level controls; the browser preview is not safe for real beneficiary data.
 
 ## Release gate
