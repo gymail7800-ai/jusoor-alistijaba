@@ -104,8 +104,8 @@ def create_langbot_ingress_router(
         timestamp = request.headers.get("x-lb-timestamp", "")
         signature = request.headers.get("x-lb-signature", "")
         idempotency_key = request.headers.get("x-lb-idempotency-key", "")
-        if not _IDEMPOTENCY_KEY.fullmatch(idempotency_key):
-            raise HTTPException(status_code=400, detail="valid_idempotency_key_required")
+        if idempotency_key and not _IDEMPOTENCY_KEY.fullmatch(idempotency_key):
+            raise HTTPException(status_code=400, detail="invalid_idempotency_key")
 
         secret = secret_resolver(bot_ref)
         if not isinstance(secret, str) or len(secret.encode("utf-8")) < 32:
@@ -143,8 +143,11 @@ def create_langbot_ingress_router(
         )
         request.state.langbot_trusted_context = trusted_context
 
+        # The optional idempotency header is not part of the upstream HMAC input.
+        # Derive replay identity only from authenticated material.
         event_id = hashlib.sha256(
-            b"jusoor-langbot-v1\0" + bot_ref.encode() + b"\0" + idempotency_key.encode()
+            b"jusoor-langbot-v1\0" + bot_ref.encode() + b"\0"
+            + timestamp.encode("ascii") + b"." + raw_body
         ).hexdigest()
         event = LangBotQueuedEvent(
             event_id=event_id,
