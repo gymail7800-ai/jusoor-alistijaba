@@ -83,3 +83,22 @@ def test_agent_facing_handler_never_runs_when_session_is_revoked_or_expired():
     assert called == []
     assert repo.retries[0][2] == "authorization_denied"
     assert repo.acks == []
+
+
+def test_agent_facing_handler_rejects_group_chat_even_with_a_session_guard():
+    repo = QueueRepository()
+    guard = SessionGuard()
+    group_event = SimpleNamespace(**{
+        **EVENT.__dict__, "session_type": "group"
+    })
+    repo.claim_one = lambda *args, **kwargs: group_event
+    worker = LangBotQueueWorker(repo, session_guard=guard)
+    called = []
+    async def handler(_event, _session):
+        called.append(True)
+
+    result = asyncio.run(worker.process_one_authorized(handler))
+    assert result == "private_chat_required"
+    assert guard.calls == []
+    assert called == []
+    assert repo.retries[0][2] == "authorization_denied"
