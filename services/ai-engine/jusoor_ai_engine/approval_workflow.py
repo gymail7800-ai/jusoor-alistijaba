@@ -87,6 +87,11 @@ class ApprovalRepository(Protocol):
         record_ref: str | None, intent_digest: str, now: datetime,
     ) -> bool: ...
 
+    def enqueue_approved_execution(
+        self, *, requester: ApprovalActor, action: Action,
+        record_ref: str | None, intent_digest: str, now: datetime,
+    ) -> ApprovalExecution | None: ...
+
 
 class ApprovalDigest(Protocol):
     def digest(
