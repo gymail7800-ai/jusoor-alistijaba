@@ -38,7 +38,7 @@ def test_postgres_sink_inserts_once_and_preserves_only_hashed_actor(dsn):
                FROM public.langbot_inbound_events WHERE event_id = %s""",
             (event_id,),
         ).fetchone()
-    assert row == (event_id, "http_bot", "a" * 64, "Synthetic inbound test", "queued")
+    assert row == (event_id, "http_bot", "a" * 64, "b" * 64, "Synthetic inbound test", "queued")
 
 
 def test_sink_rejects_event_identity_mismatch(dsn):
