@@ -1,7 +1,7 @@
 import pytest
 from pydantic import ValidationError
 
-from jusoor_ai_engine.langbot_session_lifecycle import MockSessionRegistry
+from jusoor_ai_engine.langbot_session_lifecycle import MockSessionRegistry, MockSyncCollector
 
 
 def payload(session_id="case-session-100", **extra):
@@ -150,3 +150,47 @@ def test_session_and_turn_limits_are_bounded():
             payload=payload("another-session-1"),
             event_id="sync-event-0006",
         )
+
+
+def test_sync_collector_keeps_distinct_replies_and_latest_stream_snapshot():
+    collector = MockSyncCollector()
+    collector.add([{"type": "Plain", "text": "First independent reply"}])
+    collector.add(
+        [{"type": "Plain", "text": "Draft"}],
+        stream_key="stream-reply-1",
+    )
+    collector.add(
+        [{"type": "Plain", "text": "Draft updated"}],
+        stream_key="stream-reply-1",
+    )
+    collector.add(
+        [{"type": "Plain", "text": "Second independent reply"}],
+    )
+    assert [part["text"] for part in collector.parts] == [
+        "First independent reply",
+        "Draft updated",
+        "Second independent reply",
+    ]
+
+
+def test_sync_collector_closes_stream_key_after_final_snapshot():
+    collector = MockSyncCollector()
+    collector.add(
+        [{"type": "Plain", "text": "First stream completed"}],
+        stream_key="stream-reply-2",
+        closes_stream=True,
+    )
+    collector.add(
+        [{"type": "Plain", "text": "A later reply with same key"}],
+        stream_key="stream-reply-2",
+    )
+    assert [part["text"] for part in collector.parts] == [
+        "First stream completed",
+        "A later reply with same key",
+    ]
+
+
+def test_sync_collector_rejects_non_plain_or_extra_message_fields():
+    collector = MockSyncCollector()
+    with pytest.raises(ValidationError):
+        collector.add([{"type": "Image", "url": "https://invalid.example/image.png"}])
