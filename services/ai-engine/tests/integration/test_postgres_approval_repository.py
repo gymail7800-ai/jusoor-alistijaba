@@ -111,7 +111,7 @@ def test_request_approval_and_one_time_consumption_is_atomic(approval_service):
         record_ref="case-100", message_text="Submit case 100 for independent review",
     ) is True
     assert service.consume_approval(
-        requester=requester, organization_ref=ORG, action="submit_for_verification",
+        requester=gateway_actor(REQUESTER, "field_agent"), organization_ref=ORG, action="submit_for_verification",
         record_ref="case-100", message_text="Submit case 100 for independent review",
     ) is False
 
@@ -141,11 +141,11 @@ def test_wrong_message_or_record_cannot_consume_approval(approval_service):
     )
     service.approve(pending.approval_ref, actor(REVIEWER, "reviewer"))
     assert service.consume_approval(
-        requester=requester, organization_ref=ORG, action="submit_for_verification",
+        requester=gateway_actor(REQUESTER, "field_agent"), organization_ref=ORG, action="submit_for_verification",
         record_ref="case-101", message_text="Submit altered payload B",
     ) is False
     assert service.consume_approval(
-        requester=requester, organization_ref=ORG, action="submit_for_verification",
+        requester=gateway_actor(REQUESTER, "field_agent"), organization_ref=ORG, action="submit_for_verification",
         record_ref="case-102", message_text="Submit exact payload A",
     ) is False
 
@@ -177,7 +177,7 @@ def test_expired_approval_cannot_be_approved_or_consumed(approval_service):
     )
     assert expired.status == "expired"
     assert service.consume_approval(
-        requester=requester, organization_ref=ORG, action="submit_for_verification",
+        requester=gateway_actor(REQUESTER, "field_agent"), organization_ref=ORG, action="submit_for_verification",
         record_ref="case-103", message_text="Submit",
     ) is False
 
@@ -193,7 +193,7 @@ def test_rejected_approval_is_terminal(approval_service):
     with pytest.raises(ApprovalError, match="no longer pending"):
         service.approve(pending.approval_ref, actor(REVIEWER, "reviewer"))
     assert service.consume_approval(
-        requester=requester, organization_ref=ORG, action="submit_for_verification",
+        requester=gateway_actor(REQUESTER, "field_agent"), organization_ref=ORG, action="submit_for_verification",
         record_ref="case-104", message_text="Submit",
     ) is False
 
@@ -275,7 +275,7 @@ def test_concurrent_consumers_can_consume_only_once(approval_service):
 
     def consume():
         return service.consume_approval(
-            requester=requester, organization_ref=ORG, action="submit_for_verification",
+            requester=gateway_actor(REQUESTER, "field_agent"), organization_ref=ORG, action="submit_for_verification",
             record_ref="case-race", message_text="Submit race case",
         )
 
@@ -298,7 +298,7 @@ def test_expiry_after_approval_prevents_consumption(approval_service):
         record_ref="case-expire-approved", message_text=message,
     )
     consumed = repo.consume_approval(
-        requester=requester, organization_ref=ORG, action="submit_for_verification",
+        requester=requester, action="submit_for_verification",
         record_ref="case-expire-approved", intent_digest=intent_digest,
         now=later,
     )
