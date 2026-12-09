@@ -37,9 +37,13 @@ def run_mock(request: TaskRequest) -> TaskResult:
 def run_crewai(request: TaskRequest, settings: Settings) -> TaskResult:
     settings.validate_live_mode()
     try:
-        from crewai import Agent, Crew, Process, Task
+        from crewai import Agent, Crew, LLM, Process, Task
     except ImportError as exc:
         raise RuntimeError("Install the optional 'crewai' extra to enable live CrewAI mode") from exc
+
+    # Configure the selected provider explicitly; the key stays in process memory
+    # and is never added to task context, logs, or agent-visible instructions.
+    llm = LLM(model=settings.llm_model, api_key=settings.llm_api_key)
 
     # No tools, database credentials, browser, messaging, or write access are exposed.
     if request.role == "multi_agent":
@@ -54,6 +58,7 @@ def run_crewai(request: TaskRequest, settings: Settings) -> TaskResult:
                 ),
                 allow_delegation=False,
                 verbose=False,
+                llm=llm,
             )
             for role in PIPELINE
         ]
@@ -91,6 +96,7 @@ def run_crewai(request: TaskRequest, settings: Settings) -> TaskResult:
             ),
             allow_delegation=False,
             verbose=False,
+            llm=llm,
         )
         task = Task(
             description=(
