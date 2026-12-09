@@ -78,6 +78,46 @@ CREATE TABLE IF NOT EXISTS public.channel_bindings (
 CREATE INDEX IF NOT EXISTS channel_bindings_membership_status_idx
   ON public.channel_bindings (organization_id, user_id, status);
 
+-- Append-only, metadata-only audit trail. Never store channel actor IDs,
+-- proof tokens, message text, phone numbers, or free-form personal details.
+CREATE TABLE IF NOT EXISTS public.identity_lifecycle_audit (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  event_ref text NOT NULL UNIQUE CHECK (length(event_ref) BETWEEN 3 AND 120),
+  action text NOT NULL CHECK (action IN (
+    'membership_invited', 'membership_activated',
+    'membership_suspended', 'membership_revoked',
+    'channel_binding_requested', 'channel_binding_activated',
+    'channel_binding_revoked'
+  )),
+  organization_id uuid NOT NULL REFERENCES public.organizations(id) ON DELETE RESTRICT,
+  actor_user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE RESTRICT,
+  target_user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE RESTRICT,
+  resource_ref text NOT NULL CHECK (length(resource_ref) BETWEEN 3 AND 120),
+  occurred_at timestamptz NOT NULL,
+  reason_code text CHECK (reason_code IS NULL OR reason_code IN (
+    'access_review', 'user_request', 'role_change',
+    'security_concern', 'administrative_cleanup'
+  )),
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS identity_lifecycle_audit_org_time_idx
+  ON public.identity_lifecycle_audit (organization_id, occurred_at DESC);
+CREATE INDEX IF NOT EXISTS identity_lifecycle_audit_resource_idx
+  ON public.identity_lifecycle_audit (resource_ref);
+
+-- A dedicated, non-login, table-scoped writer role. BYPASSRLS is required
+-- because these tables use FORCE RLS and the adapter is a trusted server path.
+-- The role itself cannot authenticate; deployment must grant it only to a
+-- reviewed server-side login role. Never grant it to browser roles.
+DO $writer_role$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'jusoor_identity_writer') THEN
+    CREATE ROLE jusoor_identity_writer NOLOGIN BYPASSRLS;
+  END IF;
+END
+$writer_role$;
+
 -- Browser roles cannot read, create, change, or revoke identity bindings.
 -- The server-side service must use a narrowly scoped, reviewed backend adapter.
 ALTER TABLE public.organization_memberships ENABLE ROW LEVEL SECURITY;
@@ -85,18 +125,25 @@ ALTER TABLE public.organization_memberships FORCE ROW LEVEL SECURITY;
 ALTER TABLE public.channel_bindings ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.channel_bindings FORCE ROW LEVEL SECURITY;
 
-REVOKE ALL ON TABLE public.organization_memberships FROM PUBLIC, anon, authenticated;
-REVOKE ALL ON TABLE public.channel_bindings FROM PUBLIC, anon, authenticated;
-GRANT SELECT, INSERT, UPDATE ON TABLE public.organization_memberships TO service_role;
-GRANT SELECT, INSERT, UPDATE ON TABLE public.channel_bindings TO service_role;
+ALTER TABLE public.identity_lifecycle_audit ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.identity_lifecycle_audit FORCE ROW LEVEL SECURITY;
+
+REVOKE ALL ON TABLE public.organization_memberships FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL ON TABLE public.channel_bindings FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL ON TABLE public.identity_lifecycle_audit FROM PUBLIC, anon, authenticated, service_role;
+
+GRANT SELECT, INSERT, UPDATE ON TABLE public.organization_memberships TO jusoor_identity_writer;
+GRANT SELECT, INSERT, UPDATE ON TABLE public.channel_bindings TO jusoor_identity_writer;
+GRANT SELECT, INSERT ON TABLE public.identity_lifecycle_audit TO jusoor_identity_writer;
 
 COMMIT;
 
 -- REVIEW NOTES:
 -- 1. Keep this file in supabase/drafts/, never supabase/migrations/, until approved.
 -- 2. Verify organizations.id type and auth schema on the isolated target first.
--- 3. Decide whether service_role is acceptable for the adapter; prefer a dedicated
---    server role/function with minimal grants if the deployment architecture allows it.
+-- 3. jusoor_identity_writer is NOLOGIN and table-scoped, but BYPASSRLS. Grant it
+--    only to a dedicated trusted server login after reviewing the deployment model.
+--    Never grant it to anon/authenticated or expose its credentials to clients.
 -- 4. Never expose these tables to PostgREST browser clients or accept role/org/user
 --    fields from channel payloads.
 -- 5. Add audited admin workflows for membership invitation, activation, suspension,
