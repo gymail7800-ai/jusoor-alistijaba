@@ -39,6 +39,9 @@ class ExecutionResult(BaseModel):
     reason: str
     decision: GatewayDecision
     output: Any = None
+    execution_ref: str | None = None
+    idempotency_key: str | None = None
+    execution_status: str | None = None
 
 
 class PrincipalResolver(Protocol):
