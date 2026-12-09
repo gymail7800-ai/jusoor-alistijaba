@@ -76,8 +76,8 @@ def test_worker_retries_are_bounded_and_handler_failure_is_generic(dsn):
     async def failing_handler(_event):
         raise RuntimeError("must never be persisted")
 
-    assert asyncio.run(worker.process_one("worker-token-a", failing_handler)) == "retry_scheduled"
-    assert asyncio.run(worker.process_one("worker-token-b", failing_handler)) == "retry_scheduled"
+    assert asyncio.run(worker.process_one(failing_handler)) == "retry_scheduled"
+    assert asyncio.run(worker.process_one(failing_handler)) == "retry_scheduled"
     assert repo.claim_one("worker-token-c", max_attempts=2) is None
 
     with psycopg.connect(dsn) as conn:
