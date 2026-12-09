@@ -164,6 +164,12 @@ class LangBotQueueWorker:
         )
         if event is None:
             return "empty"
+        if event.session_type != "person":
+            await run_in_threadpool(
+                self._repository.retry, event.event_id, lease_owner,
+                "authorization_denied",
+            )
+            return "private_chat_required"
         if self._session_guard is None:
             await run_in_threadpool(
                 self._repository.retry, event.event_id, lease_owner,
