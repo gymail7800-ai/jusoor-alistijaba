@@ -27,6 +27,13 @@
    body, .card, header, nav, input, select, textarea { transition: background-color 0.22s ease, color 0.22s ease, border-color 0.22s ease, box-shadow 0.2s ease; } .card { border-radius: 1.25rem; box-shadow: 0 4px 18px -4px rgba(15, 23, 42, 0.07); } .directory-search-input { border-radius: 1rem !important; box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05); } .gov-dir-card { transition: transform 0.15s ease, box-shadow 0.2s ease, border-color 0.2s ease; cursor: pointer; } .gov-dir-card:hover { transform: translateY(-2px); box-shadow: 0 8px 20px -6px rgba(15, 118, 110, 0.18); } html.dark body { background: #0b1120; color: #f1f5f9; } html.dark .card, html.dark .bg-white { background-color: #111827 !important; border-color: #1e293b !important; color: #f1f5f9 !important; } html.dark header, html.dark nav { background-color: #0f172a !important; border-color: #1e293b !important; } html.dark .bg-slate-50, html.dark .bg-slate-50\/70, html.dark .bg-slate-100 { background-color: #1e293b !important; } html.dark .text-slate-900, html.dark .text-slate-800 { color: #f8fafc !important; } html.dark .text-slate-700, html.dark .text-slate-600 { color: #cbd5e1 !important; } html.dark .text-slate-500 { color: #94a3b8 !important; } html.dark .border-slate-200, html.dark .border-slate-300 { border-color: #334155 !important; } html.dark input, html.dark select, html.dark textarea { background-color: #0f172a !important; color: #f8fafc !important; border-color: #334155 !important; } html.dark .bg-teal-50 { background-color: rgba(15, 118, 110, 0.2) !important; color: #5eead4 !important; border-color: #115e59 !important; } html.dark .bg-emerald-50 { background-color: rgba(16, 185, 129, 0.16) !important; color: #6ee7b7 !important; } html.dark .bg-amber-50 { background-color: rgba(245, 158, 11, 0.16) !important; color: #fcd34d !important; } html.dark .bg-rose-50 { background-color: rgba(244, 63, 94, 0.16) !important; color: #fda4af !important; } html.dark .leaflet-popup-content-wrapper, html.dark .leaflet-popup-tip { background: #1e293b; color: #f8fafc; }
     #displacedMap { height: 400px; border-radius: .85rem; z-index: 1; }
   </style>
+  <style>
+    .card { transition: transform 180ms ease, box-shadow 180ms ease; }
+    .card:hover { transform: translateY(-2px); }
+    @media (prefers-reduced-motion: reduce) {
+      .card, .card:hover { transition: none; transform: none; }
+    }
+  </style>
 </head>
   <body class="min-h-screen flex flex-col">
   <section id="displacedTickerSection" class="ticker-shell py-2 px-4">
@@ -839,15 +846,16 @@ function applyTheme(theme) { const isDark = theme === 'dark'; document.documentE
       const selEl = document.getElementById('trReportExpenseId');
       const repEl = document.getElementById('transparencyReportsList');
 
-      if (sumEl) {
+          if (sumEl) {
         sumEl.replaceChildren();
         const totalAlloc = state.expenses.reduce((s, x) => s + x.allocated, 0);
         const totalSpent = state.expenses.reduce((s, x) => s + x.spent, 0);
         const totalRem = totalAlloc - totalSpent;
+        const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         [
-          { label: 'إجمالي المخصّص', val: totalAlloc.toLocaleString('en-US') + ' $', cls: 'bg-slate-50 border-slate-200 text-slate-900' },
-          { label: 'المصروف الفعلي', val: totalSpent.toLocaleString('en-US') + ' $', cls: 'bg-emerald-50 border-emerald-200 text-emerald-800' },
-          { label: 'الرصيد المتبقي', val: totalRem.toLocaleString('en-US') + ' $', cls: 'bg-sky-50 border-sky-200 text-sky-800' }
+          { label: 'إجمالي المخصّص', num: totalAlloc, cls: 'bg-slate-50 border-slate-200 text-slate-900' },
+          { label: 'المصروف الفعلي', num: totalSpent, cls: 'bg-emerald-50 border-emerald-200 text-emerald-800' },
+          { label: 'الرصيد المتبقي', num: totalRem, cls: 'bg-sky-50 border-sky-200 text-sky-800' }
         ].forEach(k => {
           const box = document.createElement('div');
           box.className = 'p-2.5 rounded-xl border text-center ' + k.cls;
@@ -856,11 +864,22 @@ function applyTheme(theme) { const isDark = theme === 'dark'; document.documentE
           lbl.textContent = k.label;
           const val = document.createElement('div');
           val.className = 'text-sm font-extrabold mt-0.5';
-          val.textContent = k.val;
+          if (reduced) {
+            val.textContent = k.num.toLocaleString('en-US') + ' $';
+          } else {
+            const start = performance.now();
+            const dur = 450;
+            const step = now => {
+              const p = Math.min(1, (now - start) / dur);
+              val.textContent = Math.round(k.num * p).toLocaleString('en-US') + ' $';
+              if (p < 1) requestAnimationFrame(step);
+            };
+            requestAnimationFrame(step);
+          }
           box.append(lbl, val);
           sumEl.appendChild(box);
         });
-      }
+          }
 
       if (selEl) {
         const prev = selEl.value;
