@@ -90,6 +90,7 @@ class Approvals:
         self.allowed = allowed
         self.error = error
         self.calls = []
+        self.status = "queued"
     def consume_approval(self, **kwargs):
         self.calls.append(kwargs)
         if self.error:
