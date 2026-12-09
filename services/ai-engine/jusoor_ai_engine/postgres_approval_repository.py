@@ -298,14 +298,6 @@ class PostgresApprovalRepository:
                 request = self._request(row)
                 approval_id = request.approval_ref
                 if request.expires_at <= now:
-                    cur.execute(
-                        """UPDATE public.gateway_approval_requests
-                           SET status = 'expired' WHERE id = %s""",
-                        (approval_id,),
-                    )
-                    self._event(cur, approval_id, organization_id, requester_id,
-                                "expired", now)
-                    return False
                 if request.approver_ref is None:
                     return False
                 memberships = self._locked_memberships(
