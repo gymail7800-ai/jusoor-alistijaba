@@ -53,3 +53,25 @@ already bound.
 No route is mounted; no current Supabase Auth, database, secrets, bot, or
 beneficiary data was accessed or changed. No production deployment, branch
 merge, or CrewAI execution was performed.
+
+
+## Trusted webhook completion slice
+
+The LangBot ingress router now accepts an optional injected
+`ChannelLinkService`. When a signed inbound event contains exactly one plain
+text segment matching the 32-character URL-safe one-time challenge format,
+the ingress calls `complete_from_trusted_webhook` before durable queue
+admission. It derives platform and bot reference from the validated route,
+sender reference from the signature-verified payload, and private-chat status
+from the validated `session_type` (`person` only).
+
+The challenge is not written into the normal inbound message queue. Group
+messages are passed with `private_chat=False`, so the repository rejects them;
+the challenge is still not queued as ordinary text. A generic HTTP 202 response
+does not reveal whether the challenge was valid, expired, replayed or linked.
+Normal messages continue to the durable inbox unchanged.
+
+This remains an injected, unmounted integration seam. It is not a live LangBot
+connection. Rate limiting, origin/CSRF controls, session lifecycle and key
+rotation remain release gates. No current/live Supabase objects or secrets were
+changed.
