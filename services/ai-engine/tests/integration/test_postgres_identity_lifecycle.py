@@ -46,7 +46,7 @@ class ProofVerifier:
     def verify(self, platform, bot_ref, actor_ref, proof_token):
         return (
             platform == "telegram" and bot_ref == "bot-integration"
-            and actor_ref == "tg-actor-opaque" and proof_token == "proof-once"
+            and actor_ref.startswith("tg-actor-") and proof_token == "proof-once"
         )
 
 
@@ -169,10 +169,10 @@ def test_binding_revocation_rechecks_active_membership_inside_transaction(servic
     service, repo = service_and_repository
     member = ident(MEMBER, "field_agent")
     pending = service.request_channel_binding(
-        member, "telegram", "bot-integration", "tg-actor-opaque"
+        member, "telegram", "bot-integration", "tg-actor-suspended"
     )
     active = service.confirm_channel_binding(
-        member, pending.binding_ref, "tg-actor-opaque", "proof-once"
+        member, pending.binding_ref, "tg-actor-suspended", "proof-once"
     )
     assert active.status == "active"
 
@@ -208,10 +208,10 @@ def test_system_admin_can_revoke_member_binding_transactionally(service_and_repo
     service, repo = service_and_repository
     member = ident(MEMBER, "field_agent")
     pending = service.request_channel_binding(
-        member, "telegram", "bot-integration", "tg-actor-opaque"
+        member, "telegram", "bot-integration", "tg-actor-admin"
     )
     service.confirm_channel_binding(
-        member, pending.binding_ref, "tg-actor-opaque", "proof-once"
+        member, pending.binding_ref, "tg-actor-admin", "proof-once"
     )
     event = LifecycleAuditEvent(
         event_ref="evt-admin-revoke",
