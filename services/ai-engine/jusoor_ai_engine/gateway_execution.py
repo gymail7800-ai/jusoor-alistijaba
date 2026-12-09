@@ -6,7 +6,6 @@ No client-supplied role, identity, approval flag, or data classification is trus
 """
 from __future__ import annotations
 
-from collections.abc import Mapping
 from typing import Any, Protocol
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -14,6 +13,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from .channel_sessions import AuthorizedChannelSession
 from .gateway_policy import (
     DataClassification,
+    RECORD_SCOPED_ACTIONS,
     GatewayAuthorizationRequest,
     GatewayDecision,
     TrustedPrincipal,
@@ -140,7 +140,7 @@ class GatewayExecutionService:
             )
 
         record_verified = False
-        if request.action in {"view_assigned_record", "update_own_draft", "upload_evidence"}:
+        if request.action in RECORD_SCOPED_ACTIONS:
             if request.record_ref is None:
                 decision = authorize_gateway_request(principal, request)
                 return ExecutionResult(
