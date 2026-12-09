@@ -34,8 +34,15 @@ def run_mock(request: TaskRequest) -> TaskResult:
     )
 
 
-def run_crewai(request: TaskRequest, settings: Settings) -> TaskResult:
+def run_crewai(
+    request: TaskRequest, settings: Settings, *,
+    data_classification: str | None = None,
+) -> TaskResult:
     settings.validate_live_mode()
+    # Classification must come from a trusted server-side resolver, never
+    # from TaskRequest or the caller's free-form context.
+    if data_classification not in {"synthetic", "deidentified"}:
+        raise RuntimeError("A trusted server-side data classification is required")
     try:
         from crewai import Agent, Crew, LLM, Process, Task
     except ImportError as exc:
