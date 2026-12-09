@@ -233,4 +233,6 @@ def test_system_admin_can_revoke_member_binding_transactionally(service_and_repo
                FROM public.identity_lifecycle_audit WHERE event_ref = %s""",
             ("evt-admin-revoke",),
         ).fetchone()
-    assert audit == ("channel_binding_revoked", ADMIN, MEMBER)
+    assert audit[0] == "channel_binding_revoked"
+    assert str(audit[1]) == ADMIN
+    assert str(audit[2]) == MEMBER
