@@ -45,3 +45,27 @@ python -m pip install -e ".[test]"
 pytest -q
 
 CI is the authoritative execution record; no local run is claimed here.
+
+
+## Replay and multi-part callback simulation
+
+- `InMemoryIdempotencyWindow` models duplicate-key admission with a bounded
+  TTL cache for deterministic tests. It is process-local and volatile; it is
+  not a distributed or durable replay defense.
+- Callback drafts now carry a 1-based sequence, `is_final`, `stream`, and
+  timestamp. Tests model a three-part turn and verify only the final part
+  closes the turn.
+- Streamed callback parts are cumulative snapshots according to LangBot's
+  guide; a real receiver must replace the previous snapshot for the same
+  streamed reply rather than append it.
+- Outbound callback signatures use the same HMAC-SHA256 format but must be
+  verified with the separately configured outbound secret (or the inbound
+  secret only when LangBot is configured to reuse it).
+
+## Remaining live-integration requirements
+
+A real deployment must use durable/shared idempotency across instances,
+strict callback schema and timestamp validation, bounded queues and retries,
+per-session ordered delivery, rate limits, a fixed allowlisted callback URL,
+secret rotation, real authenticated organization/user mapping, and human
+approval for business actions. None of these live transports are enabled here.
