@@ -14,6 +14,8 @@ from typing import Any
 
 from starlette.concurrency import run_in_threadpool
 
+from .channel_sessions import HmacUpstreamSessionHasher, PostgresChannelSessionRepository, SessionError
+
 
 _ALLOWED_ERRORS = {
     "worker_unavailable",
@@ -136,10 +138,69 @@ class LangBotQueueWorker:
         *,
         lease_seconds: int = 60,
         max_attempts: int = 5,
+        session_guard: PostgresChannelSessionRepository | None = None,
+        session_hasher: HmacUpstreamSessionHasher | None = None,
     ) -> None:
         self._repository = repository
         self._lease_seconds = lease_seconds
         self._max_attempts = max_attempts
+        self._session_guard = session_guard
+        self._session_hasher = session_hasher
+
+    async def process_one_authorized(
+        self, handler: Callable[[ClaimedLangBotEvent, Any], Awaitable[None]]
+    ) -> str:
+        """Run an agent-facing handler only after a fresh durable session check.
+
+        Unlike process_one (reserved for non-business plumbing), this method
+        fails closed when the session guard is not configured. The injected
+        handler receives the authorized session and must still apply role/action
+        policy and human approval before any consequential operation.
+        """
+        lease_owner = secrets.token_hex(32)
+        event = await run_in_threadpool(
+            self._repository.claim_one,
+            lease_owner,
+            lease_seconds=self._lease_seconds,
+            max_attempts=self._max_attempts,
+        )
+        if event is None:
+            return "empty"
+        if self._session_guard is None or self._session_hasher is None:
+            await run_in_threadpool(
+                self._repository.retry, event.event_id, lease_owner,
+                "authorization_denied",
+            )
+            return "session_guard_unavailable"
+        try:
+            session_hash = self._session_hasher.digest(
+                event.platform, event.bot_ref, event.session_id
+            )
+            authorized_session = await run_in_threadpool(
+                self._session_guard.authorize_and_touch,
+                platform=event.platform,
+                bot_ref=event.bot_ref,
+                actor_ref_hash=event.actor_ref_hash,
+                upstream_session_hash=session_hash,
+            )
+        except Exception:
+            changed = await run_in_threadpool(
+                self._repository.retry, event.event_id, lease_owner,
+                "authorization_denied",
+            )
+            return "authorization_denied" if changed else "lease_lost"
+        try:
+            await handler(event, authorized_session)
+        except Exception:
+            changed = await run_in_threadpool(
+                self._repository.retry, event.event_id, lease_owner,
+                "upstream_unavailable",
+            )
+            return "retry_scheduled" if changed else "lease_lost"
+        changed = await run_in_threadpool(
+            self._repository.acknowledge, event.event_id, lease_owner
+        )
+        return "processed" if changed else "lease_lost"
 
     async def process_one(
         self, handler: Callable[[ClaimedLangBotEvent], Awaitable[None]]
