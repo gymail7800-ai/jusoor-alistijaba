@@ -187,7 +187,7 @@ class PostgresExecutionOutboxWorker:
             denial_code = "authorization_denied"
         if not authorized:
             try:
-                self.complete(
+                recorded = self.complete(
                     job, now=now,
                     result=ExecutionHandlerResult(
                         succeeded=False, error_code=denial_code
@@ -195,7 +195,8 @@ class PostgresExecutionOutboxWorker:
                 )
             except Exception:
                 self._mark_unknown(job, now=now)
-            return "failed"
+                return "unknown"
+            return "failed" if recorded else "stale"
         try:
             result = handler(job)
             if not isinstance(result, ExecutionHandlerResult):
