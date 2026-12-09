@@ -262,9 +262,23 @@ def test_system_admin_can_revoke_member_binding_transactionally(service_and_repo
 
 
 def test_read_only_binding_inventory_enforces_live_membership_and_admin_scope(service_and_repository):
-    ensure_active_member(MEMBER)
-    ensure_active_member(APPROVER)
+    reader_org = "20000000-0000-4000-8000-000000000002"
     with connect() as conn:
+        conn.execute(
+            "INSERT INTO public.organizations(id) VALUES (%s) ON CONFLICT DO NOTHING",
+            (reader_org,),
+        )
+        conn.execute(
+            """INSERT INTO public.organization_memberships
+               (organization_id, user_id, role, status, created_by, approved_by, approved_at)
+               VALUES (%s, %s, 'system_admin', 'active', %s, %s, %s),
+                      (%s, %s, 'field_agent', 'active', %s, %s, %s),
+                      (%s, %s, 'field_agent', 'active', %s, %s, %s)
+               ON CONFLICT (organization_id, user_id) DO NOTHING""",
+            (reader_org, ADMIN, ADMIN, ADMIN, NOW,
+             reader_org, MEMBER, ADMIN, ADMIN, NOW,
+             reader_org, APPROVER, ADMIN, ADMIN, NOW),
+        )
         conn.execute(
             """INSERT INTO public.channel_bindings
                (organization_id, user_id, platform, bot_ref, actor_ref_hash,
@@ -273,13 +287,13 @@ def test_read_only_binding_inventory_enforces_live_membership_and_admin_scope(se
                (%s, %s, 'telegram', 'bot-reader-test', %s, 'active', %s, %s),
                (%s, %s, 'telegram', 'bot-reader-test', %s, 'active', %s, %s)
                ON CONFLICT (platform, bot_ref, actor_ref_hash) DO NOTHING""",
-            (ORG, MEMBER, "b" * 64, MEMBER, NOW,
-             ORG, APPROVER, "c" * 64, APPROVER, NOW),
+            (reader_org, MEMBER, "b" * 64, MEMBER, NOW,
+             reader_org, APPROVER, "c" * 64, APPROVER, NOW),
         )
     repository = PostgresIdentityRepository(reader_connection)
 
-    member_items = repository.list_bindings_for_organization(ORG, MEMBER)
-    admin_items = repository.list_bindings_for_organization(ORG, ADMIN)
+    member_items = repository.list_bindings_for_organization(reader_org, MEMBER)
+    admin_items = repository.list_bindings_for_organization(reader_org, ADMIN)
     assert len(member_items) == 1
     assert member_items[0].subject_ref == MEMBER
     assert len(admin_items) == 2
@@ -288,7 +302,7 @@ def test_read_only_binding_inventory_enforces_live_membership_and_admin_scope(se
         conn.execute(
             """UPDATE public.organization_memberships SET status = 'suspended'
                WHERE organization_id = %s AND user_id = %s""",
-            (ORG, APPROVER),
+            (reader_org, APPROVER),
         )
-    inactive_items = repository.list_bindings_for_organization(ORG, APPROVER)
+    inactive_items = repository.list_bindings_for_organization(reader_org, APPROVER)
     assert inactive_items == []
