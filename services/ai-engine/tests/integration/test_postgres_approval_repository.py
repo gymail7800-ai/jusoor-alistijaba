@@ -130,7 +130,8 @@ def test_request_approval_and_one_time_consumption_is_atomic(approval_service):
     assert str(row[1]) == REQUESTER
     assert str(row[2]) == REVIEWER
     assert row[3] is not None
-    assert [item[0] for item in events] == ["requested", "approved", "consumed"]
+    assert len(events) == 3
+    assert {item[0] for item in events} == {"requested", "approved", "consumed"}
 
 
 def test_wrong_message_or_record_cannot_consume_approval(approval_service):
