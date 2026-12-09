@@ -47,4 +47,4 @@ The V3 Preview currently uses a localStorage-based demo login, not Supabase Auth
 
 ## Verification status
 
-The TypeScript source and Deno unit tests are committed as development artifacts. The pure input-validation tests now run in GitHub Actions using Deno (without Supabase credentials or network access to the project). The Edge Function itself has not been executed against Supabase or deployed. No secrets were read or changed, and no database permissions or data were modified.
+The TypeScript source and Deno tests are committed as development artifacts. Eight pure input/CORS tests pass in GitHub Actions, and the Edge Function source passes Deno type-checking. These checks use no Supabase credentials and do not call the project. The Edge Function itself has not been executed against Supabase or deployed. No secrets were read or changed, and no database permissions or data were modified.
