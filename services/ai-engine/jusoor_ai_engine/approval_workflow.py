@@ -58,7 +58,7 @@ class ApprovalExecution(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
     execution_ref: str = Field(min_length=3, max_length=120)
     idempotency_key: str = Field(min_length=8, max_length=160)
-    status: Literal["queued"]
+    status: Literal["queued", "processing", "succeeded", "failed", "unknown"]
 
 
 class ApprovalError(ValueError):
