@@ -32,7 +32,7 @@ The request endpoint returns only the approval reference, state, and expiry. It 
 
 ## Verification
 
-The API tests use fake verifiers, synthetic membership records, and a fake service. They cover invalid JWTs, inactive/ambiguous/wrong-organization membership, action-role denial, strict request models, server-derived roles, approve/reject routes, and non-disclosing failures. These are HTTP contract tests, not live Supabase Auth or database integration tests.
+The API tests use fake verifiers, synthetic membership records, and a fake service. They cover missing/malformed/invalid bearer tokens, inactive/ambiguous/wrong-organization membership, membership backend failure, action-role denial, strict request models, server-derived roles, approve/reject routes, self-approval and ineligible-approver denial propagation, expired/consumed/replayed decision denial, response-state mismatch, and non-disclosing failures. Persistent state transitions, self-approval, expiry, one-time consumption, and concurrency are separately tested by the ephemeral PostgreSQL repository suite. These are contract and synthetic database tests, not live Supabase Auth or production database integration tests.
 
 ## Explicit non-actions
 
