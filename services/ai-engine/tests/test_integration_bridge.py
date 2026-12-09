@@ -1,8 +1,10 @@
 from fastapi.testclient import TestClient
 
 import jusoor_ai_engine.main as main_module
-from jusoor_ai_engine.bridge import redact_context, redact_pii
+import jusoor_ai_engine.bridge as bridge_module
+from jusoor_ai_engine.bridge import execute_triage_and_notify, redact_context, redact_pii
 from jusoor_ai_engine.config import Settings
+from jusoor_ai_engine.contracts import IntegrationTriageRequest, TaskResult
 
 
 def test_redact_pii_removes_email_phone_and_id():
@@ -84,3 +86,41 @@ def test_triage_and_notify_mock_mode_enforces_safe_flags(monkeypatch):
     assert body["requires_human_approval"] is True
     assert body["writes_performed"] is False
     assert body["dry_run"] is True
+
+
+def test_live_bridge_passes_private_settings_to_crewai(monkeypatch):
+    settings = Settings(
+        enabled=True,
+        mode="crewai",
+        api_token="test-api-token",
+        llm_model="mock-provider-model",
+        llm_api_key="test-only-not-a-real-key",
+    )
+    received = {}
+
+    def fake_run_crewai(task_request, supplied_settings):
+        received["settings"] = supplied_settings
+        return TaskResult(
+            status="completed",
+            role=task_request.role,
+            summary="Mocked CrewAI result; no provider request was made.",
+            requires_human_approval=True,
+            writes_performed=False,
+        )
+
+    monkeypatch.setattr(bridge_module, "run_crewai", fake_run_crewai)
+    request = IntegrationTriageRequest(
+        case_reference="CASE-003",
+        source_channel="platform",
+        role="response",
+        objective="Test live adapter configuration forwarding",
+        context={},
+    )
+
+    result = execute_triage_and_notify(request, settings=settings)
+
+    assert received["settings"] is settings
+    assert result.status == "completed"
+    assert result.requires_human_approval is True
+    assert result.writes_performed is False
+    assert result.telegram_draft["sent"] is False

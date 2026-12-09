@@ -1,5 +1,6 @@
 from fastapi.testclient import TestClient
-from jusoor_ai_engine.contracts import TaskRequest
+import jusoor_ai_engine.main as main_module
+from jusoor_ai_engine.contracts import TaskRequest, TaskResult
 from jusoor_ai_engine.crew_runtime import run_mock
 from jusoor_ai_engine.config import Settings
 from jusoor_ai_engine.main import app
@@ -52,3 +53,44 @@ def test_contract_rejects_unknown_fields():
         pass
     else:
         raise AssertionError("Unexpected request fields must be rejected")
+
+
+def test_task_endpoint_redacts_pii_before_engine_execution(monkeypatch):
+    monkeypatch.setattr(
+        main_module,
+        "settings",
+        Settings(enabled=True, mode="mock", api_token="test-token"),
+    )
+    captured = {}
+
+    def fake_run_mock(safe_request):
+        captured["objective"] = safe_request.objective
+        captured["context"] = safe_request.context
+        return TaskResult(
+            status="simulated",
+            role=safe_request.role,
+            summary="Sanitized mock result",
+            requires_human_approval=True,
+            writes_performed=False,
+        )
+
+    monkeypatch.setattr(main_module, "run_mock", fake_run_mock)
+    client = TestClient(main_module.app)
+    response = client.post(
+        "/v1/tasks",
+        json={
+            "role": "response",
+            "objective": "Review request from user@example.com",
+            "context": {
+                "contact": "+967771234567",
+                "case": "Review only the supplied summary",
+            },
+        },
+        headers={"Authorization": "Bearer test-token"},
+    )
+
+    assert response.status_code == 200
+    assert "user@example.com" not in captured["objective"]
+    assert "[REDACTED_EMAIL]" in captured["objective"]
+    assert captured["context"]["contact"] == "[REDACTED_PHONE]"
+    assert captured["context"]["case"] == "Review only the supplied summary"
