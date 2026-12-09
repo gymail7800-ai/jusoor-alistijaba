@@ -1,6 +1,7 @@
 from datetime import datetime, timezone
 
 import pytest
+from pydantic import ValidationError
 
 from jusoor_ai_engine.identity_lifecycle import (
     ChannelBindingLifecycleRecord,
@@ -291,13 +292,12 @@ def test_unverified_identity_and_naive_clock_fail_closed():
     )
     with pytest.raises(LifecycleError, match="timezone-aware"):
         service.invite_member(identity(), ORG, MEMBER, "field_agent")
-    inactive = VerifiedIdentity(
-        subject_ref=ADMIN, organization_ref=ORG, role="system_admin",
-        membership_active=False, channel_binding_verified=True,
-    )
-    service, _, _ = make_service()
-    with pytest.raises(LifecycleError, match="verified active"):
-        service.invite_member(inactive, ORG, MEMBER, "field_agent")
+    # VerifiedIdentity is deliberately impossible to construct with inactive state.
+    with pytest.raises(ValidationError):
+        VerifiedIdentity(
+            subject_ref=ADMIN, organization_ref=ORG, role="system_admin",
+            membership_active=False, channel_binding_verified=True,
+        )
 
 
 def test_invalid_hmac_secret_is_rejected():
