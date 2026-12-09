@@ -14,7 +14,7 @@ Function path:
 
 ## Security behavior
 
-1. Accepts POST only (plus CORS preflight).
+1. Accepts POST only (plus CORS preflight). CORS uses an exact-origin allowlist from the server-only CORS_ALLOWED_ORIGINS environment variable; wildcard origin is not emitted.
 2. Requires a Supabase Auth bearer token and validates it with `auth.getUser(token)`.
 3. Does not trust browser localStorage roles, `user_metadata`, or caller-supplied user IDs.
 4. Resolves exactly one `app_users` row by the authenticated UUID matching `auth_uid` or `auth_user_id`.
@@ -40,6 +40,7 @@ The V3 Preview currently uses a localStorage-based demo login, not Supabase Auth
 - Confirm the deployed app uses Supabase Auth and that every allowed user has exactly one active `app_users` row.
 - Add a durable per-user rate limit before exposing this endpoint; this draft has input-size limits but no distributed rate limiter.
 - Review the existing SQL function's behavior and whether it should compare `phone`, `whatsapp_number`, or both.
+- Configure CORS_ALLOWED_ORIGINS with the exact production frontend origins; do not use wildcard origins.
 - Confirm Edge Function secrets are configured by an authorized operator. Never put the service-role key in GitHub source, browser code, or chat.
 - Deploy only after explicit approval and then smoke-test with test-only accounts and synthetic data.
 - Only after successful deployment and client migration, prepare a separate SQL change to revoke direct `anon` / `authenticated` execution on the old RPC.
