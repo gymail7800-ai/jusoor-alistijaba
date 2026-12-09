@@ -149,9 +149,13 @@ def create_langbot_ingress_router(
         # Consume one-time link challenges before queue persistence so the
         # bearer-like code is never retained as ordinary chat text. Context comes
         # exclusively from the signed webhook payload and trusted bot route.
-        if channel_link_service is not None and len(inbound.message) == 1:
+        if len(inbound.message) == 1:
             candidate = inbound.message[0].text.strip()
             if _LINK_CHALLENGE.fullmatch(candidate):
+                if channel_link_service is None:
+                    raise HTTPException(
+                        status_code=503, detail="channel_link_processing_unavailable"
+                    )
                 try:
                     channel_link_service.complete_from_trusted_webhook(
                         candidate,
