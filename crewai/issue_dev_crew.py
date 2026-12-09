@@ -9,7 +9,9 @@ ALLOWED_EXACT_FILES = {"index.html"}
 ALLOWED_DOCS_PREFIX = "docs/"
 AUDIT_LOG_PATH = "docs/AI_AUDIT_LOG.md"
 MAX_PATCHES = 10
-MAX_ATTEMPTS = 2
+PRIMARY_MODEL = "gemini/gemini-3.5-flash-lite"
+FALLBACK_MODEL = "gemini/gemini-2.5-flash"
+MODELS_SEQUENCE = (PRIMARY_MODEL, FALLBACK_MODEL)
 UNSAFE_PATTERNS = (
     r"<\s*script[^>]+src\s*=",
     r"\beval\s*\(",
@@ -63,51 +65,8 @@ def has_unsafe_code(snippet: str) -> bool:
     return any(re.search(pat, snippet, re.IGNORECASE) for pat in UNSAFE_PATTERNS)
 
 
-def append_audit_log(
-    issue_num: str,
-    issue_title: str,
-    summary: str,
-    applied_files: list[str],
-    applied_count: int,
-    attempts: int,
-    elapsed_sec: float,
-    blocked_count: int,
-) -> None:
-    os.makedirs("docs", exist_ok=True)
-    now_utc = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
-    if not os.path.exists(AUDIT_LOG_PATH):
-        with open(AUDIT_LOG_PATH, "w", encoding="utf-8") as f:
-            f.write("# Jusoor AI Autonomous Dev Audit Log\n\n")
-    entry = (
-        f"## Issue #{issue_num} — {now_utc}\n"
-        f"- **Title:** {issue_title}\n"
-        f"- **Trace:** {elapsed_sec:.1f}s | Attempts: {attempts}/{MAX_ATTEMPTS} | Blocked/Skipped: {blocked_count}\n"
-        f"- **Patches Applied:** {applied_count}\n"
-        f"- **Files:** {', '.join(applied_files) if applied_files else 'None'}\n"
-        f"- **Summary:** {summary or 'N/A'}\n\n"
-    )
-    with open(AUDIT_LOG_PATH, "a", encoding="utf-8") as f:
-        f.write(entry)
-
-
-def main() -> None:
-    issue_num = os.environ.get("ISSUE_NUMBER", "0")
-    issue_title = os.environ.get("ISSUE_TITLE", "").strip()
-    issue_body = os.environ.get("ISSUE_BODY", "").strip()
-
-    if not issue_title and not issue_body:
-        print("Empty issue title and body; skipping.")
-        return
-
-    started = time.monotonic()
-    llm = LLM(
-        model="gemini/gemini-3.5-flash-lite",
-        api_key=os.environ["GEMINI_API_KEY"],
-    )
-
-    index_html = read_file_safe("index.html", max_chars=200000)
-    agents_rules = read_file_safe("AGENTS.md", max_chars=4000)
-    memory_tail = read_tail_safe(AUDIT_LOG_PATH, max_chars=4000)
+def build_crew(model_name: str, issue_num: str, issue_title: str, issue_body: str, index_html: str, agents_rules: str, memory_tail: str) -> Crew:
+    llm = LLM(model=model_name, api_key=os.environ["GEMINI_API_KEY"])
 
     planner = Agent(
         role="Jusoor Technical Architect",
@@ -182,25 +141,72 @@ def main() -> None:
         context=[plan_task, code_task],
     )
 
-    crew = Crew(
+    return Crew(
         agents=[planner, coder, security_reviewer],
         tasks=[plan_task, code_task, review_task],
         process=Process.sequential,
         verbose=True,
     )
 
+
+def append_audit_log(
+    issue_num: str,
+    issue_title: str,
+    summary: str,
+    applied_files: list[str],
+    applied_count: int,
+    attempts: int,
+    elapsed_sec: float,
+    blocked_count: int,
+    used_model: str,
+) -> None:
+    os.makedirs("docs", exist_ok=True)
+    now_utc = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+    if not os.path.exists(AUDIT_LOG_PATH):
+        with open(AUDIT_LOG_PATH, "w", encoding="utf-8") as f:
+            f.write("# Jusoor AI Autonomous Dev Audit Log\n\n")
+    entry = (
+        f"## Issue #{issue_num} — {now_utc}\n"
+        f"- **Title:** {issue_title}\n"
+        f"- **Model:** {used_model}\n"
+        f"- **Trace:** {elapsed_sec:.1f}s | Attempts: {attempts}/{len(MODELS_SEQUENCE)} | Blocked/Skipped: {blocked_count}\n"
+        f"- **Patches Applied:** {applied_count}\n"
+        f"- **Files:** {', '.join(applied_files) if applied_files else 'None'}\n"
+        f"- **Summary:** {summary or 'N/A'}\n\n"
+    )
+    with open(AUDIT_LOG_PATH, "a", encoding="utf-8") as f:
+        f.write(entry)
+
+
+def main() -> None:
+    issue_num = os.environ.get("ISSUE_NUMBER", "0")
+    issue_title = os.environ.get("ISSUE_TITLE", "").strip()
+    issue_body = os.environ.get("ISSUE_BODY", "").strip()
+
+    if not issue_title and not issue_body:
+        print("Empty issue title and body; skipping.")
+        return
+
+    started = time.monotonic()
+    index_html = read_file_safe("index.html", max_chars=200000)
+    agents_rules = read_file_safe("AGENTS.md", max_chars=4000)
+    memory_tail = read_tail_safe(AUDIT_LOG_PATH, max_chars=4000)
+
     data = {}
     attempts = 0
+    used_model = MODELS_SEQUENCE[0]
     last_err = ""
-    for attempt in range(1, MAX_ATTEMPTS + 1):
+    for attempt, model_name in enumerate(MODELS_SEQUENCE, start=1):
         attempts = attempt
+        used_model = model_name
         try:
+            crew = build_crew(model_name, issue_num, issue_title, issue_body, index_html, agents_rules, memory_tail)
             raw_result = str(crew.kickoff())
             data = extract_json_block(raw_result)
             break
         except Exception as exc:
             last_err = str(exc)
-            print(f"Attempt {attempt} failed: {last_err}")
+            print(f"Attempt {attempt} ({model_name}) failed: {last_err}")
 
     summary = str(data.get("summary", last_err or "")).strip()
     patches = data.get("patches", [])[:MAX_PATCHES] if isinstance(data, dict) else []
@@ -236,9 +242,9 @@ def main() -> None:
 
     elapsed_sec = time.monotonic() - started
     if applied > 0:
-        append_audit_log(issue_num, issue_title, summary, applied_files, applied, attempts, elapsed_sec, blocked_count)
+        append_audit_log(issue_num, issue_title, summary, applied_files, applied, attempts, elapsed_sec, blocked_count, used_model)
 
-    print(f"Total patches applied for Issue #{issue_num}: {applied} (elapsed {elapsed_sec:.1f}s)")
+    print(f"Total patches applied for Issue #{issue_num}: {applied} via {used_model} (elapsed {elapsed_sec:.1f}s)")
 
 
 if __name__ == "__main__":
