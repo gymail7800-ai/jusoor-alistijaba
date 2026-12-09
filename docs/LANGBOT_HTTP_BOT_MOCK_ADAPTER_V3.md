@@ -88,9 +88,9 @@ The upstream contract was rechecked against `http_bot.py` and
 The Jusoor additions are deliberately a **synthetic in-memory model**, not an
 implementation of those live operations:
 
-- `langbot_session_lifecycle.py` models a sync turn and a bounded session
-  snapshot for tests only. It stores no durable history and performs no network
-  or database access.
+- `langbot_session_lifecycle.py` models sync reply collection (including replacement
+  of cumulative stream snapshots), a bounded session snapshot, and scoped reset
+  for tests only. It stores no durable history and performs no network or database access.
 - The registry key includes a `trusted_scope_ref` supplied by the trusted
   caller, plus session type and session ID. The scope is never accepted from
   the inbound payload. The real gateway must derive organization membership
