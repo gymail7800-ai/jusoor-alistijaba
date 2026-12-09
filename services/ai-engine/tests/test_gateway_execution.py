@@ -344,10 +344,8 @@ def test_execution_intent_rejects_arbitrary_action_names():
 
 
 def test_gateway_replay_reports_existing_execution_state_without_dispatch():
-    approvals = Approvals(allowed=True)
+    gateway, _, approvals, dispatcher = service()
     approvals.status = "succeeded"
-    dispatcher = Dispatcher()
-    gateway = make_gateway(approvals=approvals, dispatcher=dispatcher)
     result = gateway.execute(
         principal(), intent("submit_for_verification", record_ref="case-001"),
         message_text="Submit this verified case",
