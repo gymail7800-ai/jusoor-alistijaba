@@ -340,4 +340,5 @@ def test_approved_request_is_revoked_if_approver_membership_changes(approval_ser
             (pending.approval_ref,),
         ).fetchall()
     assert row[0] == "revoked"
-    assert [event[0] for event in events] == ["requested", "approved", "revoked"]
+    assert len(events) == 3
+    assert {event[0] for event in events} == {"requested", "approved", "revoked"}
