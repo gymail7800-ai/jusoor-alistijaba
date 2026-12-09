@@ -35,7 +35,7 @@ def resolved():
         identity=VerifiedIdentity(
             subject_ref="user-123",
             organization_ref="org-123",
-            role="org_admin",
+            role="field_agent",
         ),
     )
 
@@ -66,7 +66,7 @@ def test_trusted_context_and_bearer_are_passed_to_runtime():
     assert response.json() == {
         "subject_ref": "user-123",
         "organization_ref": "org-123",
-        "role": "org_admin",
+        "role": "field_agent",
         "authentication_method": "supabase_jwt",
         "membership_active": True,
         "channel_binding_verified": True,
