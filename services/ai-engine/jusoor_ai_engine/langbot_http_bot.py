@@ -78,7 +78,7 @@ def verify_langbot_signature(raw_body: bytes, timestamp: str, signature: str,
 
 
 def to_synthetic_event(inbound: HttpBotInbound, *, event_id: str) -> SyntheticChannelEvent:
-    text = "\\n".join(segment.text for segment in inbound.message)
+    text = "\n".join(segment.text for segment in inbound.message)
     if len(text) > 1000:
         raise ValueError("combined message exceeds the synthetic limit")
     return SyntheticChannelEvent(
