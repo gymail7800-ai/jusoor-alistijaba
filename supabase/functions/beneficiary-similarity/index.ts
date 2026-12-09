@@ -133,10 +133,10 @@ Deno.serve(async (req: Request) => {
 
     const membership = memberships[0];
     const role = String(membership.role || "").toLowerCase();
-    const activeStatus = String(membership.status ?? "active").toLowerCase() === "active";
+    const activeStatus = String(membership.status ?? "").toLowerCase() === "active";
     if (
       !["rep", "admin"].includes(role) ||
-      membership.is_active === false ||
+      membership.is_active !== true ||
       !activeStatus
     ) {
       return jsonResponse({ error: "forbidden" }, 403);
