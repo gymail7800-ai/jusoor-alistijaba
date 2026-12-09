@@ -741,6 +741,10 @@ def test_execution_authorization_guard_rechecks_requester_and_approver_membershi
     assert job.intent_digest and len(job.intent_digest) == 64
     guard = PostgresExecutionAuthorizationGuard(authorization_connection, record_access=lambda _job: True)
     assert guard(job) is True
+    assert PostgresExecutionAuthorizationGuard(authorization_connection)(job) is False
+    assert PostgresExecutionAuthorizationGuard(
+        authorization_connection, record_access=lambda _job: False
+    )(job) is False
 
     with connect() as conn:
         conn.execute(
