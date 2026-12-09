@@ -2,6 +2,7 @@ import logging
 import re
 from typing import Any
 
+from .config import Settings
 from .contracts import IntegrationTriageRequest, IntegrationTriageResult, TaskRequest
 from .crew_runtime import run_crewai, run_mock
 
@@ -77,9 +78,10 @@ def build_safe_integration_payload(
 
 def execute_triage_and_notify(
     req: IntegrationTriageRequest,
-    mode: str = "mock",
+    settings: Settings,
 ) -> IntegrationTriageResult:
-    """Redact PII, run the AI engine in safe mode, and format the review-ready payload."""
+    """Redact PII, run the configured AI engine, and format a review-ready payload."""
+    mode = settings.mode
     clean_case_ref = redact_pii(req.case_reference)
     clean_objective = redact_pii(req.objective)
     clean_context = redact_context(req.context)
@@ -100,7 +102,7 @@ def execute_triage_and_notify(
     if mode == "mock":
         engine_result = run_mock(task_req)
     else:
-        engine_result = run_crewai(task_req)
+        engine_result = run_crewai(task_req, settings)
 
     safe_summary = redact_pii(engine_result.summary)
     package = build_safe_integration_payload(
