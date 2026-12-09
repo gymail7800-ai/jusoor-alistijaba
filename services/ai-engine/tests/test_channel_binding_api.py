@@ -52,11 +52,16 @@ class BindingReader:
     def __init__(self, records):
         self.records = records
 
-    def list_bindings_for_organization(self, organization_ref, subject_ref=None):
+    def list_bindings_for_organization(self, organization_ref, requester_ref):
+        if requester_ref == "admin-1":
+            return [
+                item for item in self.records
+                if item.organization_ref == organization_ref
+            ]
         return [
             item for item in self.records
             if item.organization_ref == organization_ref
-            and (subject_ref is None or item.subject_ref == subject_ref)
+            and item.subject_ref == requester_ref
         ]
 
 
