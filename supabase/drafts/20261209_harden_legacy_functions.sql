@@ -7,9 +7,12 @@
 -- 1) Apply only to a disposable/local Supabase instance or isolated test project.
 -- 2) Confirm the schema "private" is NOT exposed through Supabase Data API settings.
 -- 3) Confirm no application code calls public.is_app_admin() directly over RPC.
--- 4) Confirm the current app_users policies below are still exact.
--- 5) Review site_notifications INSERT access and Telegram outbound side effects separately.
--- 6) Take a schema/ACL/policy/trigger backup and have a rollback plan.
+-- 4) Do NOT revoke check_beneficiary_similarity yet: the deployed/default-branch
+--    frontend currently calls it directly. First migrate that flow to a trusted
+--    server-side endpoint and smoke-test it, then prepare a separate ACL change.
+-- 5) Confirm the current app_users policies below are still exact.
+-- 6) Review site_notifications INSERT access and Telegram outbound side effects separately.
+-- 7) Take a schema/ACL/policy/trigger backup and have a rollback plan.
 --
 -- This file is deliberately stored outside supabase/migrations so it cannot
 -- be picked up as a normal migration by default.
@@ -68,14 +71,9 @@ WITH CHECK (private.is_app_admin());
 -- Retire the exposed legacy helper only after policies have moved.
 REVOKE ALL ON FUNCTION public.is_app_admin() FROM PUBLIC, anon, authenticated;
 
--- Beneficiary similarity is a privileged server-side lookup over PII.
--- Keep only service_role execution; do not expose this RPC to browser clients.
-ALTER FUNCTION public.check_beneficiary_similarity(text, text, text)
-  SET search_path = '';
-REVOKE ALL ON FUNCTION public.check_beneficiary_similarity(text, text, text)
-  FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.check_beneficiary_similarity(text, text, text)
-  TO service_role;
+-- Beneficiary similarity is intentionally NOT changed in this stage.
+-- The deployed/default-branch frontend still invokes this function through RPC.
+-- Revoke browser execution only after a trusted server-side replacement ships.
 
 -- Trigger-only functions: remove direct RPC execution.
 -- Existing trigger/event-trigger bindings are not dropped by these REVOKEs.
@@ -95,10 +93,10 @@ REVOKE ALL ON FUNCTION public.prevent_audit_events_mutation()
 COMMIT;
 
 -- Post-apply checks (run only on the isolated test database):
--- 1) Verify anon cannot execute any of the four legacy public functions.
--- 2) Verify authenticated cannot execute the three trigger/server-only functions
---    or public.is_app_admin().
+-- 1) Verify anon cannot execute the three trigger/server-only functions.
+-- 2) Verify authenticated cannot execute those functions or public.is_app_admin().
 -- 3) Verify authenticated can execute private.is_app_admin().
+-- 4) Confirm check_beneficiary_similarity remains unchanged in this stage.
 -- 4) Verify both app_users policies now reference private.is_app_admin().
 -- 5) Verify the trigger trg_notify_telegram and the RLS event trigger remain bound.
 -- 6) Verify all five hardened functions have an empty search_path.
