@@ -5,12 +5,12 @@ membership lookup. This module contains no HTTP route or credential loading.
 """
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Literal, Protocol
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from .authorization_policy import Action, Role
+from .authorization_policy import Action, Role, can_perform
 from .gateway_policy import HUMAN_APPROVAL_ACTIONS
 
 
@@ -69,6 +69,11 @@ class ApprovalRepository(Protocol):
         now: datetime,
     ) -> ApprovalRequest: ...
 
+    def reject_request(
+        self, *, approval_ref: str, approver: ApprovalActor,
+        now: datetime,
+    ) -> ApprovalRequest: ...
+
     def consume_approval(
         self, *, requester: ApprovalActor, action: Action,
         record_ref: str | None, intent_digest: str, now: datetime,
@@ -98,8 +103,8 @@ class HumanApprovalService:
         record_ref: str | None, message_text: str,
     ) -> ApprovalRequest:
         self._validate_actor(requester)
-        if action not in HUMAN_APPROVAL_ACTIONS:
-            raise ApprovalError("action does not require human approval")
+        if action not in HUMAN_APPROVAL_ACTIONS or not can_perform(requester.role, action):
+            raise ApprovalError("requester is not authorized for this action")
         if not isinstance(message_text, str) or not message_text.strip() or len(message_text) > 1000:
             raise ApprovalError("invalid approval intent")
         if action in {
@@ -117,7 +122,7 @@ class HumanApprovalService:
         return self._repository.create_request(
             requester=requester, action=action, record_ref=record_ref,
             intent_digest=digest, now=now,
-            expires_at=now.replace(microsecond=0) + __import__("datetime").timedelta(minutes=10),
+            expires_at=now + timedelta(minutes=10),
         )
 
     def approve(self, approval_ref: str, approver: ApprovalActor) -> ApprovalRequest:
@@ -128,19 +133,40 @@ class HumanApprovalService:
             approval_ref=approval_ref, approver=approver, now=self._clock()
         )
 
-    def consume(
-        self, *, requester: ApprovalActor, action: Action,
+    def reject(self, approval_ref: str, approver: ApprovalActor) -> ApprovalRequest:
+        self._validate_actor(approver)
+        if len(approval_ref) > 120:
+            raise ApprovalError("invalid approval reference")
+        return self._repository.reject_request(
+            approval_ref=approval_ref, approver=approver, now=self._clock()
+        )
+
+    def consume_approval(
+        self, *, requester, organization_ref: str, action: Action,
         record_ref: str | None, message_text: str,
     ) -> bool:
-        self._validate_actor(requester)
-        if action not in HUMAN_APPROVAL_ACTIONS:
+        # Gateway supplies a trusted principal resolved from the active session.
+        if (
+            getattr(requester, "subject_ref", None) is None
+            or requester.organization_ref != organization_ref
+            or requester.membership_active is not True
+            or requester.channel_binding_verified is not True
+        ):
+            return False
+        actor = ApprovalActor(
+            subject_ref=requester.subject_ref,
+            organization_ref=requester.organization_ref,
+            role=requester.role,
+            membership_active=requester.membership_active,
+        )
+        if action not in HUMAN_APPROVAL_ACTIONS or not can_perform(actor.role, action):
             return False
         digest = self._digest.digest(
-            requester=requester, action=action, record_ref=record_ref,
+            requester=actor, action=action, record_ref=record_ref,
             message_text=message_text,
         )
         return self._repository.consume_approval(
-            requester=requester, action=action, record_ref=record_ref,
+            requester=actor, action=action, record_ref=record_ref,
             intent_digest=digest, now=self._clock(),
         )
 
