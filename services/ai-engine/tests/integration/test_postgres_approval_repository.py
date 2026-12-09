@@ -739,7 +739,7 @@ def test_execution_authorization_guard_rechecks_requester_and_approver_membershi
     job = worker.claim_next(now=NOW, lease_seconds=30)
     assert job is not None and job.execution_ref == receipt.execution_ref
     assert job.intent_digest and len(job.intent_digest) == 64
-    guard = PostgresExecutionAuthorizationGuard(authorization_connection)
+    guard = PostgresExecutionAuthorizationGuard(authorization_connection, record_access=lambda _job: True)
     assert guard(job) is True
 
     with connect() as conn:
