@@ -24,3 +24,18 @@ The fixture uses an emulated `auth.uid()` based on a synthetic request claim. It
 ## Release gate
 
 Do not move to public launch until equivalent negative and positive tests pass against an isolated Supabase environment that matches the reviewed target schema, and the production RLS/grants/function exposure audit is clean. Live database changes require a separately reviewed migration and explicit approval.
+
+
+## Related membership lifecycle gate
+
+The isolated PostgreSQL identity lifecycle suite also exercises the account state
+machine. A new integration case verifies that:
+
+- A failed audit insert rolls back an attempted activation or suspension.
+- Invited memberships can be activated only through the invited-to-active transition.
+- Suspended and revoked memberships cannot be reactivated through the writer adapter.
+- The persisted status remains unchanged after a rejected transition.
+
+This complements, but does not replace, the tenant RLS test above. It still uses
+synthetic UUIDs and a disposable PostgreSQL service, not Supabase Auth or live
+Jusoor membership records.
