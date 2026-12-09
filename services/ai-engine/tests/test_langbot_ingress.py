@@ -8,6 +8,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from jusoor_ai_engine.identity_lifecycle import HmacActorHasher
+from jusoor_ai_engine.channel_sessions import HmacUpstreamSessionHasher
 from jusoor_ai_engine.langbot_ingress import (
     LangBotQueuedEvent,
     create_langbot_ingress_router,
@@ -60,6 +61,7 @@ def make_client(*, sink=None, secret_resolver=None, channel_link_service=None):
         allowed_bot_refs=frozenset({BOT}),
         secret_resolver=secret_resolver or (lambda ref: SECRET if ref == BOT else None),
         actor_hasher=HmacActorHasher(b"actor-hash-secret-material-32-bytes!"),
+        session_hasher=HmacUpstreamSessionHasher(b"session-hash-secret-material-32-bytes!"),
         event_sink=sink,
         channel_link_service=channel_link_service,
     ))
@@ -80,6 +82,9 @@ def test_valid_signed_event_is_accepted_and_actor_is_hashed():
     assert event.platform == "http_bot"
     assert event.actor_ref_hash != "telegram-actor-001"
     assert len(event.actor_ref_hash) == 64
+    assert len(event.session_id_hash) == 64
+    assert event.session_id_hash != "jusoor-session-001"
+    assert "jusoor-session-001" not in event.model_dump_json()
     assert "telegram-actor-001" not in event.model_dump_json()
     assert event.message_text == "رسالة اختبار آمنة"
 
