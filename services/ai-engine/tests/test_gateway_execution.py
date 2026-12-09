@@ -347,7 +347,8 @@ def test_gateway_replay_reports_existing_execution_state_without_dispatch():
     gateway, _, approvals, dispatcher = service()
     approvals.status = "succeeded"
     result = gateway.execute(
-        principal(), intent("submit_for_verification", record_ref="case-001"),
+        session=session(),
+        intent=intent(action="submit_for_verification", record_ref="case-001"),
         message_text="Submit this verified case",
     )
     assert result.executed is False
