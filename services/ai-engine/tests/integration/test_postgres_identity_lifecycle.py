@@ -163,3 +163,74 @@ def test_failed_audit_validation_rolls_back_membership_insert(service_and_reposi
             (ORG, ROLLBACK_MEMBER),
         ).fetchone()[0]
         assert count == 0
+
+
+def test_binding_revocation_rechecks_active_membership_inside_transaction(service_and_repository):
+    service, repo = service_and_repository
+    member = ident(MEMBER, "field_agent")
+    pending = service.request_channel_binding(
+        member, "telegram", "bot-integration", "tg-actor-opaque"
+    )
+    active = service.confirm_channel_binding(
+        member, pending.binding_ref, "tg-actor-opaque", "proof-once"
+    )
+    assert active.status == "active"
+
+    with connect() as conn:
+        conn.execute(
+            """UPDATE public.organization_memberships
+               SET status = 'suspended' WHERE organization_id = %s AND user_id = %s""",
+            (ORG, MEMBER),
+        )
+
+    event = LifecycleAuditEvent(
+        event_ref="evt-suspended-revoke",
+        action="channel_binding_revoked",
+        organization_ref=ORG,
+        actor_ref=MEMBER,
+        target_ref=MEMBER,
+        resource_ref=pending.binding_ref,
+        occurred_at=NOW,
+        reason_code="user_request",
+    )
+    with pytest.raises(LifecycleError, match="authorization failed"):
+        repo.revoke_binding(pending.binding_ref, event)
+
+    with connect() as conn:
+        status = conn.execute(
+            "SELECT status FROM public.channel_bindings WHERE id = %s",
+            (pending.binding_ref,),
+        ).fetchone()[0]
+    assert status == "active"
+
+
+def test_system_admin_can_revoke_member_binding_transactionally(service_and_repository):
+    service, repo = service_and_repository
+    member = ident(MEMBER, "field_agent")
+    pending = service.request_channel_binding(
+        member, "telegram", "bot-integration", "tg-actor-opaque"
+    )
+    service.confirm_channel_binding(
+        member, pending.binding_ref, "tg-actor-opaque", "proof-once"
+    )
+    event = LifecycleAuditEvent(
+        event_ref="evt-admin-revoke",
+        action="channel_binding_revoked",
+        organization_ref=ORG,
+        actor_ref=ADMIN,
+        target_ref=MEMBER,
+        resource_ref=pending.binding_ref,
+        occurred_at=NOW,
+        reason_code="administrative_cleanup",
+    )
+
+    result = repo.revoke_binding(pending.binding_ref, event)
+
+    assert result.status == "revoked"
+    with connect() as conn:
+        audit = conn.execute(
+            """SELECT action, actor_user_id, target_user_id
+               FROM public.identity_lifecycle_audit WHERE event_ref = %s""",
+            ("evt-admin-revoke",),
+        ).fetchone()
+    assert audit == ("channel_binding_revoked", ADMIN, MEMBER)
