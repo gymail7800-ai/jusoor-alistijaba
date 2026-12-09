@@ -31,6 +31,24 @@ BEGIN
     RAISE EXCEPTION 'FAIL: prevent_audit_events_mutation remains directly executable';
   END IF;
 
+  IF EXISTS (
+    SELECT 1
+    FROM pg_proc p
+    JOIN pg_namespace n ON n.oid = p.pronamespace
+    WHERE (
+      (n.nspname = 'private' AND p.proname = 'is_app_admin')
+      OR (n.nspname = 'public' AND p.proname IN (
+        'notify_telegram', 'rls_auto_enable', 'prevent_audit_events_mutation'
+      ))
+    )
+    AND (
+      p.proconfig IS NULL
+      OR NOT ('search_path=""' = ANY(p.proconfig))
+    )
+  ) THEN
+    RAISE EXCEPTION 'FAIL: hardened SECURITY DEFINER function lacks empty search_path';
+  END IF;
+
   IF has_schema_privilege('anon', 'private', 'USAGE') THEN
     RAISE EXCEPTION 'FAIL: anon has USAGE on private schema';
   END IF;
