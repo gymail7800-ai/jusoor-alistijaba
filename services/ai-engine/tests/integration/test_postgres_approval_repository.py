@@ -657,3 +657,37 @@ def test_definitive_worker_failure_is_terminal_and_audited(approval_service):
         ).fetchall()
     assert status == "failed"
     assert [row[0] for row in events] == ["queued", "claimed", "failed"]
+
+
+def test_new_identical_intent_uses_new_approved_request_not_old_consumed_receipt(approval_service):
+    service, _, _ = approval_service
+    requester = actor(REQUESTER, "field_agent")
+    principal = gateway_actor(REQUESTER, "field_agent")
+    message = "Submit identical synthetic case"
+    first = service.request(
+        requester, "submit_for_verification", "case-identical", message
+    )
+    service.approve(first.approval_ref, actor(REVIEWER, "reviewer"))
+    first_receipt = service.enqueue_approved_execution(
+        requester=principal, organization_ref=ORG,
+        action="submit_for_verification", record_ref="case-identical",
+        message_text=message,
+    )
+    second = service.request(
+        requester, "submit_for_verification", "case-identical", message
+    )
+    service.approve(second.approval_ref, actor(REVIEWER, "reviewer"))
+    second_receipt = service.enqueue_approved_execution(
+        requester=principal, organization_ref=ORG,
+        action="submit_for_verification", record_ref="case-identical",
+        message_text=message,
+    )
+    assert first_receipt is not None and second_receipt is not None
+    assert first_receipt.execution_ref != second_receipt.execution_ref
+    with connect() as conn:
+        count = conn.execute(
+            """SELECT count(*) FROM public.gateway_execution_outbox
+               WHERE approval_id IN (%s, %s)""",
+            (first.approval_ref, second.approval_ref),
+        ).fetchone()[0]
+    assert count == 2
