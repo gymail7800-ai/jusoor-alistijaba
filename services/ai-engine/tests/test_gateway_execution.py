@@ -313,3 +313,12 @@ def test_sensitive_record_action_requires_verified_record_access_before_approval
     assert len(records.calls) == 1
     assert approvals.calls == []
     assert dispatcher.calls == []
+
+
+def test_execution_intent_rejects_arbitrary_action_names():
+    import pytest
+    from pydantic import ValidationError
+    with pytest.raises(ValidationError):
+        ExecutionIntent(
+            organization_ref="org-alpha", action="run_shell",
+        )
