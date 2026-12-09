@@ -102,9 +102,7 @@ def test_ai_agent_cannot_request_any_business_write():
 
 def test_record_access_requires_server_verified_assignment():
     req = request(action="view_assigned_record", record_ref="case-0001")
-    denied = authorize_gateway_request(
-        principal(), req, record_access_verified=True
-    )
+    denied = authorize_gateway_request(principal(), req)
     allowed = authorize_gateway_request(
         principal(), req, record_access_verified=True
     )
@@ -123,7 +121,9 @@ def test_missing_record_reference_is_denied():
 
 def test_sensitive_action_requires_verified_human_approval():
     req = request(action="submit_for_verification", record_ref="case-001")
-    denied = authorize_gateway_request(principal(), req)
+    denied = authorize_gateway_request(
+        principal(), req, record_access_verified=True
+    )
     allowed = authorize_gateway_request(
         principal(), req, record_access_verified=True,
         human_approval_verified=True
