@@ -306,3 +306,71 @@ def test_read_only_binding_inventory_enforces_live_membership_and_admin_scope(se
         )
     inactive_items = repository.list_bindings_for_organization(reader_org, APPROVER)
     assert inactive_items == []
+
+
+STATE_MEMBER = "00000000-0000-4000-8000-000000000015"
+
+
+def test_membership_transition_rollback_and_no_reactivation(service_and_repository):
+    service, repo = service_and_repository
+    with connect() as conn:
+        conn.execute(
+            "INSERT INTO auth.users(id) VALUES (%s) ON CONFLICT DO NOTHING",
+            (STATE_MEMBER,),
+        )
+
+    admin = ident(ADMIN, "system_admin")
+    invited = service.invite_member(admin, ORG, STATE_MEMBER, "field_agent")
+    assert invited.status == "invited"
+
+    # A failure while writing the audit row must roll back the state change.
+    invalid_audit = LifecycleAuditEvent(
+        event_ref="evt-invalid-transition-audit",
+        action="membership_activated",
+        organization_ref=ORG,
+        actor_ref="not-a-uuid",
+        target_ref=STATE_MEMBER,
+        resource_ref=invited.membership_ref,
+        occurred_at=NOW,
+    )
+    with pytest.raises(LifecycleError, match="invalid identity reference"):
+        repo.activate_membership(invited.membership_ref, ADMIN, NOW, invalid_audit)
+    assert repo.get_membership(invited.membership_ref).status == "invited"
+
+    active = service.approve_membership(admin, invited.membership_ref)
+    assert active.status == "active"
+
+    invalid_suspend_audit = LifecycleAuditEvent(
+        event_ref="evt-invalid-suspend-audit",
+        action="membership_suspended",
+        organization_ref=ORG,
+        actor_ref="not-a-uuid",
+        target_ref=STATE_MEMBER,
+        resource_ref=invited.membership_ref,
+        occurred_at=NOW,
+        reason_code="access_review",
+    )
+    with pytest.raises(LifecycleError, match="invalid identity reference"):
+        repo.transition_membership(
+            invited.membership_ref, "suspended", invalid_suspend_audit
+        )
+    assert repo.get_membership(invited.membership_ref).status == "active"
+
+    suspended = service.suspend_membership(
+        admin, invited.membership_ref, "access_review"
+    )
+    assert suspended.status == "suspended"
+
+    # The repository enforces a one-way lifecycle; suspended/revoked rows
+    # cannot be silently reactivated through the writer adapter.
+    with pytest.raises(LifecycleError, match="transition is not allowed"):
+        repo.activate_membership(invited.membership_ref, ADMIN, NOW, invalid_audit)
+    assert repo.get_membership(invited.membership_ref).status == "suspended"
+
+    revoked = service.revoke_membership(
+        admin, invited.membership_ref, "security_concern"
+    )
+    assert revoked.status == "revoked"
+    with pytest.raises(LifecycleError, match="transition is not allowed"):
+        repo.activate_membership(invited.membership_ref, ADMIN, NOW, invalid_audit)
+    assert repo.get_membership(invited.membership_ref).status == "revoked"
