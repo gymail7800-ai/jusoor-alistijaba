@@ -1,0 +1,48 @@
+name: Validate Identity Store PostgreSQL Draft
+
+on:
+  push:
+    branches: [jusoor-v3-development]
+    paths:
+      - "supabase/drafts/20261209_identity_store_schema.sql"
+      - "supabase/drafts/verify_identity_store_schema.sql"
+      - "services/ai-engine/tests/integration/identity_store_postgres.sql"
+      - ".github/workflows/validate-identity-store-postgres.yml"
+  pull_request:
+    branches: [jusoor-v3-development]
+    paths:
+      - "supabase/drafts/20261209_identity_store_schema.sql"
+      - "supabase/drafts/verify_identity_store_schema.sql"
+      - "services/ai-engine/tests/integration/identity_store_postgres.sql"
+      - ".github/workflows/validate-identity-store-postgres.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  postgres-draft-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: jusoor_identity_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d jusoor_identity_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply draft and test isolated PostgreSQL constraints and grants
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d jusoor_identity_test -v ON_ERROR_STOP=1 \
+            -f services/ai-engine/tests/integration/identity_store_postgres.sql
