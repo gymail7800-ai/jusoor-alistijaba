@@ -158,7 +158,7 @@ def test_cross_organization_admin_operation_is_denied():
 def test_membership_activation_requires_second_person_approval():
     service, repo, _ = make_service()
     invited = service.invite_member(identity(), ORG, MEMBER, "field_agent")
-    with pytest.raises(LifecycleError, match="Self approval"):
+    with pytest.raises(LifecycleError, match="self approval"):
         service.approve_membership(identity(subject=MEMBER, role="system_admin"),
                                    invited.membership_ref)
     approved = service.approve_membership(identity(), invited.membership_ref)
@@ -203,14 +203,11 @@ def test_cannot_suspend_invited_or_revoke_twice():
 def test_self_admin_actions_are_denied():
     service, _, _ = make_service()
     invited = service.invite_member(identity(), ORG, MEMBER, "field_agent")
-    own = service.invite_member(identity(subject="user-third"), ORG, "user-fourth",
-                                "field_agent") if False else invited
-    # A privileged actor cannot administratively disable their own membership.
-    own_repo = FakeRepository()
-    own_service, _, _ = make_service(own_repo)
-    own_member = own_service.invite_member(identity(), ORG, "user-third", "field_agent")
-    # Existing service has no public self-disable path for the admin's own row.
-    assert own_member.subject_ref == "user-third"
+    with pytest.raises(LifecycleError, match="self approval"):
+        service.approve_membership(
+            identity(subject=MEMBER, role="system_admin"), invited.membership_ref
+        )
+    assert invited.status == "invited"
 
 
 def test_channel_binding_stores_only_hmac_and_starts_pending():
