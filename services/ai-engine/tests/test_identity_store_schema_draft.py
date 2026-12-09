@@ -56,6 +56,11 @@ def test_identity_tables_force_rls_and_block_browser_roles():
     assert "grant update on table public.identity_lifecycle_audit" not in sql
     assert "grant delete on table public.identity_lifecycle_audit" not in sql
     assert "create role jusoor_identity_writer nologin bypassrls" in sql
+    assert "create role jusoor_identity_reader nologin bypassrls" in sql
+    assert "grant select on table public.organization_memberships to jusoor_identity_reader" in sql
+    assert "grant select on table public.channel_bindings to jusoor_identity_reader" in sql
+    assert "grant insert on table public.organization_memberships to jusoor_identity_reader" not in sql
+    assert "grant select on table public.identity_lifecycle_audit to jusoor_identity_reader" not in sql
 
 
 def test_verification_script_is_catalog_only_and_checks_rls_grants_policies():
