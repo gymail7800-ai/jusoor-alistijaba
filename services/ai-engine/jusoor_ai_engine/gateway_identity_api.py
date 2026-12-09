@@ -44,7 +44,7 @@ def create_identity_router(runtime: GatewayIdentityRuntime) -> APIRouter:
     router = APIRouter(prefix="/internal/identity", tags=["internal-identity"])
 
     @router.post("/resolve", response_model=IdentityResponse)
-    async def resolve_request(request: Request) -> IdentityResponse:
+    def resolve_request(request: Request) -> IdentityResponse:
         # No JSON/body/query/header fields are accepted for channel or tenant identity.
         trusted = getattr(request.state, "trusted_channel_context", None)
         if not isinstance(trusted, TrustedChannelContext):
