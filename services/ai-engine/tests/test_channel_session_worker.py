@@ -54,7 +54,6 @@ def test_agent_facing_handler_fails_closed_without_session_guard():
 def test_agent_facing_handler_runs_only_after_session_authorization():
     repo = QueueRepository()
     guard = SessionGuard()
-    hasher = HmacUpstreamSessionHasher(b"worker-session-key-material-32-bytes")
     worker = LangBotQueueWorker(repo, session_guard=guard)
     called = []
     async def handler(event, session):
