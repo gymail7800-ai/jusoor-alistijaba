@@ -18,6 +18,7 @@ def test_identity_schema_remains_a_draft_not_a_migration():
     assert "begin;" in sql and "commit;" in sql
     assert "create table if not exists public.organization_memberships" in sql
     assert "create table if not exists public.channel_bindings" in sql
+    assert "create table if not exists public.identity_lifecycle_audit" in sql
 
 
 def test_memberships_are_tied_to_auth_users_and_organizations():
@@ -46,9 +47,15 @@ def test_identity_tables_force_rls_and_block_browser_roles():
         assert f"alter table public.{table} enable row level security" in sql
         assert f"alter table public.{table} force row level security" in sql
         assert f"revoke all on table public.{table} from public, anon, authenticated" in sql
-        assert f"grant select, insert, update on table public.{table} to service_role" in sql
+        assert f"grant select, insert, update on table public.{table} to jusoor_identity_writer" in sql
         assert f"grant all on table public.{table} to anon" not in sql
         assert f"grant all on table public.{table} to authenticated" not in sql
+    assert "alter table public.identity_lifecycle_audit enable row level security" in sql
+    assert "alter table public.identity_lifecycle_audit force row level security" in sql
+    assert "grant select, insert on table public.identity_lifecycle_audit to jusoor_identity_writer" in sql
+    assert "grant update on table public.identity_lifecycle_audit" not in sql
+    assert "grant delete on table public.identity_lifecycle_audit" not in sql
+    assert "create role jusoor_identity_writer nologin bypassrls" in sql
 
 
 def test_verification_script_is_catalog_only_and_checks_rls_grants_policies():
