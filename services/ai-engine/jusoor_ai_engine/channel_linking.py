@@ -14,10 +14,19 @@ from datetime import datetime, timedelta, timezone
 from typing import Literal, Protocol
 
 from .identity_lifecycle import HmacActorHasher
-from .identity_resolver import VerifiedIdentity
+from dataclasses import dataclass
 
 Platform = Literal["telegram", "http_bot"]
 ChallengeStatus = Literal["linked", "invalid", "expired", "exhausted", "replayed", "scope_mismatch"]
+
+
+@dataclass(frozen=True)
+class VerifiedLinkAccount:
+    """Account identity derived from a verified JWT and active server membership."""
+    subject_ref: str
+    organization_ref: str
+    role: str
+    membership_active: bool = True
 
 
 @dataclass(frozen=True)
@@ -64,10 +73,10 @@ class ChannelLinkService:
         self._clock = clock
 
     def issue(
-        self, identity: VerifiedIdentity, *, platform: Platform, bot_ref: str
+        self, identity: VerifiedLinkAccount, *, platform: Platform, bot_ref: str
     ) -> str:
-        if identity.membership_active is not True or identity.channel_binding_verified is not True:
-            raise ValueError("verified active identity required")
+        if not isinstance(identity, VerifiedLinkAccount) or identity.membership_active is not True:
+            raise ValueError("verified active account membership required")
         if platform not in {"telegram", "http_bot"}:
             raise ValueError("unsupported linking platform")
         if not isinstance(bot_ref, str) or not 3 <= len(bot_ref) <= 120:
