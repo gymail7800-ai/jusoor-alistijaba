@@ -2,10 +2,12 @@
 
 ## Status
 
-A server-side execution-gate application service and synthetic unit tests have
-been added on `jusoor-v3-development`. This is an injected contract only:
-there is no mounted HTTP route, production dispatcher, approval database
-adapter, or CrewAI connection.
+A server-side execution-gate service, PostgreSQL approval repository, durable
+execution outbox, worker authorization guard, and synthetic tests exist on
+`jusoor-v3-development`. The gateway now queues consequential actions after
+atomic approval consumption; it does not dispatch them inline. API routers and
+database SQL remain unmounted/unapplied, and no real downstream handler or
+CrewAI dispatch is connected.
 
 ## Gate order
 
@@ -34,9 +36,13 @@ approval capability. Expired, revoked, replayed, cross-organization, or
 self-approved grants must be rejected. An unavailable approval service fails
 closed.
 
-The current implementation is only a protocol. No approval records, routes,
-or database tables have been created. Until a trusted adapter is implemented,
-all consequential actions are denied.
+The development implementation includes a typed approval workflow, a
+PostgreSQL repository adapter, an unmounted approval API router, and a SQL
+draft for approval records. The adapter binds the exact HMAC intent digest to
+organization/action/record/requester, rechecks both active memberships and the
+approver capability, and atomically consumes the approval with an outbox row
+and audit events. The SQL is tested only on ephemeral PostgreSQL; it has not
+been applied to Supabase.
 
 ## Data classification
 
@@ -59,12 +65,17 @@ and LLM intent classification are not authorization.
 
 ## Dispatcher boundary
 
-The dispatcher is an injected server-only port and must route only to a fixed
-allowlist of application actions. It must not accept arbitrary tool names,
-shell commands, SQL, URLs, or user-selected plugin calls. Agent output is data,
-not authority. Any external delivery, payment, beneficiary update, or other
-consequential operation needs its own domain validation, idempotency, audit,
-and approval controls.
+No downstream dispatcher is currently connected. The gateway returns a
+durable queued execution reference for consequential actions and never invokes
+the dispatcher inline. The outbox worker requires a fresh authorization guard
+that rechecks the consumed approval, requester/approver memberships and roles,
+and a server-side record-access verifier for record-scoped actions. A future
+dispatcher must route only to a fixed allowlist of application actions; it
+must not accept arbitrary tool names, shell commands, SQL, URLs, or
+user-selected plugin calls. Agent output is data, not authority. Any external
+delivery, payment, beneficiary update, or other consequential operation needs
+its own domain validation, downstream idempotency enforcement, audit, and
+unknown-outcome reconciliation.
 
 ## Important integration constraints
 
@@ -74,12 +85,13 @@ and approval controls.
 - Do not use `process_one` for business actions or CrewAI dispatch.
 - The authorized queue handler must call `GatewayExecutionService.execute`
   with the authorized session and a narrowly validated `ExecutionIntent`.
-- Principal resolution, data classification, record access, approval consumption,
-  and action dispatch are all injected dependencies. They must be implemented
-  against dedicated server-only adapters before mounting or enabling runtime.
-- Human approval is consumed before dispatch. A production implementation must
-  also add idempotent dispatch/outcome reconciliation so a process crash cannot
-  cause an ambiguous repeated business action.
+- Principal resolution, data classification, record access, approval
+  consumption, outbox claiming, and downstream action dispatch must use
+  dedicated server-only adapters before mounting or enabling runtime.
+- Approval consumption and outbox insertion are now one transaction in the
+  development adapter. A database outbox alone cannot guarantee exactly-once
+  external effects; each future downstream handler must enforce the stable
+  idempotency key and reconcile unknown outcomes before any retry.
 - Do not log raw message text, beneficiary data, tokens, or raw channel IDs.
 
 ## Tests
