@@ -18,6 +18,7 @@ from jusoor_ai_engine.identity_resolver import VerifiedIdentity
 from jusoor_ai_engine.postgres_identity_lifecycle_repository import (
     PostgresIdentityLifecycleRepository,
 )
+from jusoor_ai_engine.postgres_identity_repository import PostgresIdentityRepository
 
 pytestmark = pytest.mark.skipif(
     not os.getenv("JUSOOR_TEST_DSN"),
@@ -40,6 +41,26 @@ def writer_connection():
     conn = connect()
     conn.execute("SET ROLE jusoor_identity_writer")
     return conn
+
+
+def reader_connection():
+    conn = connect()
+    conn.execute("SET ROLE jusoor_identity_reader")
+    return conn
+
+
+def ensure_active_member(user_id, role="field_agent"):
+    with connect() as conn:
+        conn.execute(
+            """INSERT INTO public.organization_memberships
+               (organization_id, user_id, role, status, created_by, approved_by, approved_at)
+               VALUES (%s, %s, %s, 'active', %s, %s, %s)
+               ON CONFLICT (organization_id, user_id) DO UPDATE
+                 SET role = EXCLUDED.role, status = 'active',
+                     approved_by = EXCLUDED.approved_by,
+                     approved_at = EXCLUDED.approved_at""",
+            (ORG, user_id, role, ADMIN, ADMIN, NOW),
+        )
 
 
 class ProofVerifier:
@@ -167,6 +188,7 @@ def test_failed_audit_validation_rolls_back_membership_insert(service_and_reposi
 
 def test_binding_revocation_rechecks_active_membership_inside_transaction(service_and_repository):
     service, repo = service_and_repository
+    ensure_active_member(MEMBER)
     member = ident(MEMBER, "field_agent")
     pending = service.request_channel_binding(
         member, "telegram", "bot-integration", "tg-actor-suspended"
@@ -206,6 +228,7 @@ def test_binding_revocation_rechecks_active_membership_inside_transaction(servic
 
 def test_system_admin_can_revoke_member_binding_transactionally(service_and_repository):
     service, repo = service_and_repository
+    ensure_active_member(MEMBER)
     member = ident(MEMBER, "field_agent")
     pending = service.request_channel_binding(
         member, "telegram", "bot-integration", "tg-actor-admin"
@@ -236,3 +259,36 @@ def test_system_admin_can_revoke_member_binding_transactionally(service_and_repo
     assert audit[0] == "channel_binding_revoked"
     assert str(audit[1]) == ADMIN
     assert str(audit[2]) == MEMBER
+
+
+def test_read_only_binding_inventory_enforces_live_membership_and_admin_scope(service_and_repository):
+    ensure_active_member(MEMBER)
+    ensure_active_member(APPROVER)
+    with connect() as conn:
+        conn.execute(
+            """INSERT INTO public.channel_bindings
+               (organization_id, user_id, platform, bot_ref, actor_ref_hash,
+                status, activated_by, activated_at)
+               VALUES
+               (%s, %s, 'telegram', 'bot-reader-test', %s, 'active', %s, %s),
+               (%s, %s, 'telegram', 'bot-reader-test', %s, 'active', %s, %s)
+               ON CONFLICT (platform, bot_ref, actor_ref_hash) DO NOTHING""",
+            (ORG, MEMBER, "b" * 64, MEMBER, NOW,
+             ORG, APPROVER, "c" * 64, APPROVER, NOW),
+        )
+    repository = PostgresIdentityRepository(reader_connection)
+
+    member_items = repository.list_bindings_for_organization(ORG, MEMBER)
+    admin_items = repository.list_bindings_for_organization(ORG, ADMIN)
+    assert len(member_items) == 1
+    assert member_items[0].subject_ref == MEMBER
+    assert len(admin_items) == 2
+
+    with connect() as conn:
+        conn.execute(
+            """UPDATE public.organization_memberships SET status = 'suspended'
+               WHERE organization_id = %s AND user_id = %s""",
+            (ORG, APPROVER),
+        )
+    inactive_items = repository.list_bindings_for_organization(ORG, APPROVER)
+    assert inactive_items == []
