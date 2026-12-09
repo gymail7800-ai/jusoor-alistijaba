@@ -66,10 +66,10 @@ RESET ROLE;
 
 SET ROLE jusoor_langbot_ingress;
 INSERT INTO public.langbot_inbound_events
-  (event_id, platform, bot_ref, actor_ref_hash, session_id, session_type, message_text)
+  (event_id, platform, bot_ref, actor_ref_hash, session_id_hash, session_type, message_text)
 VALUES
   (repeat('a',64), 'http_bot', 'bot-main-001', repeat('b',64),
-   'session-test-01', 'person', 'Synthetic test event')
+   repeat('c',64), 'person', 'Synthetic test event')
 ON CONFLICT (event_id) DO NOTHING;
 DO $insert_only$
 BEGIN
