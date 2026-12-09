@@ -17,10 +17,12 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from .identity_lifecycle import HmacActorHasher
 from .langbot_http_bot import HttpBotInbound, verify_langbot_signature
+from .channel_linking import ChannelLinkService
 
 _MAX_BODY = 1024 * 1024
 _IDEMPOTENCY_KEY = re.compile(r"^[A-Za-z0-9._:-]{8,200}$")
 _BOT_REF = re.compile(r"^[A-Za-z0-9._:-]{3,120}$")
+_LINK_CHALLENGE = re.compile(r"^[A-Za-z0-9_-]{32}$")
 
 
 class LangBotTrustedContext(BaseModel):
@@ -85,6 +87,7 @@ def create_langbot_ingress_router(
     secret_resolver: SecretResolver,
     actor_hasher: HmacActorHasher,
     event_sink: DurableInboundEventSink,
+    channel_link_service: ChannelLinkService | None = None,
 ) -> APIRouter:
     """Create an unmounted router; all secrets and durable infrastructure are injected."""
     if not allowed_bot_refs or any(not _BOT_REF.fullmatch(x) for x in allowed_bot_refs):
@@ -142,6 +145,26 @@ def create_langbot_ingress_router(
             bot_ref=bot_ref, actor_ref=actor_ref, actor_ref_hash=actor_hash
         )
         request.state.langbot_trusted_context = trusted_context
+
+        # Consume one-time link challenges before queue persistence so the
+        # bearer-like code is never retained as ordinary chat text. Context comes
+        # exclusively from the signed webhook payload and trusted bot route.
+        if channel_link_service is not None and len(inbound.message) == 1:
+            candidate = inbound.message[0].text.strip()
+            if _LINK_CHALLENGE.fullmatch(candidate):
+                try:
+                    channel_link_service.complete_from_trusted_webhook(
+                        candidate,
+                        platform="http_bot",
+                        bot_ref=bot_ref,
+                        raw_actor_ref=actor_ref,
+                        private_chat=(inbound.session_type == "person"),
+                    )
+                except Exception:
+                    raise HTTPException(
+                        status_code=503, detail="channel_link_processing_unavailable"
+                    ) from None
+                return Response(status_code=status.HTTP_202_ACCEPTED)
 
         # The optional idempotency header is not part of the upstream HMAC input.
         # Derive replay identity only from authenticated material.
