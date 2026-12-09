@@ -91,7 +91,12 @@ def test_valid_token_active_membership_and_exact_channel_binding_resolve():
 
 
 def test_missing_or_invalid_token_is_denied():
-    assert resolve(token_claims=None if False else None).status == "resolved"
+    empty = resolve_identity(
+        " ", channel(), token_verifier=FakeVerifier(claims()),
+        memberships=FakeMemberships([membership()]),
+        bindings=FakeBindings(binding()),
+    )
+    assert empty.status == "invalid_token"
     bad = resolve_identity(
         "bad-token", channel(), token_verifier=FakeVerifier(None),
         memberships=FakeMemberships([membership()]),
