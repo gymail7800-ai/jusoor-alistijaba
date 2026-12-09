@@ -25,7 +25,8 @@ class FakeCrewAI:
 
         class Task:
             def __init__(self, **kwargs):
-                owner.tasks.append(kwargs)
+                self.kwargs = kwargs
+                owner.tasks.append(self)
 
         class Crew:
             def __init__(self, **kwargs):
@@ -73,12 +74,12 @@ def test_live_multi_agent_pipeline_is_sequential_and_has_no_tools(monkeypatch):
         assert "tools" not in agent
         assert "api_key" not in agent
     for index, task in enumerate(fake.tasks):
-        assert task["agent"] is not None
-        assert task["expected_output"]
+        assert task.kwargs["agent"] is not None
+        assert task.kwargs["expected_output"]
         if index == 0:
-            assert task["context"] is None
+            assert task.kwargs["context"] is None
         else:
-            assert task["context"] == [fake.tasks[index - 1]]
+            assert task.kwargs["context"] == [fake.tasks[index - 1]]
 
 
 def test_single_agent_uses_no_tools_and_keeps_human_approval(monkeypatch):
