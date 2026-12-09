@@ -29,6 +29,14 @@ def test_inbound_maps_to_mock_engine_only():
     assert result.external_delivery_performed is False
 
 
+
+def test_sender_metadata_is_optional():
+    result = simulate_http_bot_payload(
+        payload(sender=None), event_id="langbot-event-optional-sender"
+    )
+    assert result.channel == "http_bot"
+    assert result.writes_performed is False
+
 def test_identity_and_role_claims_are_rejected():
     with pytest.raises(ValidationError):
         HttpBotInbound.model_validate(payload(role="admin", organization_id="trusted"))
