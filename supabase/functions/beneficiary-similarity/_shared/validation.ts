@@ -37,6 +37,9 @@ export function parseSimilarityInput(value: unknown): SimilarityInput {
   const name = optionalText(body.name, "name", 120);
   const camp = optionalText(body.camp, "camp", 160);
 
+  if (rawPhone && !/^[+0-9()\s.-]+$/.test(rawPhone)) {
+    throw new InputValidationError("phone contains unsupported characters");
+  }
   const phoneDigits = rawPhone ? rawPhone.replace(/\D/g, "") : "";
   if (rawPhone && (phoneDigits.length < 7 || phoneDigits.length > 15)) {
     throw new InputValidationError("phone must contain 7 to 15 digits");
