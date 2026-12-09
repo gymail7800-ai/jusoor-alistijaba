@@ -52,3 +52,26 @@ def test_contract_rejects_unknown_fields():
         pass
     else:
         raise AssertionError("Unexpected request fields must be rejected")
+
+
+
+def test_http_api_keeps_live_crewai_blocked_without_trusted_classifier(monkeypatch):
+    from jusoor_ai_engine import main
+    monkeypatch.setattr(
+        main, "settings",
+        Settings(
+            enabled=True, mode="crewai", api_token="synthetic-api-token",
+            llm_model="synthetic-test-model", llm_api_key="synthetic-test-key",
+        ),
+    )
+    client = TestClient(main.app)
+    health = client.get("/health")
+    assert health.status_code == 200
+    assert health.json()["live_execution_available"] is False
+    response = client.post(
+        "/v1/tasks",
+        headers={"Authorization": "Bearer synthetic-api-token"},
+        json={"role": "data", "objective": "Review synthetic aggregate data"},
+    )
+    assert response.status_code == 503
+    assert "trusted server-side data classification" in response.json()["detail"]
