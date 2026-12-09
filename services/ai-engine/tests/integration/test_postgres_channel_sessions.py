@@ -91,18 +91,13 @@ def test_session_created_and_touched_only_for_active_binding_and_membership():
 
 def test_idle_expiry_is_terminal_and_session_is_not_reactivated():
     user, org, binding, actor_hash = setup_identity()
-    first = authorize(repository(), actor_hash)
-    with connect() as conn:
-        conn.execute(
-            """UPDATE public.channel_sessions
-               SET idle_expires_at = now() - interval '1 second'
-               WHERE id = %s""",
-            (first.session_ref,),
-        )
+    first_time = datetime.now(timezone.utc)
+    first = authorize(repository(clock=lambda: first_time), actor_hash)
+    later = first_time + timedelta(minutes=21)
     with pytest.raises(SessionError):
-        authorize(repository(), actor_hash)
+        authorize(repository(clock=lambda: later), actor_hash)
     with pytest.raises(SessionError):
-        authorize(repository(), actor_hash)
+        authorize(repository(clock=lambda: later), actor_hash)
     with connect() as conn:
         state = conn.execute(
             "SELECT status FROM public.channel_sessions WHERE id = %s",
@@ -180,17 +175,11 @@ def test_cross_member_cannot_revoke_another_users_session():
 
 def test_absolute_expiry_is_terminal():
     user, org, binding, actor_hash = setup_identity()
-    first = authorize(repository(), actor_hash)
-    with connect() as conn:
-        conn.execute(
-            """UPDATE public.channel_sessions
-               SET expires_at = now() - interval '1 second',
-                   idle_expires_at = now() - interval '1 second'
-               WHERE id = %s""",
-            (first.session_ref,),
-        )
+    first_time = datetime.now(timezone.utc)
+    first = authorize(repository(clock=lambda: first_time), actor_hash)
+    future = first_time + timedelta(hours=3)
     with pytest.raises(SessionError):
-        authorize(repository(), actor_hash)
+        authorize(repository(clock=lambda: future), actor_hash)
     with connect() as conn:
         state = conn.execute(
             "SELECT status FROM public.channel_sessions WHERE id = %s",
