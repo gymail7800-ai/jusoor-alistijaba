@@ -691,3 +691,25 @@ def test_new_identical_intent_uses_new_approved_request_not_old_consumed_receipt
             (first.approval_ref, second.approval_ref),
         ).fetchone()[0]
     assert count == 2
+
+
+def test_success_without_durable_result_reference_is_unknown_not_succeeded(approval_service):
+    service, _, _ = approval_service
+    _, principal, message = enqueue_fixture_approval(service)
+    receipt = service.enqueue_approved_execution(
+        requester=principal, organization_ref=ORG,
+        action="submit_for_verification", record_ref="case-outbox-01",
+        message_text=message,
+    )
+    worker = PostgresExecutionOutboxWorker(worker_connection)
+    result = worker.process_one(
+        lambda _job: ExecutionHandlerResult(succeeded=True, result_ref=None),
+        now=NOW,
+    )
+    assert result == "unknown"
+    with connect() as conn:
+        row = conn.execute(
+            "SELECT status, error_code FROM public.gateway_execution_outbox WHERE id = %s",
+            (receipt.execution_ref,),
+        ).fetchone()
+    assert row == ("unknown", "handler_outcome_unknown")
