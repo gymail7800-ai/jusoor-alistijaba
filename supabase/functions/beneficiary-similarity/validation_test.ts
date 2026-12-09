@@ -44,3 +44,25 @@ Deno.test("rejects phone values outside the accepted digit range", () => {
   }
   if (!rejected) throw new Error("short phone should be rejected");
 });
+
+
+
+Deno.test("rejects unsupported fields rather than silently ignoring them", () => {
+  let rejected = false;
+  try {
+    parseSimilarityInput({ name: "Synthetic User", role: "admin" });
+  } catch (error) {
+    rejected = error instanceof InputValidationError;
+  }
+  if (!rejected) throw new Error("unsupported field should be rejected");
+});
+
+Deno.test("rejects alphabetic phone input", () => {
+  let rejected = false;
+  try {
+    parseSimilarityInput({ phone: "abc1234567890" });
+  } catch (error) {
+    rejected = error instanceof InputValidationError;
+  }
+  if (!rejected) throw new Error("alphabetic phone should be rejected");
+});
