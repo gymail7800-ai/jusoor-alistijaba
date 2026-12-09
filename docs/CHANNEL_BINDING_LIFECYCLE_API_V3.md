@@ -37,10 +37,12 @@ inside the revocation transaction. It allows self-revocation or a
 match the locked binding. A stale membership cannot revoke a link after being
 suspended or revoked.
 
-The inventory adapter uses the read-only identity connection. The mutation
-adapter uses the dedicated identity writer role. Both connection factories
-must be server-side and isolated; neither role may be granted to browser,
-anon, authenticated, service-role, or agent code.
+The inventory adapter uses the read-only identity connection and its SQL query
+joins the caller's membership row, requiring it to remain active and granting
+organization-wide visibility only when the current database role is
+`system_admin`. The mutation adapter uses the dedicated identity writer role.
+Both connection factories must be server-side and isolated; neither role may
+be granted to browser, anon, authenticated, service-role, or agent code.
 
 ## Verification
 
