@@ -1,0 +1,166 @@
+"""Real DB-API integration tests; only run against ephemeral CI PostgreSQL."""
+from __future__ import annotations
+
+import os
+from datetime import datetime, timezone
+from uuid import UUID
+
+import psycopg
+import pytest
+
+from jusoor_ai_engine.identity_lifecycle import (
+    HmacActorHasher,
+    IdentityLifecycleService,
+    LifecycleAuditEvent,
+    LifecycleError,
+)
+from jusoor_ai_engine.identity_resolver import VerifiedIdentity
+from jusoor_ai_engine.postgres_identity_lifecycle_repository import (
+    PostgresIdentityLifecycleRepository,
+)
+
+pytestmark = pytest.mark.skipif(
+    not os.getenv("JUSOOR_TEST_DSN"),
+    reason="requires the isolated PostgreSQL CI service",
+)
+
+ORG = "20000000-0000-4000-8000-000000000001"
+ADMIN = "00000000-0000-4000-8000-000000000011"
+MEMBER = "00000000-0000-4000-8000-000000000012"
+APPROVER = "00000000-0000-4000-8000-000000000013"
+NOW = datetime(2026, 12, 9, 12, 0, tzinfo=timezone.utc)
+
+
+def connect():
+    return psycopg.connect(os.environ["JUSOOR_TEST_DSN"])
+
+
+def writer_connection():
+    conn = connect()
+    conn.execute("SET ROLE jusoor_identity_writer")
+    return conn
+
+
+class ProofVerifier:
+    def verify(self, platform, bot_ref, actor_ref, proof_token):
+        return (
+            platform == "telegram" and bot_ref == "bot-integration"
+            and actor_ref == "tg-actor-opaque" and proof_token == "proof-once"
+        )
+
+
+@pytest.fixture()
+def service_and_repository():
+    with connect() as conn:
+        conn.execute(
+            "INSERT INTO auth.users(id) VALUES (%s), (%s), (%s) ON CONFLICT DO NOTHING",
+            (ADMIN, MEMBER, APPROVER),
+        )
+        conn.execute(
+            "INSERT INTO public.organizations(id) VALUES (%s) ON CONFLICT DO NOTHING",
+            (ORG,),
+        )
+        conn.execute(
+            """INSERT INTO public.organization_memberships
+               (organization_id, user_id, role, status, created_by, approved_by, approved_at)
+               VALUES (%s, %s, 'system_admin', 'active', %s, %s, %s)
+               ON CONFLICT (organization_id, user_id) DO NOTHING""",
+            (ORG, ADMIN, ADMIN, APPROVER, NOW),
+        )
+    repo = PostgresIdentityLifecycleRepository(writer_connection)
+    service = IdentityLifecycleService(
+        repo, HmacActorHasher(b"integration-test-key-material-32bytes"),
+        ProofVerifier(), clock=lambda: NOW,
+    )
+    return service, repo
+
+
+def ident(subject, role):
+    return VerifiedIdentity(subject_ref=subject, organization_ref=ORG, role=role)
+
+
+def test_full_membership_and_channel_lifecycle_is_transactional(service_and_repository):
+    service, repo = service_and_repository
+    admin = ident(ADMIN, "system_admin")
+    member = ident(MEMBER, "field_agent")
+
+    invited = service.invite_member(admin, ORG, MEMBER, "field_agent")
+    assert invited.status == "invited"
+    assert UUID(invited.membership_ref)
+
+    active = service.approve_membership(admin, invited.membership_ref)
+    assert active.status == "active" and active.approved_by == ADMIN
+
+    pending = service.request_channel_binding(
+        member, "telegram", "bot-integration", "tg-actor-opaque"
+    )
+    assert pending.status == "pending"
+    assert "tg-actor-opaque" not in repr(pending)
+
+    bound = service.confirm_channel_binding(
+        member, pending.binding_ref, "tg-actor-opaque", "proof-once"
+    )
+    assert bound.status == "active"
+
+    revoked_binding = service.revoke_channel_binding(member, pending.binding_ref)
+    assert revoked_binding.status == "revoked"
+
+    suspended = service.suspend_membership(admin, invited.membership_ref, "access_review")
+    assert suspended.status == "suspended"
+    revoked = service.revoke_membership(admin, invited.membership_ref, "security_concern")
+    assert revoked.status == "revoked"
+
+    with connect() as conn:
+        rows = conn.execute(
+            """SELECT action, resource_ref, reason_code
+               FROM public.identity_lifecycle_audit
+               WHERE organization_id = %s ORDER BY created_at, id""",
+            (ORG,),
+        ).fetchall()
+        assert [row[0] for row in rows[-7:]] == [
+            "membership_invited", "membership_activated",
+            "channel_binding_requested", "channel_binding_activated",
+            "channel_binding_revoked", "membership_suspended",
+            "membership_revoked",
+        ]
+        assert conn.execute(
+            """SELECT count(*) FROM public.identity_lifecycle_audit
+               WHERE organization_id = %s AND reason_code IN ('access_review', 'security_concern')""",
+            (ORG,),
+        ).fetchone()[0] >= 2
+        assert conn.execute(
+            """SELECT status FROM public.organization_memberships
+               WHERE organization_id = %s AND user_id = %s""",
+            (ORG, MEMBER),
+        ).fetchone()[0] == "revoked"
+        assert conn.execute(
+            """SELECT status FROM public.channel_bindings
+               WHERE id = %s""",
+            (pending.binding_ref,),
+        ).fetchone()[0] == "revoked"
+    assert repo.get_membership(invited.membership_ref).status == "revoked"
+
+
+def test_failed_audit_validation_rolls_back_membership_insert(service_and_repository):
+    _, repo = service_and_repository
+    before = repo.get_membership  # ensure the adapter is the real writer
+    event = LifecycleAuditEvent(
+        event_ref="evt-rollback-proof",
+        action="membership_invited",
+        organization_ref=ORG,
+        actor_ref="not-a-uuid",
+        target_ref=MEMBER,
+        resource_ref="pending-membership",
+        occurred_at=NOW,
+    )
+    with pytest.raises(LifecycleError, match="invalid identity reference"):
+        repo.create_invited_membership(
+            ORG, MEMBER, "field_agent", ADMIN, event
+        )
+    with connect() as conn:
+        count = conn.execute(
+            """SELECT count(*) FROM public.organization_memberships
+               WHERE organization_id = %s AND user_id = %s""",
+            (ORG, MEMBER),
+        ).fetchone()[0]
+        assert count == 0
