@@ -23,7 +23,7 @@ def test_postgres_sink_inserts_once_and_preserves_only_hashed_actor(dsn):
         event_id=event_id,
         bot_ref="bot-main-001",
         actor_ref_hash="a" * 64,
-        session_id="session-synthetic-01",
+        session_id_hash="b" * 64,
         session_type="person",
         message_text="Synthetic inbound test",
     )
@@ -34,7 +34,7 @@ def test_postgres_sink_inserts_once_and_preserves_only_hashed_actor(dsn):
 
     with psycopg.connect(dsn) as conn:
         row = conn.execute(
-            """SELECT event_id, platform, actor_ref_hash, message_text, status
+            """SELECT event_id, platform, actor_ref_hash, session_id_hash, message_text, status
                FROM public.langbot_inbound_events WHERE event_id = %s""",
             (event_id,),
         ).fetchone()
@@ -46,7 +46,7 @@ def test_sink_rejects_event_identity_mismatch(dsn):
         event_id="b" * 64,
         bot_ref="bot-main-001",
         actor_ref_hash="c" * 64,
-        session_id="session-synthetic-02",
+        session_id_hash="c" * 64,
         session_type="person",
         message_text="Synthetic mismatch test",
     )
