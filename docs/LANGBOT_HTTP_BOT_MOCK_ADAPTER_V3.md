@@ -69,3 +69,39 @@ strict callback schema and timestamp validation, bounded queues and retries,
 per-session ordered delivery, rate limits, a fixed allowlisted callback URL,
 secret rotation, real authenticated organization/user mapping, and human
 approval for business actions. None of these live transports are enabled here.
+
+## Session lifecycle: sync/reset and isolation harness
+
+The upstream contract was rechecked against `http_bot.py` and
+`dev-docs/platforms/http-bot.md`:
+
+- `/sync` routes an inbound message through the normal pipeline, collects
+  reply parts for that session, replaces earlier cumulative snapshots for an
+  open streamed reply, and returns after a final reply plus listener completion
+  (bounded by the configured timeout). It permits one in-flight sync per
+  session; timeout does not cancel the running pipeline task.
+- `/reset` requires a session ID and optional person/group type. Upstream
+  reset is scoped by a trusted execution context, bot UUID, and launcher ID;
+  it resets Runner context/history while retaining monitoring records. It
+  does not promise to cancel an active task.
+
+The Jusoor additions are deliberately a **synthetic in-memory model**, not an
+implementation of those live operations:
+
+- `langbot_session_lifecycle.py` models a sync turn and a bounded session
+  snapshot for tests only. It stores no durable history and performs no network
+  or database access.
+- The registry key includes a `trusted_scope_ref` supplied by the trusted
+  caller, plus session type and session ID. The scope is never accepted from
+  the inbound payload. The real gateway must derive organization membership
+  from authenticated server-side identity before passing any scope.
+- Reset removes only the exact synthetic key. Tests cover same-ID sessions
+  across two trusted scopes, unrelated session isolation, untrusted
+  organization/role claims, bounded state, and reset of one scope without
+  affecting another.
+- This mock's snapshot is test state, **not** the exact upstream `/sync`
+  HTTP response envelope. It does not reproduce LangBot's runtime concurrency,
+  runner context, monitoring retention, active-task behavior, or callback queue.
+
+No HTTP route, LangBot process, Supabase access, real tenant identity, persistent
+session store, production reset, or business write has been added.
