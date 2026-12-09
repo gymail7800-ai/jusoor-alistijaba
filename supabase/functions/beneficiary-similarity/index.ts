@@ -3,19 +3,22 @@ import {
   InputValidationError,
   parseSimilarityInput,
 } from "./_shared/validation.ts";
+import { buildCorsHeaders } from "./_shared/cors.ts";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-  "Content-Type": "application/json; charset=utf-8",
-  "Cache-Control": "no-store",
-};
+function responseHeaders(req: Request): Headers {
+  const allowedOrigins = (Deno.env.get("CORS_ALLOWED_ORIGINS") ?? "")
+    .split(",")
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+  return buildCorsHeaders(req.headers.get("Origin"), allowedOrigins);
+}
 
-function jsonResponse(body: Record<string, unknown>, status = 200): Response {
+function jsonResponse(
+  req: Request, body: Record<string, unknown>, status = 200,
+): Response {
   return new Response(JSON.stringify(body), {
     status,
-    headers: corsHeaders,
+    headers: responseHeaders(req),
   });
 }
 
@@ -64,17 +67,21 @@ async function readBoundedBody(req: Request, maxBytes: number): Promise<string> 
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
-    return new Response("ok", { status: 204, headers: corsHeaders });
+    const headers = responseHeaders(req);
+    if (req.headers.get("Origin") && !headers.has("Access-Control-Allow-Origin")) {
+      return new Response(null, { status: 403, headers });
+    }
+    return new Response("ok", { status: 204, headers });
   }
 
   if (req.method !== "POST") {
-    return jsonResponse({ error: "method_not_allowed" }, 405);
+    return jsonResponse(req, { error: "method_not_allowed" }, 405);
   }
 
   const authorization = req.headers.get("Authorization") || "";
   const tokenMatch = authorization.match(/^Bearer\s+(.+)$/i);
   if (!tokenMatch) {
-    return jsonResponse({ error: "unauthorized" }, 401);
+    return jsonResponse(req, { error: "unauthorized" }, 401);
   }
 
   let input;
@@ -83,12 +90,12 @@ Deno.serve(async (req: Request) => {
     input = parseSimilarityInput(JSON.parse(rawBody));
   } catch (error) {
     if (error instanceof RangeError) {
-      return jsonResponse({ error: "payload_too_large" }, 413);
+      return jsonResponse(req, { error: "payload_too_large" }, 413);
     }
     if (error instanceof InputValidationError || error instanceof SyntaxError) {
-      return jsonResponse({ error: "invalid_request" }, 400);
+      return jsonResponse(req, { error: "invalid_request" }, 400);
     }
-    return jsonResponse({ error: "invalid_request" }, 400);
+    return jsonResponse(req, { error: "invalid_request" }, 400);
   }
 
   try {
@@ -108,7 +115,7 @@ Deno.serve(async (req: Request) => {
     const { data: authData, error: authError } = await authClient.auth.getUser(tokenMatch[1]);
     const userId = authData.user?.id;
     if (authError || !userId) {
-      return jsonResponse({ error: "unauthorized" }, 401);
+      return jsonResponse(req, { error: "unauthorized" }, 401);
     }
 
     // This client is server-only. Its key must never be sent to the browser.
@@ -124,11 +131,11 @@ Deno.serve(async (req: Request) => {
       .limit(2);
 
     if (membershipError) {
-      return jsonResponse({ error: "authorization_unavailable" }, 503);
+      return jsonResponse(req, { error: "authorization_unavailable" }, 503);
     }
 
     if (!memberships || memberships.length !== 1) {
-      return jsonResponse({ error: "forbidden" }, 403);
+      return jsonResponse(req, { error: "forbidden" }, 403);
     }
 
     const membership = memberships[0];
@@ -139,7 +146,7 @@ Deno.serve(async (req: Request) => {
       membership.is_active !== true ||
       !activeStatus
     ) {
-      return jsonResponse({ error: "forbidden" }, 403);
+      return jsonResponse(req, { error: "forbidden" }, 403);
     }
 
     // Existing database function performs the lookup. PII remains server-side.
@@ -151,21 +158,21 @@ Deno.serve(async (req: Request) => {
 
     if (error) {
       // Do not return database messages or input data to the caller.
-      return jsonResponse({ error: "similarity_check_unavailable" }, 503);
+      return jsonResponse(req, { error: "similarity_check_unavailable" }, 503);
     }
 
     const result = Array.isArray(data) ? data[0] : data;
     if (!result || typeof result.is_duplicate !== "boolean") {
-      return jsonResponse({ error: "invalid_similarity_result" }, 502);
+      return jsonResponse(req, { error: "invalid_similarity_result" }, 502);
     }
 
     // Deliberately omit matched_ref and all beneficiary PII from the response.
-    return jsonResponse({
+    return jsonResponse(req, {
       isSimilar: result.is_duplicate,
       reason: result.is_duplicate ? "possible_duplicate_requires_human_review" : null,
     });
   } catch (_error) {
     // No console logging: request payloads contain personal data.
-    return jsonResponse({ error: "internal_error" }, 500);
+    return jsonResponse(req, { error: "internal_error" }, 500);
   }
 });
