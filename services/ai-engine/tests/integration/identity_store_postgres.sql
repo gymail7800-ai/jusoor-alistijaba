@@ -81,8 +81,40 @@ BEGIN
      OR NOT (SELECT rolbypassrls FROM pg_roles WHERE rolname = 'jusoor_identity_writer') THEN
     RAISE EXCEPTION 'Writer role must be NOLOGIN and BYPASSRLS';
   END IF;
+  IF (SELECT rolcanlogin FROM pg_roles WHERE rolname = 'jusoor_identity_reader')
+     OR NOT (SELECT rolbypassrls FROM pg_roles WHERE rolname = 'jusoor_identity_reader')
+     OR NOT has_table_privilege('jusoor_identity_reader', 'public.organization_memberships', 'SELECT')
+     OR NOT has_table_privilege('jusoor_identity_reader', 'public.channel_bindings', 'SELECT')
+     OR has_table_privilege('jusoor_identity_reader', 'public.organization_memberships', 'INSERT')
+     OR has_table_privilege('jusoor_identity_reader', 'public.channel_bindings', 'UPDATE')
+     OR has_table_privilege('jusoor_identity_reader', 'public.identity_lifecycle_audit', 'SELECT') THEN
+    RAISE EXCEPTION 'Resolver role is not read-only and table-scoped';
+  END IF;
 END
 $assertions$;
+
+-- Resolver role can read lookup tables but cannot mutate or read audit.
+SET ROLE jusoor_identity_reader;
+DO $reader_access$
+BEGIN
+  PERFORM 1 FROM public.organization_memberships LIMIT 1;
+  PERFORM 1 FROM public.channel_bindings LIMIT 1;
+  BEGIN
+    INSERT INTO public.organization_memberships
+      (organization_id, user_id, role) VALUES
+      ('10000000-0000-4000-8000-000000000001',
+       '00000000-0000-4000-8000-000000000001', 'field_agent');
+    RAISE EXCEPTION 'resolver unexpectedly has INSERT';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+  BEGIN
+    PERFORM 1 FROM public.identity_lifecycle_audit;
+    RAISE EXCEPTION 'resolver unexpectedly has audit SELECT';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+END
+$reader_access$;
+RESET ROLE;
 
 -- Exercise actual privilege denial under browser roles.
 SET ROLE anon;
