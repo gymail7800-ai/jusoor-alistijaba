@@ -66,10 +66,30 @@ CREATE POLICY records_member_update ON public.test_records
     )
   );
 
+CREATE POLICY records_member_insert ON public.test_records
+  FOR INSERT TO authenticated
+  WITH CHECK (
+    EXISTS (
+      SELECT 1 FROM public.test_memberships m
+      WHERE m.user_id = auth.uid()
+        AND m.organization_id = test_records.organization_id
+    )
+  );
+
+CREATE POLICY records_member_delete ON public.test_records
+  FOR DELETE TO authenticated
+  USING (
+    EXISTS (
+      SELECT 1 FROM public.test_memberships m
+      WHERE m.user_id = auth.uid()
+        AND m.organization_id = test_records.organization_id
+    )
+  );
+
 GRANT USAGE ON SCHEMA public, auth TO authenticated;
 GRANT EXECUTE ON FUNCTION auth.uid() TO authenticated;
 GRANT SELECT ON public.test_memberships TO authenticated;
-GRANT SELECT, UPDATE ON public.test_records TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.test_records TO authenticated;
 
 -- Authenticate synthetic user A, belonging only to organization A.
 SET ROLE authenticated;
@@ -102,6 +122,49 @@ BEGIN
   GET DIAGNOSTICS visible_count = ROW_COUNT;
   IF visible_count <> 0 THEN
     RAISE EXCEPTION 'FAIL: tenant A updated tenant B record';
+  END IF;
+
+  -- UPDATE USING alone is insufficient: WITH CHECK must block tenant reassignment.
+  BEGIN
+    UPDATE public.test_records
+       SET organization_id = '20000000-0000-4000-8000-000000000002'
+     WHERE id = 'a0000000-0000-4000-8000-000000000001';
+    RAISE EXCEPTION 'FAIL: tenant A moved its own row into tenant B';
+  EXCEPTION WHEN insufficient_privilege THEN
+    NULL;
+  END;
+
+  INSERT INTO public.test_records(id, organization_id, body)
+  VALUES (
+    'c0000000-0000-4000-8000-000000000003',
+    '10000000-0000-4000-8000-000000000001',
+    'synthetic-alpha-insert'
+  );
+
+  BEGIN
+    INSERT INTO public.test_records(id, organization_id, body)
+    VALUES (
+      'd0000000-0000-4000-8000-000000000004',
+      '20000000-0000-4000-8000-000000000002',
+      'forbidden-cross-tenant-insert'
+    );
+    RAISE EXCEPTION 'FAIL: tenant A inserted a tenant B row';
+  EXCEPTION WHEN insufficient_privilege THEN
+    NULL;
+  END;
+
+  DELETE FROM public.test_records
+  WHERE id = 'b0000000-0000-4000-8000-000000000002';
+  GET DIAGNOSTICS visible_count = ROW_COUNT;
+  IF visible_count <> 0 THEN
+    RAISE EXCEPTION 'FAIL: tenant A deleted tenant B record';
+  END IF;
+
+  DELETE FROM public.test_records
+  WHERE id = 'c0000000-0000-4000-8000-000000000003';
+  GET DIAGNOSTICS visible_count = ROW_COUNT;
+  IF visible_count <> 1 THEN
+    RAISE EXCEPTION 'FAIL: tenant A could not delete its own synthetic row';
   END IF;
 END
 $$;
@@ -142,4 +205,4 @@ BEGIN
 END
 $$;
 
-SELECT 'PASS: synthetic tenant read isolation and cross-tenant update denial' AS result;
+SELECT 'PASS: synthetic tenant SELECT/INSERT/UPDATE/DELETE isolation and UPDATE WITH CHECK' AS result;
