@@ -155,6 +155,15 @@ def test_owner_can_revoke_session_and_revoked_session_cannot_be_reopened():
         session_ref=first.session_ref, requester_ref=user, organization_ref=org
     )
     assert result.status == "revoked"
+    with connect() as conn:
+        audit = conn.execute(
+            """SELECT action, actor_user_id, target_user_id, reason_code
+               FROM public.identity_lifecycle_audit WHERE resource_ref = %s""",
+            (first.session_ref,),
+        ).fetchone()
+    assert audit[0] == "channel_session_revoked"
+    assert str(audit[1]) == user and str(audit[2]) == user
+    assert audit[3] == "user_request"
     with pytest.raises(SessionError):
         authorize(repository(), actor_hash)
 
@@ -188,3 +197,29 @@ def test_absolute_expiry_is_terminal():
             (first.session_ref,),
         ).fetchone()[0]
     assert state == "expired"
+
+
+def test_system_admin_can_revoke_member_session_with_audit():
+    user, org, binding, actor_hash = setup_identity()
+    first = authorize(repository(), actor_hash)
+    admin = str(uuid4())
+    with connect() as conn:
+        conn.execute("INSERT INTO auth.users(id) VALUES (%s)", (admin,))
+        conn.execute(
+            """INSERT INTO public.organization_memberships
+               (organization_id, user_id, role, status, created_by, approved_by, approved_at)
+               VALUES (%s, %s, 'system_admin', 'active', %s, %s, now())""",
+            (org, admin, admin, admin),
+        )
+    result = repository().revoke(
+        session_ref=first.session_ref, requester_ref=admin, organization_ref=org
+    )
+    assert result.status == "revoked"
+    with connect() as conn:
+        audit = conn.execute(
+            """SELECT actor_user_id, target_user_id, reason_code
+               FROM public.identity_lifecycle_audit WHERE resource_ref = %s""",
+            (first.session_ref,),
+        ).fetchone()
+    assert str(audit[0]) == admin and str(audit[1]) == user
+    assert audit[2] == "administrative_cleanup"
