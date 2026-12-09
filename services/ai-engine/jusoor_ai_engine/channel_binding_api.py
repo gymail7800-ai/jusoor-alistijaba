@@ -14,7 +14,6 @@ from uuid import uuid4
 from fastapi import APIRouter, Header, HTTPException, Query
 from pydantic import BaseModel, ConfigDict
 
-from .authorization_policy import can_perform
 from .identity_lifecycle import LifecycleAuditEvent, LifecycleError
 
 ReasonCode = Literal["user_request", "administrative_cleanup"]
@@ -93,11 +92,11 @@ def create_channel_binding_router(
     ) -> ChannelBindingListResponse:
         subject_ref = _bearer_subject(authorization, token_verifier)
         membership = _active_membership(memberships, subject_ref, organization_ref)
-        is_admin = can_perform(membership.role, "manage_members")
         try:
+            # The read adapter rechecks active membership and admin role inside
+            # the inventory query to avoid stale authorization between calls.
             records = binding_reader.list_bindings_for_organization(
-                organization_ref,
-                None if is_admin else subject_ref,
+                organization_ref, subject_ref
             )
         except Exception:
             raise HTTPException(status_code=503, detail="binding_inventory_unavailable")
