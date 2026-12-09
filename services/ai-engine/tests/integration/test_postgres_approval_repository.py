@@ -573,3 +573,87 @@ def test_execution_status_repository_is_scoped_to_requester_and_organization(app
         organization_ref=ORG,
         requester_ref=REVIEWER,
     ) is None
+
+
+def test_concurrent_approval_enqueue_returns_one_stable_execution(approval_service):
+    service, _, _ = approval_service
+    pending, principal, message = enqueue_fixture_approval(service)
+
+    def enqueue():
+        return service.enqueue_approved_execution(
+            requester=principal, organization_ref=ORG,
+            action="submit_for_verification", record_ref="case-outbox-01",
+            message_text=message,
+        )
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        receipts = list(pool.map(lambda _n: enqueue(), range(2)))
+    assert all(item is not None for item in receipts)
+    assert receipts[0].execution_ref == receipts[1].execution_ref
+    assert receipts[0].idempotency_key == receipts[1].idempotency_key
+    with connect() as conn:
+        count = conn.execute(
+            "SELECT count(*) FROM public.gateway_execution_outbox WHERE approval_id = %s",
+            (pending.approval_ref,),
+        ).fetchone()[0]
+    assert count == 1
+
+
+def test_concurrent_workers_claim_distinct_outbox_rows(approval_service):
+    service, _, _ = approval_service
+    first, principal, message = enqueue_fixture_approval(service)
+    first_receipt = service.enqueue_approved_execution(
+        requester=principal, organization_ref=ORG,
+        action="submit_for_verification", record_ref="case-outbox-01",
+        message_text=message,
+    )
+    second_pending = service.request(
+        actor(REQUESTER, "field_agent"), "submit_for_verification",
+        "case-outbox-02", "Submit a second synthetic approved case",
+    )
+    service.approve(second_pending.approval_ref, actor(REVIEWER, "reviewer"))
+    second_receipt = service.enqueue_approved_execution(
+        requester=principal, organization_ref=ORG,
+        action="submit_for_verification", record_ref="case-outbox-02",
+        message_text="Submit a second synthetic approved case",
+    )
+    worker = PostgresExecutionOutboxWorker(worker_connection)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        jobs = list(pool.map(
+            lambda _n: worker.claim_next(now=NOW, lease_seconds=30),
+            range(2),
+        ))
+    assert all(job is not None for job in jobs)
+    claimed = {job.execution_ref for job in jobs}
+    assert claimed == {first_receipt.execution_ref, second_receipt.execution_ref}
+    assert len(claimed) == 2
+
+
+def test_definitive_worker_failure_is_terminal_and_audited(approval_service):
+    service, _, _ = approval_service
+    _, principal, message = enqueue_fixture_approval(service)
+    receipt = service.enqueue_approved_execution(
+        requester=principal, organization_ref=ORG,
+        action="submit_for_verification", record_ref="case-outbox-01",
+        message_text=message,
+    )
+    worker = PostgresExecutionOutboxWorker(worker_connection)
+    job = worker.claim_next(now=NOW, lease_seconds=30)
+    assert job is not None and job.execution_ref == receipt.execution_ref
+    assert worker.complete(
+        job, now=NOW + timedelta(seconds=1),
+        result=ExecutionHandlerResult(succeeded=False, error_code="policy_rejected"),
+    ) is True
+    assert worker.claim_next(now=NOW + timedelta(seconds=2)) is None
+    with connect() as conn:
+        status = conn.execute(
+            "SELECT status FROM public.gateway_execution_outbox WHERE id = %s",
+            (receipt.execution_ref,),
+        ).fetchone()[0]
+        events = conn.execute(
+            """SELECT event_type FROM public.gateway_execution_events
+               WHERE execution_id = %s ORDER BY occurred_at, id""",
+            (receipt.execution_ref,),
+        ).fetchall()
+    assert status == "failed"
+    assert [row[0] for row in events] == ["queued", "claimed", "failed"]
