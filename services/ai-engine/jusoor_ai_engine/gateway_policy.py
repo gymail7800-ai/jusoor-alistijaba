@@ -69,6 +69,8 @@ class GatewayDecision(BaseModel):
         "capability_denied",
         "ai_data_scope_denied",
         "record_scope_required",
+        "record_access_not_verified",
+        "human_approval_required",
     ]
     requires_human_approval: bool
     writes_performed: Literal[False] = False
@@ -78,6 +80,9 @@ class GatewayDecision(BaseModel):
 def authorize_gateway_request(
     principal: TrustedPrincipal,
     request: GatewayAuthorizationRequest,
+    *,
+    record_access_verified: bool = False,
+    human_approval_verified: bool = False,
 ) -> GatewayDecision:
     """Evaluate an already-authenticated principal; never executes the action."""
     if principal.membership_active is not True:
@@ -113,10 +118,22 @@ def authorize_gateway_request(
         "view_assigned_record",
         "update_own_draft",
         "upload_evidence",
-    } and request.record_ref is None:
+    }:
+        if request.record_ref is None:
+            return GatewayDecision(
+                allowed=False, reason="record_scope_required",
+                requires_human_approval=False,
+            )
+        if record_access_verified is not True:
+            return GatewayDecision(
+                allowed=False, reason="record_access_not_verified",
+                requires_human_approval=False,
+            )
+
+    if request.action in HUMAN_APPROVAL_ACTIONS and human_approval_verified is not True:
         return GatewayDecision(
-            allowed=False, reason="record_scope_required",
-            requires_human_approval=False,
+            allowed=False, reason="human_approval_required",
+            requires_human_approval=True,
         )
 
     return GatewayDecision(
