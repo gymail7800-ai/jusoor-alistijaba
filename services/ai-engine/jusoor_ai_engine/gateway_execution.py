@@ -204,8 +204,13 @@ class GatewayExecutionService:
                     executed=False, reason=decision.reason, decision=decision
                 )
             # Consequential actions are durably queued, never dispatched inline.
+            result_reason = (
+                "queued_for_execution"
+                if receipt.status == "queued"
+                else f"execution_{receipt.status}"
+            )
             return ExecutionResult(
-                executed=False, reason="queued_for_execution", decision=decision,
+                executed=False, reason=result_reason, decision=decision,
                 execution_ref=receipt.execution_ref,
                 idempotency_key=receipt.idempotency_key,
                 execution_status=receipt.status,
