@@ -58,6 +58,11 @@ REVOKE ALL ON TABLE public.channel_sessions
   FROM PUBLIC, anon, authenticated, service_role;
 GRANT SELECT ON TABLE public.organization_memberships,
   public.channel_bindings TO jusoor_channel_session;
+-- PostgreSQL requires an UPDATE privilege for SELECT ... FOR UPDATE.
+-- Grant only the immutable primary-key columns; the session adapter never writes
+-- to membership or binding rows.
+GRANT UPDATE (id) ON TABLE public.organization_memberships,
+  public.channel_bindings TO jusoor_channel_session;
 GRANT SELECT, INSERT, UPDATE ON TABLE public.channel_sessions
   TO jusoor_channel_session;
 GRANT INSERT ON TABLE public.identity_lifecycle_audit
@@ -74,4 +79,6 @@ COMMIT;
 --    creation/touch. An inactive membership revokes existing sessions for that
 --    binding. Revoked/expired sessions are never reactivated by a later message.
 -- 5. Absolute lifetime and idle lifetime are enforced by database transaction.
+-- 6. UPDATE(id) on the two identity tables exists solely to permit row locks;
+--    no status, role, actor hash, or organization columns are writable.
 -- 6. This draft is not in supabase/migrations and has not been applied anywhere.
