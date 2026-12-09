@@ -4,6 +4,7 @@ from .config import Settings
 from .contracts import TaskRequest, TaskResult, IntegrationTriageRequest, IntegrationTriageResult
 from .bridge import execute_triage_and_notify, redact_context, redact_pii
 from .crew_runtime import run_mock, run_crewai
+from .audit import emit_audit_event
 
 app = FastAPI(
     title="Jusoor AI Engine",
@@ -37,18 +38,33 @@ def create_task(request: TaskRequest, authorization: str | None = Header(default
     if not settings.enabled:
         raise HTTPException(status_code=423, detail="AI engine is disabled")
     try:
-        # Apply the same PII minimization to the general task endpoint as the
-        # integration bridge before any model provider can receive user input.
+        # Apply PII minimization before any model provider can receive user input.
         safe_request = request.model_copy(update={
             "objective": redact_pii(request.objective),
             "context": redact_context(request.context),
         })
         if settings.mode == "mock":
-            return run_mock(safe_request)
-        return run_crewai(safe_request, settings)
+            result = run_mock(safe_request)
+        else:
+            result = run_crewai(safe_request, settings)
+        emit_audit_event(
+            event="task_completed",
+            role=request.role,
+            mode=settings.mode,
+            status=result.status,
+            approval_required=result.requires_human_approval,
+            writes_performed=result.writes_performed,
+        )
+        return result
     except RuntimeError as exc:
+        emit_audit_event(
+            event="task_failed", role=request.role, mode=settings.mode, status="failed"
+        )
         raise HTTPException(status_code=503, detail=str(exc)) from exc
     except Exception as exc:
+        emit_audit_event(
+            event="task_failed", role=request.role, mode=settings.mode, status="failed"
+        )
         # Do not expose provider internals, prompts, or secrets to callers.
         raise HTTPException(status_code=502, detail="Agent execution failed") from exc
 
@@ -66,8 +82,23 @@ def integrate_triage_and_notify(
     if not settings.enabled:
         raise HTTPException(status_code=423, detail="AI engine is disabled")
     try:
-        return execute_triage_and_notify(request, settings=settings)
+        result = execute_triage_and_notify(request, settings=settings)
+        emit_audit_event(
+            event="integration_completed",
+            role=request.role,
+            mode=settings.mode,
+            status=result.status,
+            approval_required=result.requires_human_approval,
+            writes_performed=result.writes_performed,
+        )
+        return result
     except RuntimeError as exc:
+        emit_audit_event(
+            event="integration_failed", role=request.role, mode=settings.mode, status="failed"
+        )
         raise HTTPException(status_code=503, detail=str(exc)) from exc
     except Exception as exc:
+        emit_audit_event(
+            event="integration_failed", role=request.role, mode=settings.mode, status="failed"
+        )
         raise HTTPException(status_code=502, detail="Integration bridge execution failed") from exc
