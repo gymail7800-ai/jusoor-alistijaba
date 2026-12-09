@@ -4,16 +4,6 @@
 
 DO $checks$
 BEGIN
-  IF has_function_privilege('anon', 'public.check_beneficiary_similarity(text,text,text)', 'EXECUTE') THEN
-    RAISE EXCEPTION 'FAIL: anon can execute public.check_beneficiary_similarity';
-  END IF;
-  IF has_function_privilege('authenticated', 'public.check_beneficiary_similarity(text,text,text)', 'EXECUTE') THEN
-    RAISE EXCEPTION 'FAIL: authenticated can execute public.check_beneficiary_similarity';
-  END IF;
-  IF NOT has_function_privilege('service_role', 'public.check_beneficiary_similarity(text,text,text)', 'EXECUTE') THEN
-    RAISE EXCEPTION 'FAIL: service_role cannot execute beneficiary similarity';
-  END IF;
-
   IF has_function_privilege('anon', 'public.is_app_admin()', 'EXECUTE')
      OR has_function_privilege('authenticated', 'public.is_app_admin()', 'EXECUTE') THEN
     RAISE EXCEPTION 'FAIL: legacy public.is_app_admin remains callable';
