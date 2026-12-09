@@ -158,7 +158,7 @@ def test_role_without_action_capability_cannot_request_approval():
     client, service, _ = make_client([member("requester-1", "donor")])
     response = client.post(
         "/internal/approvals", headers=auth("requester-token"),
-        json=create_payload(),
+        json=create_payload(action="manage_system_settings", record_ref=None),
     )
     assert response.status_code == 403
     assert service.calls == []
