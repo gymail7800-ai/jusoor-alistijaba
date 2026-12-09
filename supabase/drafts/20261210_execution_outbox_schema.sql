@@ -11,6 +11,9 @@ BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'jusoor_execution_reader') THEN
     CREATE ROLE jusoor_execution_reader NOLOGIN BYPASSRLS;
   END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'jusoor_execution_authorizer') THEN
+    CREATE ROLE jusoor_execution_authorizer NOLOGIN BYPASSRLS;
+  END IF;
 END
 $roles$;
 
@@ -94,6 +97,13 @@ GRANT INSERT ON TABLE public.gateway_execution_events TO jusoor_approval_service
 -- Read-only status adapter can see only the execution owner and current state.
 GRANT SELECT (id, organization_id, requester_user_id, status)
   ON TABLE public.gateway_execution_outbox TO jusoor_execution_reader;
+
+-- Authorization guard can re-check the consumed approval and active memberships.
+GRANT SELECT (organization_id, user_id, role, status)
+  ON TABLE public.organization_memberships TO jusoor_execution_authorizer;
+GRANT SELECT (id, organization_id, requester_user_id, approver_user_id,
+              action, record_ref, intent_digest, status)
+  ON TABLE public.gateway_approval_requests TO jusoor_execution_authorizer;
 
 -- Worker can claim/update lifecycle fields and append metadata events only.
 GRANT SELECT (id, approval_id, organization_id, requester_user_id, action,
