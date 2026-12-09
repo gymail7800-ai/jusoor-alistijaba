@@ -92,7 +92,7 @@ class PostgresLangBotQueueRepository:
                        FROM candidate AS c
                        WHERE e.event_id=c.event_id
                        RETURNING e.event_id, e.platform, e.bot_ref,
-                                 e.actor_ref_hash, e.session_id, e.session_type,
+                                 e.actor_ref_hash, e.session_id_hash, e.session_type,
                                  e.message_text, e.attempts""",
                     (max_attempts, lease_owner, lease_seconds),
                 )
