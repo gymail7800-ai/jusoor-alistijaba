@@ -55,7 +55,7 @@ def test_live_multi_agent_pipeline_is_sequential_and_has_no_tools(monkeypatch):
         objective="Review a synthetic response workflow",
         context={"sample": "non-sensitive synthetic context"},
     )
-    result = run_crewai(request, settings)
+    result = run_crewai(request, settings, data_classification="deidentified")
 
     assert result.status == "completed"
     assert result.writes_performed is False
@@ -119,10 +119,32 @@ def test_crewai_adapter_blocks_before_import_when_live_mode_is_disabled(monkeypa
     try:
         run_crewai(
             TaskRequest(role="data", objective="Review synthetic aggregate data"),
-            settings,
+            settings, data_classification="synthetic",
         )
     except RuntimeError as exc:
         assert "disabled" in str(exc)
     else:
         raise AssertionError("Disabled live mode must fail closed")
     assert imported == []
+
+
+
+def test_live_crewai_fails_closed_without_trusted_server_classification(monkeypatch):
+    fake = FakeCrewAI()
+    monkeypatch.setitem(__import__("sys").modules, "crewai", fake.module())
+    settings = Settings(
+        enabled=True, mode="crewai",
+        llm_model="synthetic-test-model", llm_api_key="synthetic-test-key",
+    )
+    try:
+        run_crewai(
+            TaskRequest(role="data", objective="Review synthetic aggregate data"),
+            settings,
+        )
+    except RuntimeError as exc:
+        assert "trusted server-side data classification" in str(exc)
+    else:
+        raise AssertionError("Unclassified input must not reach CrewAI")
+    assert fake.agents == []
+    assert fake.tasks == []
+    assert fake.llms == []
