@@ -35,10 +35,10 @@ def insert_event(dsn, event_id):
     with psycopg.connect(dsn) as conn:
         conn.execute(
             """INSERT INTO public.langbot_inbound_events
-               (event_id, platform, bot_ref, actor_ref_hash, session_id,
+               (event_id, platform, bot_ref, actor_ref_hash, session_id_hash,
                 session_type, message_text)
                VALUES (%s, 'http_bot', 'bot-main-001', %s,
-                       'session-worker-test', 'person', 'Synthetic worker event')""",
+                       repeat('b', 64), 'person', 'Synthetic worker event')""",
             (event_id, "a" * 64),
         )
 
