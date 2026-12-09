@@ -53,6 +53,14 @@ class ApprovalRequest(BaseModel):
     consumed_at: datetime | None = None
 
 
+class ApprovalExecution(BaseModel):
+    """Durable queued execution receipt; contains no business payload."""
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+    execution_ref: str = Field(min_length=3, max_length=120)
+    idempotency_key: str = Field(min_length=8, max_length=160)
+    status: Literal["queued"]
+
+
 class ApprovalError(ValueError):
     pass
 
