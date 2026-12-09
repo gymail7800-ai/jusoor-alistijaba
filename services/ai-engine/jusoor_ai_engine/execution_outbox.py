@@ -84,7 +84,7 @@ class PostgresExecutionOutboxWorker:
                        (execution_id, organization_id, event_type,
                         occurred_at, attempt_number)
                        VALUES (%s, %s, 'claimed', %s, %s)""",
-                    (row[0], row[1], now, row[6]),
+                    (row[0], row[2], now, row[9]),
                 )
                 return ExecutionJob(
                     execution_ref=str(row[0]),
