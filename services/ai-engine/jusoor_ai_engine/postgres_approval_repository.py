@@ -384,7 +384,7 @@ class PostgresApprovalRepository:
                         (approval_id,),
                     )
                     existing = cur.fetchone()
-                    if existing is None or existing[2] != "queued":
+                    if existing is None or existing[2] not in {"queued", "processing", "succeeded", "failed", "unknown"}:
                         return None
                     return ApprovalExecution(
                         execution_ref=str(existing[0]),
