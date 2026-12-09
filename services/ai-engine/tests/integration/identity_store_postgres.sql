@@ -32,6 +32,8 @@ DECLARE
   memberships_force boolean;
   bindings_rls boolean;
   bindings_force boolean;
+  audit_rls boolean;
+  audit_force boolean;
 BEGIN
   SELECT c.relrowsecurity, c.relforcerowsecurity
     INTO memberships_rls, memberships_force
@@ -45,9 +47,13 @@ BEGIN
   JOIN pg_namespace n ON n.oid = c.relnamespace
   WHERE n.nspname = 'public' AND c.relname = 'channel_bindings';
 
+  SELECT c.relrowsecurity, c.relforcerowsecurity INTO audit_rls, audit_force
+  FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+  WHERE n.nspname = 'public' AND c.relname = 'identity_lifecycle_audit';
   IF memberships_rls IS DISTINCT FROM true OR memberships_force IS DISTINCT FROM true
-     OR bindings_rls IS DISTINCT FROM true OR bindings_force IS DISTINCT FROM true THEN
-    RAISE EXCEPTION 'RLS is not enabled and forced on both identity tables';
+     OR bindings_rls IS DISTINCT FROM true OR bindings_force IS DISTINCT FROM true
+     OR audit_rls IS DISTINCT FROM true OR audit_force IS DISTINCT FROM true THEN
+    RAISE EXCEPTION 'RLS is not enabled and forced on all identity tables';
   END IF;
 
   IF has_table_privilege('anon', 'public.organization_memberships', 'SELECT')
@@ -57,15 +63,23 @@ BEGIN
      OR has_table_privilege('anon', 'public.channel_bindings', 'SELECT')
      OR has_table_privilege('anon', 'public.channel_bindings', 'INSERT')
      OR has_table_privilege('authenticated', 'public.channel_bindings', 'SELECT')
-     OR has_table_privilege('authenticated', 'public.channel_bindings', 'UPDATE') THEN
+     OR has_table_privilege('authenticated', 'public.channel_bindings', 'UPDATE')
+     OR has_table_privilege('anon', 'public.identity_lifecycle_audit', 'SELECT')
+     OR has_table_privilege('authenticated', 'public.identity_lifecycle_audit', 'INSERT') THEN
     RAISE EXCEPTION 'Browser role has unexpected identity table privilege';
   END IF;
 
-  IF NOT has_table_privilege('service_role', 'public.organization_memberships', 'SELECT')
-     OR NOT has_table_privilege('service_role', 'public.organization_memberships', 'INSERT')
-     OR NOT has_table_privilege('service_role', 'public.channel_bindings', 'SELECT')
-     OR NOT has_table_privilege('service_role', 'public.channel_bindings', 'UPDATE') THEN
-    RAISE EXCEPTION 'Expected server role grants are missing';
+  IF NOT has_table_privilege('jusoor_identity_writer', 'public.organization_memberships', 'SELECT')
+     OR NOT has_table_privilege('jusoor_identity_writer', 'public.organization_memberships', 'INSERT')
+     OR NOT has_table_privilege('jusoor_identity_writer', 'public.channel_bindings', 'UPDATE')
+     OR NOT has_table_privilege('jusoor_identity_writer', 'public.identity_lifecycle_audit', 'INSERT')
+     OR has_table_privilege('jusoor_identity_writer', 'public.identity_lifecycle_audit', 'UPDATE')
+     OR has_table_privilege('jusoor_identity_writer', 'public.identity_lifecycle_audit', 'DELETE') THEN
+    RAISE EXCEPTION 'Dedicated writer grants are too broad or incomplete';
+  END IF;
+  IF (SELECT rolcanlogin FROM pg_roles WHERE rolname = 'jusoor_identity_writer')
+     OR NOT (SELECT rolbypassrls FROM pg_roles WHERE rolname = 'jusoor_identity_writer') THEN
+    RAISE EXCEPTION 'Writer role must be NOLOGIN and BYPASSRLS';
   END IF;
 END
 $assertions$;
@@ -192,4 +206,18 @@ BEGIN
 END
 $unique_binding$;
 
+SET ROLE jusoor_identity_writer;
+DO $writer_access$
+BEGIN
+  PERFORM 1 FROM public.organization_memberships LIMIT 1;
+  PERFORM 1 FROM public.channel_bindings LIMIT 1;
+  PERFORM 1 FROM public.identity_lifecycle_audit LIMIT 1;
+  BEGIN
+    UPDATE public.identity_lifecycle_audit SET action = action WHERE false;
+    RAISE EXCEPTION 'writer unexpectedly has audit UPDATE';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+END
+$writer_access$;
+RESET ROLE;
 SELECT 'identity-store PostgreSQL integration checks passed' AS result;
