@@ -10,9 +10,14 @@ class FakeCrewAI:
         self.agents = []
         self.tasks = []
         self.crew_kwargs = None
+        self.llms = []
 
     def module(self):
         owner = self
+
+        class LLM:
+            def __init__(self, **kwargs):
+                owner.llms.append(kwargs)
 
         class Agent:
             def __init__(self, **kwargs):
@@ -31,6 +36,7 @@ class FakeCrewAI:
 
         return SimpleNamespace(
             Agent=Agent,
+            LLM=LLM,
             Task=Task,
             Crew=Crew,
             Process=SimpleNamespace(sequential="sequential"),
@@ -57,11 +63,13 @@ def test_live_multi_agent_pipeline_is_sequential_and_has_no_tools(monkeypatch):
     assert result.summary == "synthetic crew analysis only"
     assert len(fake.agents) == len(PIPELINE) == 5
     assert len(fake.tasks) == 5
+    assert fake.llms == [{"model": "synthetic-test-model", "api_key": "synthetic-test-key"}]
     assert fake.crew_kwargs["process"] == "sequential"
     assert fake.crew_kwargs["agents"] is not None
     assert fake.crew_kwargs["tasks"] is not None
     for agent in fake.agents:
         assert agent["allow_delegation"] is False
+        assert agent["llm"] is not None
         assert "tools" not in agent
         assert "llm" not in agent
     for index, task in enumerate(fake.tasks):
@@ -90,7 +98,9 @@ def test_single_agent_uses_no_tools_and_keeps_human_approval(monkeypatch):
     assert result.requires_human_approval is True
     assert len(fake.agents) == 1
     assert len(fake.tasks) == 1
+    assert fake.llms == [{"model": "synthetic-test-model", "api_key": "synthetic-test-key"}]
     assert fake.agents[0]["allow_delegation"] is False
+    assert fake.agents[0]["llm"] is not None
     assert "tools" not in fake.agents[0]
 
 
