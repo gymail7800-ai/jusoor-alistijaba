@@ -46,7 +46,7 @@ class ApprovalRequest(BaseModel):
     requester_ref: str
     action: Action
     record_ref: str | None
-    status: Literal["pending", "approved", "rejected", "expired", "consumed"]
+    status: Literal["pending", "approved", "rejected", "expired", "consumed", "revoked"]
     expires_at: datetime
     approver_ref: str | None = None
     approved_at: datetime | None = None
