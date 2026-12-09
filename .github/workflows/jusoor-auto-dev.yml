@@ -4,13 +4,17 @@ on:
   schedule:
     - cron: '0 9 * * *'
   workflow_dispatch:
+  issues:
+    types: [labeled]
 
 permissions:
   contents: write
   pull-requests: write
+  issues: write
 
 jobs:
   auto-dev:
+    if: github.event_name != 'issues'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -59,4 +63,78 @@ jobs:
             fi
           else
             echo "No changes detected."
+          fi
+  issue-auto-dev:
+    if: github.event_name == 'issues' && github.event.label.name == 'AI_APPROVED'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r crewai/requirements.txt
+
+      - name: Run Issue Dev Crew
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          ISSUE_TITLE: ${{ github.event.issue.title }}
+          ISSUE_BODY: ${{ github.event.issue.body }}
+        run: python crewai/issue_dev_crew.py
+
+      - name: Validate HTML inline JS
+        run: |
+          python3 - << 'EOF'
+          import re, subprocess, tempfile
+          with open("index.html", "r", encoding="utf-8") as f:
+              html = f.read()
+          for i, m in enumerate(re.finditer(r"<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>", html, re.DOTALL | re.IGNORECASE)):
+              with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False, encoding="utf-8") as tf:
+                  tf.write(m.group(1))
+                  path = tf.name
+              subprocess.run(["node", "--check", path], check=True)
+          print("All inline scripts passed node --check.")
+          EOF
+
+      - name: Create Pull Request and notify
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+        run: |
+          if [[ -n "$(git status --porcelain)" ]]; then
+            BRANCH="ai-issue-${ISSUE_NUMBER}"
+            git config user.name "github-actions[bot]"
+            git config user.email "github-actions[bot]@users.noreply.github.com"
+            git checkout -B "$BRANCH"
+            git add -A
+            git commit -m "feat(ai-dev): implement issue #${ISSUE_NUMBER}"
+            git push -f origin "$BRANCH"
+
+            PR_URL=$(gh pr list --head "$BRANCH" --state open --json url --jq '.[0].url')
+            if [[ -z "$PR_URL" ]]; then
+              PR_URL=$(gh pr create --base main --head "$BRANCH" --title "AI Dev: Implement Issue #${ISSUE_NUMBER}" --body "Closes #${ISSUE_NUMBER} — generated automatically via AI_APPROVED label.")
+            fi
+
+            gh issue comment "$ISSUE_NUMBER" --body "🤖 تم تنفيذ المهمة تلقائياً وفتح طلب الدمج للمراجعة: $PR_URL"
+
+            if [[ -n "$TELEGRAM_BOT_TOKEN" && -n "$TELEGRAM_CHAT_ID" ]]; then
+              export PR_URL
+              python3 -c 'import os, requests; tok = os.environ["TELEGRAM_BOT_TOKEN"]; cid = os.environ["TELEGRAM_CHAT_ID"]; pr = os.environ["PR_URL"]; num = os.environ["ISSUE_NUMBER"]; requests.post(f"https://api.telegram.org/bot{tok}/sendMessage", json={"chat_id": cid, "text": f"🤖 تم تنفيذ Issue #{num} وفتح PR للمراجعة:\n{pr}"}, timeout=30).raise_for_status()'
+            fi
+          else
+            gh issue comment "$ISSUE_NUMBER" --body "⚠️ لم يتم تطبيق أي تعديلات برمجية لهذه المهمة. يرجى توضيح التفاصيل وإعادة وضع وسم AI_APPROVED."
           fi
