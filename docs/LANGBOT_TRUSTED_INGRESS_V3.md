@@ -111,3 +111,5 @@ handler interface is an integration seam, not an authorization implementation.
 No worker process, scheduler, database login, migration, live database, or
 deployment has been created or activated. PostgreSQL CI exercises synthetic
 events against an ephemeral PostgreSQL service only.
+
+The worker service generates a fresh cryptographically unpredictable lease token for each processing attempt; callers do not supply or reuse lease tokens. Direct repository use is an internal adapter contract and must likewise use a fresh random token per claim.
