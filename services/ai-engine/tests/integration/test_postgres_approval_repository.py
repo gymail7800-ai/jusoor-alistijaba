@@ -18,6 +18,7 @@ from jusoor_ai_engine.postgres_approval_repository import (
     PostgresApprovalRepository,
 )
 from jusoor_ai_engine.gateway_policy import TrustedPrincipal
+from jusoor_ai_engine.execution_status_repository import PostgresExecutionStatusRepository
 from jusoor_ai_engine.execution_outbox import (
     ExecutionHandlerResult, PostgresExecutionOutboxWorker,
 )
@@ -364,6 +365,12 @@ def worker_connection():
     return conn
 
 
+def status_reader_connection():
+    conn = connect()
+    conn.execute("SET ROLE jusoor_execution_reader")
+    return conn
+
+
 def enqueue_fixture_approval(service):
     requester = actor(REQUESTER, "field_agent")
     message = "Submit an approved synthetic case"
@@ -536,3 +543,33 @@ def test_ambiguous_handler_exception_is_recorded_unknown(approval_service):
                ORDER BY created_at DESC LIMIT 1"""
         ).fetchone()
     assert row == ("unknown", "handler_outcome_unknown")
+
+
+
+def test_execution_status_repository_is_scoped_to_requester_and_organization(approval_service):
+    service, _, _ = approval_service
+    pending, principal, message = enqueue_fixture_approval(service)
+    receipt = service.enqueue_approved_execution(
+        requester=principal, organization_ref=ORG,
+        action="submit_for_verification", record_ref="case-outbox-01",
+        message_text=message,
+    )
+    repository = PostgresExecutionStatusRepository(status_reader_connection)
+    own = repository.get_for_requester(
+        execution_ref=receipt.execution_ref,
+        organization_ref=ORG,
+        requester_ref=REQUESTER,
+    )
+    assert own is not None
+    assert own.execution_ref == receipt.execution_ref
+    assert own.status == "queued"
+    assert repository.get_for_requester(
+        execution_ref=receipt.execution_ref,
+        organization_ref=OTHER_ORG,
+        requester_ref=REQUESTER,
+    ) is None
+    assert repository.get_for_requester(
+        execution_ref=receipt.execution_ref,
+        organization_ref=ORG,
+        requester_ref=REVIEWER,
+    ) is None
