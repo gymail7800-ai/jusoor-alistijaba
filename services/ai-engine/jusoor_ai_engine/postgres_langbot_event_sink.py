@@ -9,6 +9,8 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any
 
+from starlette.concurrency import run_in_threadpool
+
 from .langbot_ingress import LangBotQueuedEvent
 
 
@@ -26,6 +28,9 @@ class PostgresLangBotEventSink:
         """
         if event_id != event.event_id or len(event_id) != 64:
             raise ValueError("event identity mismatch")
+        return await run_in_threadpool(self._accept_once_sync, event_id, event)
+
+    def _accept_once_sync(self, event_id: str, event: LangBotQueuedEvent) -> bool:
         with self._connection_factory() as conn:
             with conn.cursor() as cur:
                 cur.execute(
