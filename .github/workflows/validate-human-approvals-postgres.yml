@@ -12,6 +12,7 @@ on:
       - "services/ai-engine/jusoor_ai_engine/postgres_approval_repository.py"
       - "services/ai-engine/jusoor_ai_engine/gateway_execution.py"
       - "services/ai-engine/jusoor_ai_engine/execution_outbox.py"
+      - "services/ai-engine/jusoor_ai_engine/execution_authorization.py"
       - "services/ai-engine/jusoor_ai_engine/execution_status_api.py"
       - "services/ai-engine/jusoor_ai_engine/execution_status_repository.py"
       - "services/ai-engine/tests/test_execution_status_api.py"
