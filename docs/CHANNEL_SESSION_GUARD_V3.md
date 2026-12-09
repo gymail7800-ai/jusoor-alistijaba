@@ -34,8 +34,9 @@ is connected.
 ## Agent execution boundary
 
 `LangBotQueueWorker.process_one_authorized` is the agent-facing entry point.
-It fails closed if no session guard is configured, revalidates the session
-before invoking the handler, and passes the authorized session to the handler.
+It fails closed if no session guard is configured, rejects group chats, revalidates
+the session before invoking the handler, and passes the authorized session to
+the handler. Only private/person sessions can reach an agent-facing handler.
 A missing, expired, revoked, or invalid session schedules a generic
 `authorization_denied` retry and does not call the handler.
 
