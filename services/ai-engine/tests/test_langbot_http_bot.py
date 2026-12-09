@@ -5,7 +5,8 @@ import pytest
 from pydantic import ValidationError
 
 from jusoor_ai_engine.langbot_http_bot import (
-    HttpBotInbound, build_mock_callback_draft, simulate_http_bot_payload,
+    HttpBotInbound, InMemoryIdempotencyWindow, build_mock_callback_draft,
+    simulate_http_bot_payload, verify_langbot_callback_signature,
     verify_langbot_signature,
 )
 
@@ -76,3 +77,46 @@ def test_expired_or_modified_hmac_is_rejected():
     assert not verify_langbot_signature(body, timestamp, sig, secret, now=1700000400)
     assert not verify_langbot_signature(body + b" ", timestamp, sig, secret, now=1700000000)
     assert not verify_langbot_signature(body, timestamp, sig, "short", now=1700000000)
+
+
+def test_idempotency_window_rejects_duplicates_and_expires_old_keys():
+    window = InMemoryIdempotencyWindow(ttl_seconds=10, max_entries=2)
+    assert window.reserve("event-1", now=100) == "accepted"
+    assert window.reserve("event-1", now=105) == "duplicate"
+    assert window.reserve("event-2", now=106) == "accepted"
+    assert window.reserve("event-3", now=107) == "overloaded"
+    assert window.reserve("event-1", now=111) == "accepted"
+
+
+def test_multipart_callback_drafts_preserve_sequence_and_final_marker():
+    result = simulate_http_bot_payload(payload(), event_id="langbot-event-multipart")
+    parts = [
+        build_mock_callback_draft(
+            result, session_id="jusoor-case-1001", reply_to="inbound-msg-1001",
+            sequence=1, is_final=False,
+        ),
+        build_mock_callback_draft(
+            result, session_id="jusoor-case-1001", reply_to="inbound-msg-1001",
+            sequence=2, is_final=False, stream=True,
+        ),
+        build_mock_callback_draft(
+            result, session_id="jusoor-case-1001", reply_to="inbound-msg-1001",
+            sequence=3, is_final=True,
+        ),
+    ]
+    assert [part.sequence for part in parts] == [1, 2, 3]
+    assert [part.is_final for part in parts] == [False, False, True]
+    assert parts[1].stream is True
+    assert all(part.simulation_only and not part.delivery_performed for part in parts)
+    assert all(part.timestamp.endswith("Z") for part in parts)
+
+
+def test_outbound_callback_signature_uses_same_hmac_contract():
+    secret, timestamp, body = "outbound-secret-" + "x" * 32, "1700000000", b'{"reply":"draft"}'
+    digest = hmac.new(secret.encode(), timestamp.encode() + b"." + body, hashlib.sha256).hexdigest()
+    assert verify_langbot_callback_signature(
+        body, timestamp, "sha256=" + digest, secret, now=1700000000
+    )
+    assert not verify_langbot_callback_signature(
+        body, timestamp, "sha256=" + digest, "wrong-secret-" + "y" * 32, now=1700000000
+    )
