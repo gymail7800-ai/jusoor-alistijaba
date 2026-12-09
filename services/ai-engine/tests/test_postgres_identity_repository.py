@@ -152,12 +152,13 @@ def test_channel_binding_inventory_maps_metadata_and_supports_owner_filter():
     assert result[0].actor_ref_hash == "a" * 64
     assert result[0].status == "active"
     assert cursor.params == (
+        "20000000-0000-4000-8000-000000000001",
         "10000000-0000-4000-8000-000000000001",
-        "20000000-0000-4000-8000-000000000001",
-        "20000000-0000-4000-8000-000000000001",
     )
-    assert "WHERE organization_id = %s::uuid" in cursor.query
-    assert "ORDER BY created_at DESC" in cursor.query
+    assert "JOIN public.organization_memberships AS caller" in cursor.query
+    assert "caller.status = 'active'" in cursor.query
+    assert "caller.role = 'system_admin'" in cursor.query
+    assert "ORDER BY b.created_at DESC" in cursor.query
 
 
 def test_empty_binding_inventory_scope_fails_without_database_access():
@@ -165,5 +166,5 @@ def test_empty_binding_inventory_scope_fails_without_database_access():
         raise AssertionError("database should not be touched")
     repo = PostgresIdentityRepository(forbidden_factory)
 
-    assert repo.list_bindings_for_organization(" ") == []
+    assert repo.list_bindings_for_organization(" ", "user-1") == []
     assert repo.list_bindings_for_organization("org-1", " ") == []
