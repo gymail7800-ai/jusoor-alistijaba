@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from typing import Literal, Protocol
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field
 
 from .authorization_policy import Role
 
@@ -130,7 +130,7 @@ def resolve_identity(
         found = memberships.list_for_subject(verified.subject_ref)
     except Exception:
         return IdentityResolutionResult(status="no_membership")
-    if not found:
+    if not found or any(item.subject_ref != verified.subject_ref for item in found):
         return IdentityResolutionResult(status="no_membership")
 
     if selected_organization_ref is not None:
