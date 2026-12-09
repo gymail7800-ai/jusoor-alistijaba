@@ -71,7 +71,7 @@ def test_live_multi_agent_pipeline_is_sequential_and_has_no_tools(monkeypatch):
         assert agent["allow_delegation"] is False
         assert agent["llm"] is not None
         assert "tools" not in agent
-        assert "llm" not in agent
+        assert "api_key" not in agent
     for index, task in enumerate(fake.tasks):
         assert task["agent"] is not None
         assert task["expected_output"]
@@ -90,7 +90,7 @@ def test_single_agent_uses_no_tools_and_keeps_human_approval(monkeypatch):
     )
     result = run_crewai(
         TaskRequest(role="oversight", objective="Review a synthetic policy"),
-        settings,
+        settings, data_classification="synthetic",
     )
     assert result.status == "completed"
     assert result.role == "oversight"
