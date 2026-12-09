@@ -13,7 +13,7 @@ class SyntheticChannelEvent(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     synthetic: Literal[True]
-    channel: Literal["telegram", "web"]
+    channel: Literal["telegram", "web", "http_bot"]
     event_id: str = Field(min_length=8, max_length=100, pattern=r"^[A-Za-z0-9._:-]+$")
     conversation_ref: str = Field(min_length=3, max_length=100, pattern=r"^[A-Za-z0-9._:-]+$")
     actor_ref: str = Field(min_length=3, max_length=100, pattern=r"^[A-Za-z0-9._:-]+$")
