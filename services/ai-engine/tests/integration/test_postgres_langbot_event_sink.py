@@ -1,3 +1,4 @@
+import asyncio
 import os
 import uuid
 
@@ -28,8 +29,8 @@ def test_postgres_sink_inserts_once_and_preserves_only_hashed_actor(dsn):
     )
     sink = PostgresLangBotEventSink(lambda: psycopg.connect(dsn))
 
-    assert sink.accept_once(event_id, event) is True
-    assert sink.accept_once(event_id, event) is False
+    assert asyncio.run(sink.accept_once(event_id, event)) is True
+    assert asyncio.run(sink.accept_once(event_id, event)) is False
 
     with psycopg.connect(dsn) as conn:
         row = conn.execute(
@@ -51,4 +52,4 @@ def test_sink_rejects_event_identity_mismatch(dsn):
     )
     sink = PostgresLangBotEventSink(lambda: psycopg.connect(dsn))
     with pytest.raises(ValueError, match="event identity mismatch"):
-        sink.accept_once("d" * 64, event)
+        asyncio.run(sink.accept_once("d" * 64, event))
