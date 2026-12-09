@@ -8,6 +8,9 @@ BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'jusoor_execution_worker') THEN
     CREATE ROLE jusoor_execution_worker NOLOGIN BYPASSRLS;
   END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'jusoor_execution_reader') THEN
+    CREATE ROLE jusoor_execution_reader NOLOGIN BYPASSRLS;
+  END IF;
 END
 $roles$;
 
@@ -87,6 +90,10 @@ GRANT INSERT (approval_id, organization_id, requester_user_id, action,
               record_ref, intent_digest, idempotency_key, status)
   ON TABLE public.gateway_execution_outbox TO jusoor_approval_service;
 GRANT INSERT ON TABLE public.gateway_execution_events TO jusoor_approval_service;
+
+-- Read-only status adapter can see only the execution owner and current state.
+GRANT SELECT (id, organization_id, requester_user_id, status)
+  ON TABLE public.gateway_execution_outbox TO jusoor_execution_reader;
 
 -- Worker can claim/update lifecycle fields and append metadata events only.
 GRANT SELECT (id, approval_id, organization_id, requester_user_id, action,
