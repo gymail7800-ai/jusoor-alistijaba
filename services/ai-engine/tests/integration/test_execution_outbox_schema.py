@@ -104,8 +104,5 @@ def test_outbox_declares_unique_approval_and_strict_lease_state_constraints():
         if "lease_token" in definition and "processing" in definition
     ]
     assert lease_checks
-    assert any("idempotency_key" in definition for definition in definitions.values()) is False
-    assert any(
-        "gateway_execution_outbox_idempotency_key_key" == name
-        for name in definitions
-    )
+    assert "gateway_execution_outbox_approval_id_key" in definitions
+    assert "gateway_execution_outbox_idempotency_key_key" in definitions
