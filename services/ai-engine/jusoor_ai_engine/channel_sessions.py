@@ -90,6 +90,9 @@ class PostgresChannelSessionRepository:
         self, *, platform: Platform, bot_ref: str, actor_ref_hash: str,
         upstream_session_hash: str,
     ) -> AuthorizedChannelSession:
+        for digest in (actor_ref_hash, upstream_session_hash):
+            if not isinstance(digest, str) or len(digest) != 64 or any(ch not in "0123456789abcdef" for ch in digest):
+                raise SessionError("invalid channel session context")
         now = self._now()
         denied = False
         result = None
@@ -116,10 +119,10 @@ class PostgresChannelSessionRepository:
                         """SELECT id::text, status, created_at, last_activity_at,
                                   expires_at, idle_expires_at
                            FROM public.channel_sessions
-                           WHERE platform = %s AND bot_ref = %s
+                           WHERE binding_id = %s::uuid
                              AND upstream_session_hash = %s
                            FOR UPDATE""",
-                        (platform, bot_ref, upstream_session_hash),
+                        (binding_ref, upstream_session_hash),
                     )
                     session = cursor.fetchone()
                     if binding_status != "active" or member_status != "active":
@@ -159,9 +162,6 @@ class PostgresChannelSessionRepository:
                             session_status != "active"
                             or now >= expires
                             or now >= idle_expires
-                            or str(binding_ref) != self._session_binding_ref(
-                                cursor, session_ref
-                            )
                         ):
                             if session_status == "active":
                                 cursor.execute(
@@ -234,11 +234,3 @@ class PostgresChannelSessionRepository:
             raise SessionError("clock must return timezone-aware datetime")
         return value
 
-    @staticmethod
-    def _session_binding_ref(cursor: Any, session_ref: str) -> str:
-        cursor.execute(
-            "SELECT binding_id::text FROM public.channel_sessions WHERE id = %s::uuid",
-            (session_ref,),
-        )
-        row = cursor.fetchone()
-        return str(row[0]) if row else ""
