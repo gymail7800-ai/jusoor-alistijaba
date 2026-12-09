@@ -272,6 +272,27 @@
         </div>
       </div>
     </section>
+  <section id="jusoor-transparency-ledger" class="max-w-6xl mx-auto px-4 pb-8 mt-6" dir="rtl">
+      <div class="card p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-extrabold text-slate-900">سجل النفقات والبلاغات الشفاف</h2>
+            <p class="text-xs text-slate-500">متابعة مصروفات الإغاثة وحالة اعتمادها وإرسال الملاحظات الميدانية</p>
+          </div>
+          <span class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">رقابة مجتمعية</span>
+        </div>
+        <div id="transparencyExpensesList" class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs"></div>
+        <form id="transparencyReportForm" class="p-3 rounded-xl border border-slate-200 bg-slate-50/70 space-y-2.5">
+          <div class="text-xs font-bold text-slate-800">إرسال بلاغ أو ملاحظة شفافة (يحفظ محلياً على جهازك)</div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
+            <input id="trReportTarget" type="text" required placeholder="اسم المخيم أو البند (مثال: مخيم الشعب - سلال غذائية)" class="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs bg-white" />
+            <input id="trReportNote" type="text" required placeholder="تفاصيل الملاحظة أو البلاغ" class="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs bg-white" />
+          </div>
+          <button type="submit" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">إرسال وحفظ البلاغ</button>
+        </form>
+        <div id="transparencyReportsList" class="space-y-2 text-xs"></div>
+      </div>
+    </section>
   </main>
 
   <footer class="bg-white border-t border-slate-200 py-4 px-4 text-center text-xs text-slate-500">
@@ -751,6 +772,73 @@ function applyTheme(theme) { const isDark = theme === 'dark'; document.documentE
       await flushOfflineQueue(false);
     });
   benState.verifiedUsers = benState.verifiedUsers || new Set(); benState.adminUsers = benState.adminUsers || []; benState.adminComplaints = benState.adminComplaints || []; async function handleMagicLinkLogin() { const fb = document.getElementById('authFeedback'); const emailEl = document.getElementById('loginEmail') || document.querySelector('input[type="email"]'); const email = emailEl ? emailEl.value.trim() : ''; if (!email) { if (fb) { fb.textContent = 'يرجى إدخال بريدك الإلكتروني أولاً لإرسال رابط الدخول السريع.'; fb.className = 'p-3 rounded-xl text-xs font-bold border bg-rose-50 border-rose-200 text-rose-800'; } if (emailEl) { emailEl.focus(); if (typeof emailEl.scrollIntoView === 'function') emailEl.scrollIntoView({ behavior: 'smooth', block: 'center' }); } return; } if (!sb) { if (fb) { fb.textContent = 'خدمة Supabase غير مفعلة حالياً.'; fb.className = 'p-3 rounded-xl text-xs font-bold border bg-rose-50 border-rose-200 text-rose-800'; } return; } if (fb) { fb.textContent = 'جاري إرسال رابط الدخول السريع إلى بريدك الإلكتروني...'; fb.className = 'p-3 rounded-xl text-xs font-bold border bg-sky-50 border-sky-200 text-sky-800'; } try { const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: window.location.origin + window.location.pathname } }); if (error) throw error; if (fb) { fb.textContent = '✅ تم إرسال رابط الدخول السريع (Magic Link) إلى بريدك الإلكتروني (' + email + '). يرجى فتح بريدك والضغط على الرابط لإتمام تسجيل الدخول.'; fb.className = 'p-3 rounded-xl text-xs font-bold border bg-emerald-50 border-emerald-200 text-emerald-800'; } } catch (err) { if (fb) { fb.textContent = 'تعذر إرسال رابط الدخول السريع: ' + (err?.message || err || ''); fb.className = 'p-3 rounded-xl text-xs font-bold border bg-rose-50 border-rose-200 text-rose-800'; } } } 
-</script>
+(function initJusoorTransparency() {
+    const STORAGE_KEY = 'jusoor_transparency_reports_v1';
+    const sampleExpenses = [
+      { project: 'مخيم الشعب - عدن', category: 'سلال غذائية طارئة', amount: '2,400 دولار', status: 'معتمد' },
+      { project: 'تجمع مأرب الشمالي', category: 'مياه شرب وصهاريج', amount: '1,150 دولار', status: 'معتمد' },
+      { project: 'مركز إيواء تعز', category: 'مستلزمات إيواء وبطانيات', amount: '980 دولار', status: 'قيد المراجعة' }
+    ];
+    function renderTransparency() {
+      const expEl = document.getElementById('transparencyExpensesList');
+      const repEl = document.getElementById('transparencyReportsList');
+      if (expEl) {
+        expEl.replaceChildren();
+        sampleExpenses.forEach(item => {
+          const card = document.createElement('div');
+          card.className = 'p-3 rounded-xl border border-slate-200 bg-white space-y-1';
+          const title = document.createElement('div');
+          title.className = 'font-extrabold text-slate-900';
+          title.textContent = item.project;
+          const meta = document.createElement('div');
+          meta.className = 'text-slate-600';
+          meta.textContent = item.category + ' — ' + item.amount;
+          const badge = document.createElement('span');
+          badge.className = item.status === 'معتمد'
+            ? 'inline-block px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 font-bold'
+            : 'inline-block px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 font-bold';
+          badge.textContent = item.status;
+          card.append(title, meta, badge);
+          expEl.appendChild(card);
+        });
+      }
+      if (repEl) {
+        repEl.replaceChildren();
+        let reports = [];
+        try { reports = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); } catch (_) {}
+        reports.forEach(r => {
+          const row = document.createElement('div');
+          row.className = 'p-2.5 rounded-lg border border-amber-200 bg-amber-50/60 flex flex-wrap items-center justify-between gap-2';
+          const txt = document.createElement('div');
+          txt.className = 'text-slate-800 font-semibold';
+          txt.textContent = r.target + ': ' + r.note;
+          const st = document.createElement('span');
+          st.className = 'text-amber-700 font-bold';
+          st.textContent = 'بلاغ محفوظ (' + r.date + ')';
+          row.append(txt, st);
+          repEl.appendChild(row);
+        });
+      }
+    }
+    document.addEventListener('DOMContentLoaded', () => {
+      renderTransparency();
+      const form = document.getElementById('transparencyReportForm');
+      if (form) {
+        form.addEventListener('submit', e => {
+          e.preventDefault();
+          const target = (document.getElementById('trReportTarget')?.value || '').trim();
+          const note = (document.getElementById('trReportNote')?.value || '').trim();
+          if (!target || !note) return;
+          let reports = [];
+          try { reports = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); } catch (_) {}
+          reports.unshift({ target, note, date: new Date().toLocaleDateString('ar-YE') });
+          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(reports.slice(0, 20))); } catch (_) {}
+          form.reset();
+          renderTransparency();
+        });
+      }
+    });
+  })();
+  </script>
 </body>
 </html>

@@ -8,7 +8,7 @@ ALLOWED_DOCS_PREFIX = "docs/"
 MAX_PATCHES = 10
 
 
-def read_file_safe(path: str, max_chars: int = 60000) -> str:
+def read_file_safe(path: str, max_chars: int = 200000) -> str:
     if not os.path.exists(path):
         return ""
     with open(path, "r", encoding="utf-8", errors="replace") as f:
@@ -55,7 +55,7 @@ def main() -> None:
         api_key=os.environ["GEMINI_API_KEY"],
     )
 
-    index_html = read_file_safe("index.html", max_chars=60000)
+    index_html = read_file_safe("index.html", max_chars=200000)
 
     planner = Agent(
         role="Jusoor Technical Architect",
