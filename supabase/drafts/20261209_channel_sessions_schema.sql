@@ -43,7 +43,7 @@ CREATE TABLE IF NOT EXISTS public.channel_sessions (
     OR (status <> 'revoked' AND revoked_at IS NULL)
   ),
   CONSTRAINT channel_sessions_channel_scope_unique
-    UNIQUE (platform, bot_ref, upstream_session_hash)
+    UNIQUE (binding_id, upstream_session_hash)
 );
 
 CREATE INDEX IF NOT EXISTS channel_sessions_binding_status_idx
