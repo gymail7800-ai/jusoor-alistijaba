@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 
 import psycopg
@@ -238,5 +239,64 @@ def test_approval_role_has_narrow_privileges_and_browser_roles_have_none():
             "SELECT has_table_privilege('jusoor_approval_service', 'public.gateway_approval_events', 'UPDATE')"
         ).fetchone()[0] is False
         assert conn.execute(
+            "SELECT has_table_privilege('jusoor_approval_service', 'public.gateway_approval_events', 'DELETE')"
+        ).fetchone()[0] is False
+        assert conn.execute(
+            """SELECT c.relrowsecurity, c.relforcerowsecurity
+               FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+               WHERE n.nspname = 'public' AND c.relname = 'gateway_approval_requests'"""
+        ).fetchone() == (True, True)
+        assert conn.execute(
+            """SELECT c.relrowsecurity, c.relforcerowsecurity
+               FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+               WHERE n.nspname = 'public' AND c.relname = 'gateway_approval_events'"""
+        ).fetchone() == (True, True)
+        assert conn.execute(
             "SELECT has_column_privilege('jusoor_approval_service', 'public.organization_memberships', 'status', 'UPDATE')"
         ).fetchone()[0] is False
+
+
+def test_concurrent_consumers_can_consume_only_once(approval_service):
+    service, _, _ = approval_service
+    requester = actor(REQUESTER, "field_agent")
+    pending = service.request(
+        requester, "submit_for_verification", "case-race", "Submit race case"
+    )
+    service.approve(pending.approval_ref, actor(REVIEWER, "reviewer"))
+
+    def consume():
+        return service.consume_approval(
+            requester=requester, action="submit_for_verification",
+            record_ref="case-race", message_text="Submit race case",
+        )
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        results = list(pool.map(lambda _: consume(), range(2)))
+    assert sorted(results) == [False, True]
+
+
+def test_expiry_after_approval_prevents_consumption(approval_service):
+    service, repo, digest = approval_service
+    requester = actor(REQUESTER, "field_agent")
+    message = "Submit but approval expires"
+    pending = service.request(
+        requester, "submit_for_verification", "case-expire-approved", message
+    )
+    service.approve(pending.approval_ref, actor(REVIEWER, "reviewer"))
+    later = NOW + timedelta(minutes=11)
+    intent_digest = digest.digest(
+        requester=requester, action="submit_for_verification",
+        record_ref="case-expire-approved", message_text=message,
+    )
+    consumed = repo.consume_approval(
+        requester=requester, action="submit_for_verification",
+        record_ref="case-expire-approved", intent_digest=intent_digest,
+        now=later,
+    )
+    assert consumed is False
+    with connect() as conn:
+        status = conn.execute(
+            "SELECT status FROM public.gateway_approval_requests WHERE id = %s",
+            (pending.approval_ref,),
+        ).fetchone()[0]
+    assert status == "expired"
