@@ -220,14 +220,25 @@ def test_approval_errors_are_non_disclosing_and_backend_errors_are_generic():
     assert "database password" not in response.text
 
 
-def test_decision_requires_active_membership_and_does_not_trust_client_role():
+def test_decision_requires_active_membership():
     client, service, _ = make_client([
         member("reviewer-1", "reviewer", active=False)
     ])
     response = client.post(
         "/internal/approvals/approval-123/approve",
         headers=auth("reviewer-token"),
-        json={"organization_ref": "org-alpha", "role": "reviewer"},
+        json={"organization_ref": "org-alpha"},
+    )
+    assert response.status_code == 404
+    assert service.calls == []
+
+
+def test_decision_rejects_client_supplied_role():
+    client, service, _ = make_client([member("reviewer-1", "reviewer")])
+    response = client.post(
+        "/internal/approvals/approval-123/approve",
+        headers=auth("reviewer-token"),
+        json={"organization_ref": "org-alpha", "role": "system_admin"},
     )
     assert response.status_code == 422
     assert service.calls == []
