@@ -1,4 +1,4 @@
-import { buildCorsHeaders } from "./cors.ts";
+import { buildCorsHeaders } from "./_shared/cors.ts";
 
 Deno.test("allows only exact configured origins", () => {
   const allowed = buildCorsHeaders("https://app.example.test", [
