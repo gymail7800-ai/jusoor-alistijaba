@@ -14,6 +14,7 @@ from .approval_workflow import (
     APPROVER_ROLES,
     ApprovalActor,
     ApprovalError,
+    ApprovalExecution,
     ApprovalRequest,
 )
 from .authorization_policy import can_perform
@@ -341,3 +342,120 @@ class PostgresApprovalRepository:
                 self._event(cur, approval_id, organization_id, requester_id,
                             "consumed", now)
                 return True
+
+    def enqueue_approved_execution(
+        self, *, requester: ApprovalActor, action: str,
+        record_ref: str | None, intent_digest: str, now: datetime,
+    ) -> ApprovalExecution | None:
+        """Consume approval and enqueue execution atomically; safe to retry."""
+        organization_id = self._uuid(requester.organization_ref)
+        requester_id = self._uuid(requester.subject_ref)
+        if action not in APPROVER_ROLES or not can_perform(requester.role, action):
+            return None
+        if len(intent_digest) != 64 or any(c not in "0123456789abcdef" for c in intent_digest):
+            return None
+        with self._connection_factory() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """SELECT id, organization_id, requester_user_id,
+                              approver_user_id, action, record_ref, status,
+                              expires_at, approved_at, consumed_at
+                       FROM public.gateway_approval_requests
+                       WHERE organization_id = %s AND requester_user_id = %s
+                         AND action = %s AND record_ref IS NOT DISTINCT FROM %s
+                         AND intent_digest = %s AND status IN ('approved', 'consumed')
+                       ORDER BY approved_at, created_at
+                       LIMIT 1 FOR UPDATE""",
+                    (organization_id, requester_id, action, record_ref, intent_digest),
+                )
+                row = cur.fetchone()
+                if row is None:
+                    return None
+                request = self._request(row)
+                approval_id = request.approval_ref
+
+                # Recover the original receipt after a lost response. Never
+                # recreate an outbox item for an already consumed approval.
+                if request.status == "consumed":
+                    cur.execute(
+                        """SELECT id, idempotency_key, status
+                           FROM public.gateway_execution_outbox
+                           WHERE approval_id = %s""",
+                        (approval_id,),
+                    )
+                    existing = cur.fetchone()
+                    if existing is None or existing[2] != "queued":
+                        return None
+                    return ApprovalExecution(
+                        execution_ref=str(existing[0]),
+                        idempotency_key=existing[1],
+                        status="queued",
+                    )
+
+                if request.expires_at <= now:
+                    cur.execute(
+                        """UPDATE public.gateway_approval_requests
+                           SET status = 'expired' WHERE id = %s""",
+                        (approval_id,),
+                    )
+                    self._event(cur, approval_id, organization_id, requester_id,
+                                "expired", now)
+                    return None
+                if request.approver_ref is None:
+                    return None
+
+                memberships = self._locked_memberships(
+                    cur, organization_id, [requester_id, request.approver_ref]
+                )
+                requester_membership = memberships.get(requester_id)
+                approver_membership = memberships.get(request.approver_ref)
+                if (
+                    requester_membership != (requester.role, "active")
+                    or approver_membership is None
+                    or approver_membership[1] != "active"
+                    or approver_membership[0] not in APPROVER_ROLES[action]
+                ):
+                    cur.execute(
+                        """UPDATE public.gateway_approval_requests
+                           SET status = 'revoked' WHERE id = %s""",
+                        (approval_id,),
+                    )
+                    self._event(cur, approval_id, organization_id, requester_id,
+                                "revoked", now)
+                    return None
+
+                cur.execute(
+                    """UPDATE public.gateway_approval_requests
+                       SET status = 'consumed', consumed_at = %s
+                       WHERE id = %s AND status = 'approved'
+                       RETURNING id""",
+                    (now, approval_id),
+                )
+                if cur.fetchone() is None:
+                    return None
+                self._event(cur, approval_id, organization_id, requester_id,
+                            "consumed", now)
+
+                idempotency_key = f"approval:{approval_id}"
+                cur.execute(
+                    """INSERT INTO public.gateway_execution_outbox
+                       (approval_id, organization_id, requester_user_id, action,
+                        record_ref, intent_digest, idempotency_key, status)
+                       VALUES (%s, %s, %s, %s, %s, %s, %s, 'queued')
+                       RETURNING id, idempotency_key, status""",
+                    (approval_id, organization_id, requester_id, action,
+                     record_ref, intent_digest, idempotency_key),
+                )
+                execution = cur.fetchone()
+                cur.execute(
+                    """INSERT INTO public.gateway_execution_events
+                       (execution_id, organization_id, event_type,
+                        occurred_at, attempt_number)
+                       VALUES (%s, %s, 'queued', %s, 0)""",
+                    (execution[0], organization_id, now),
+                )
+                return ApprovalExecution(
+                    execution_ref=str(execution[0]),
+                    idempotency_key=execution[1],
+                    status="queued",
+                )
