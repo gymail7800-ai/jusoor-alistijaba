@@ -7,7 +7,7 @@ from jusoor_ai_engine.postgres_langbot_queue_worker import LangBotQueueWorker
 
 EVENT = SimpleNamespace(
     event_id="e" * 64, platform="http_bot", bot_ref="bot-main",
-    actor_ref_hash="a" * 64, session_id="upstream-session-123",
+    actor_ref_hash="a" * 64, session_id_hash="b" * 64,
     session_type="person", message_text="synthetic", attempts=1,
     lease_owner="lease",
 )
