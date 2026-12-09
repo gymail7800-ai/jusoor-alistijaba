@@ -22,7 +22,7 @@ Catalog ACL inspection found the following `SECURITY DEFINER` functions in `publ
 | `notify_telegram()` | `PUBLIC`, `anon`, `authenticated`, `service_role`, `postgres` | Trigger function performs an outbound HTTP request using values from `bot_settings`. It is attached to an INSERT trigger on `site_notifications`. Keep it trigger-only and remove unnecessary direct EXECUTE grants. Verify the notification insert path is tightly authorized and outbound destination/key are protected. |
 | `rls_auto_enable()` | `PUBLIC`, `anon`, `authenticated`, `service_role`, `postgres` | Event-trigger function intended to enable RLS for new public tables. It is not a substitute for per-table policies and should not have public-client execution grants. Confirm the event trigger binding and restrict execution to the database owner/administrator. |
 
-The trigger/event-trigger return types may not be directly callable as ordinary PostgREST RPC endpoints; the ACL findings are still unnecessary exposure and must be corrected deliberately after dependency review.
+Supabase Security Issues independently confirmed that all four functions are callable through PostgREST RPC by `anon` and `authenticated`, including the trigger-returning and event-trigger functions. This is confirmed exposure, not merely a theoretical ACL concern. Remove public-client EXECUTE grants after dependency review.
 
 ### P0 — Sensitive function search_path configuration
 
