@@ -235,7 +235,8 @@ def test_missing_or_failed_human_approval_prevents_dispatch():
 
 def test_ai_agent_cannot_receive_personal_data_or_business_write():
     gateway, _, _, dispatcher = service(
-        principal_value=principal(role="ai_agent")
+        principal_value=principal(role="ai_agent"),
+        classification="personal",
     )
     result = gateway.execute(
         session=session(),
