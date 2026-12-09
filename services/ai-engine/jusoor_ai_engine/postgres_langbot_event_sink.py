@@ -36,7 +36,7 @@ class PostgresLangBotEventSink:
                 cur.execute(
                     """INSERT INTO public.langbot_inbound_events
                        (event_id, platform, bot_ref, actor_ref_hash,
-                        session_id, session_type, message_text)
+                        session_id_hash, session_type, message_text)
                        VALUES (%s, %s, %s, %s, %s, %s, %s)
                        ON CONFLICT (event_id) DO NOTHING""",
                     (
@@ -44,7 +44,7 @@ class PostgresLangBotEventSink:
                         event.platform,
                         event.bot_ref,
                         event.actor_ref_hash,
-                        event.session_id,
+                        event.session_id_hash,
                         event.session_type,
                         event.message_text,
                     ),
