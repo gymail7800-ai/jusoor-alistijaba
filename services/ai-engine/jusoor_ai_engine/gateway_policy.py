@@ -32,6 +32,20 @@ HUMAN_APPROVAL_ACTIONS = frozenset({
 
 AI_ALLOWED_CLASSIFICATIONS = frozenset({"synthetic", "deidentified"})
 
+RECORD_SCOPED_ACTIONS = frozenset({
+    "view_assigned_record",
+    "update_own_draft",
+    "upload_evidence",
+    "submit_for_verification",
+    "verify_gap",
+    "approve_publication",
+    "submit_funding_pledge",
+    "submit_supplier_offer",
+    "compare_supplier_offers",
+    "record_delivery_evidence",
+    "submit_delivery_for_review",
+})
+
 
 class TrustedPrincipal(BaseModel):
     """Internal identity assertion created only after server-side verification."""
@@ -114,11 +128,7 @@ def authorize_gateway_request(
             allowed=False, reason="ai_data_scope_denied",
             requires_human_approval=False,
         )
-    if request.action in {
-        "view_assigned_record",
-        "update_own_draft",
-        "upload_evidence",
-    }:
+    if request.action in RECORD_SCOPED_ACTIONS:
         if request.record_ref is None:
             return GatewayDecision(
                 allowed=False, reason="record_scope_required",
