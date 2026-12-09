@@ -19,6 +19,9 @@ BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'jusoor_langbot_ingress') THEN
     CREATE ROLE jusoor_langbot_ingress NOLOGIN BYPASSRLS;
   END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'jusoor_langbot_worker') THEN
+    CREATE ROLE jusoor_langbot_worker NOLOGIN BYPASSRLS;
+  END IF;
 END
 $roles$;
 
@@ -35,12 +38,18 @@ CREATE TABLE IF NOT EXISTS public.langbot_inbound_events (
   received_at timestamptz NOT NULL DEFAULT now(),
   attempts smallint NOT NULL DEFAULT 0 CHECK (attempts BETWEEN 0 AND 20),
   processed_at timestamptz,
+  lease_owner text CHECK (lease_owner IS NULL OR length(lease_owner) BETWEEN 1 AND 100),
+  lease_expires_at timestamptz,
   last_error_code text CHECK (last_error_code IS NULL OR last_error_code IN (
     'worker_unavailable', 'invalid_event', 'authorization_denied',
     'processing_timeout', 'upstream_unavailable'
   )),
   CONSTRAINT langbot_event_processing_consistent CHECK (
     (status <> 'processed') OR processed_at IS NOT NULL
+  ),
+  CONSTRAINT langbot_event_lease_consistent CHECK (
+    (status = 'processing' AND lease_owner IS NOT NULL AND lease_expires_at IS NOT NULL)
+    OR (status <> 'processing' AND lease_owner IS NULL AND lease_expires_at IS NULL)
   )
 );
 
@@ -57,15 +66,24 @@ GRANT INSERT ON TABLE public.langbot_inbound_events TO jusoor_langbot_ingress;
 -- PostgreSQL requires SELECT on the conflict target for ON CONFLICT DO NOTHING.
 GRANT SELECT (event_id) ON TABLE public.langbot_inbound_events TO jusoor_langbot_ingress;
 
+-- Worker can read only the event envelope and update only lifecycle columns.
+GRANT SELECT (event_id, platform, bot_ref, actor_ref_hash, session_id,
+              session_type, message_text, status, attempts, received_at,
+              lease_expires_at, lease_owner)
+  ON TABLE public.langbot_inbound_events TO jusoor_langbot_worker;
+GRANT UPDATE (status, attempts, processed_at, last_error_code,
+              lease_owner, lease_expires_at)
+  ON TABLE public.langbot_inbound_events TO jusoor_langbot_worker;
+
 COMMIT;
 
 -- REVIEW NOTES:
 -- 1. The ingress role is NOLOGIN and BYPASSRLS; it is privileged but receives
 --    INSERT only. Grant it only to a dedicated trusted server login. Never
 --    grant it to anon/authenticated, service_role, browser code, or AI agents.
--- 2. No worker role is created here. Queue consumers require a separate
---    reviewed SELECT/UPDATE role with row-claiming (FOR UPDATE SKIP LOCKED),
---    lease expiry, bounded retries, and append-only operational audit.
+-- 2. The worker role is NOLOGIN/BYPASSRLS and has column-scoped SELECT/UPDATE
+--    only. Grant it only to a dedicated server login. It has no INSERT/DELETE
+--    or access to other tables. The worker uses leases and bounded attempts.
 -- 3. Message text may contain personal information. Use encryption at rest,
 --    strict retention/deletion schedules, restricted operators, and never log
 --    payloads. Prefer moving sensitive payloads to a separately encrypted store.
