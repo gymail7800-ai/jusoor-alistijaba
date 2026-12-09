@@ -8,6 +8,7 @@ import hashlib
 import hmac
 import re
 import time
+from datetime import datetime, timezone
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -50,12 +51,40 @@ class MockCallbackDraft(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
     session_id: str = Field(min_length=3, max_length=100, pattern=_ID)
     reply_to: str = Field(min_length=3, max_length=100, pattern=_ID)
-    sequence: Literal[1] = 1
-    is_final: Literal[True] = True
-    stream: Literal[False] = False
-    message: list[PlainReply] = Field(min_length=1, max_length=1)
+    sequence: int = Field(ge=1, le=1000)
+    is_final: bool
+    stream: bool
+    message: list[PlainReply] = Field(min_length=1, max_length=16)
+    timestamp: str = Field(min_length=20, max_length=40)
     simulation_only: Literal[True] = True
     delivery_performed: Literal[False] = False
+
+
+class InMemoryIdempotencyWindow:
+    """Bounded process-local replay window for synthetic adapter tests only."""
+
+    def __init__(self, *, ttl_seconds: float = 600, max_entries: int = 4096):
+        if ttl_seconds <= 0 or max_entries < 1:
+            raise ValueError("ttl_seconds and max_entries must be positive")
+        self.ttl_seconds = ttl_seconds
+        self.max_entries = max_entries
+        self._accepted: dict[str, float] = {}
+
+    def reserve(self, key: str, *, now: float) -> Literal["accepted", "duplicate", "overloaded"]:
+        if not isinstance(key, str) or not 1 <= len(key) <= 200:
+            raise ValueError("invalid idempotency key")
+        previous = self._accepted.get(key)
+        if previous is not None and now - previous <= self.ttl_seconds:
+            return "duplicate"
+        self._accepted.pop(key, None)
+        if len(self._accepted) >= self.max_entries:
+            expired = [k for k, t in self._accepted.items() if now - t > self.ttl_seconds]
+            for expired_key in expired[:64]:
+                self._accepted.pop(expired_key, None)
+        if len(self._accepted) >= self.max_entries:
+            return "overloaded"
+        self._accepted[key] = now
+        return "accepted"
 
 
 def verify_langbot_signature(raw_body: bytes, timestamp: str, signature: str,
@@ -94,9 +123,32 @@ def simulate_http_bot_payload(payload: dict, *, event_id: str) -> ChannelSimulat
     return simulate_channel_event(to_synthetic_event(inbound, event_id=event_id))
 
 
-def build_mock_callback_draft(result: ChannelSimulationResult, *,
-                              session_id: str, reply_to: str) -> MockCallbackDraft:
+def build_mock_callback_draft(
+    result: ChannelSimulationResult,
+    *,
+    session_id: str,
+    reply_to: str,
+    sequence: int = 1,
+    is_final: bool = True,
+    stream: bool = False,
+) -> MockCallbackDraft:
+    """Build one ordered callback-shaped draft; never sends it."""
     return MockCallbackDraft(
-        session_id=session_id, reply_to=reply_to,
+        session_id=session_id,
+        reply_to=reply_to,
+        sequence=sequence,
+        is_final=is_final,
+        stream=stream,
         message=[PlainReply(text=result.response_draft)],
+        timestamp=datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
+    )
+
+
+def verify_langbot_callback_signature(
+    raw_body: bytes, timestamp: str, signature: str, outbound_secret: str,
+    *, now: int | None = None,
+) -> bool:
+    """Verify a simulated outbound callback using LangBot's same HMAC scheme."""
+    return verify_langbot_signature(
+        raw_body, timestamp, signature, outbound_secret, now=now
     )
