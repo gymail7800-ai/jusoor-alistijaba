@@ -8,6 +8,7 @@ jusoor_langbot_worker on a dedicated server-only login.
 from __future__ import annotations
 
 from collections.abc import Awaitable, Callable
+import secrets
 from dataclasses import dataclass
 from typing import Any
 
@@ -141,10 +142,10 @@ class LangBotQueueWorker:
         self._max_attempts = max_attempts
 
     async def process_one(
-        self,
-        lease_owner: str,
-        handler: Callable[[ClaimedLangBotEvent], Awaitable[None]],
+        self, handler: Callable[[ClaimedLangBotEvent], Awaitable[None]]
     ) -> str:
+        # A fresh unpredictable lease token prevents stale-worker acknowledgements.
+        lease_owner = secrets.token_hex(32)
         event = await run_in_threadpool(
             self._repository.claim_one,
             lease_owner,
