@@ -17,6 +17,7 @@ from jusoor_ai_engine.postgres_approval_repository import (
     HmacApprovalDigest,
     PostgresApprovalRepository,
 )
+from jusoor_ai_engine.gateway_policy import TrustedPrincipal
 
 pytestmark = pytest.mark.skipif(
     not os.getenv("JUSOOR_TEST_DSN"),
@@ -46,6 +47,14 @@ def actor(subject, role, organization=ORG):
     return ApprovalActor(
         subject_ref=subject, organization_ref=organization,
         role=role, membership_active=True,
+    )
+
+
+def gateway_actor(subject, role, organization=ORG):
+    return TrustedPrincipal(
+        subject_ref=subject, organization_ref=organization, role=role,
+        authentication_method="supabase_jwt", membership_active=True,
+        channel_binding_verified=True,
     )
 
 
@@ -98,7 +107,7 @@ def test_request_approval_and_one_time_consumption_is_atomic(approval_service):
     assert approved.approver_ref == REVIEWER
 
     assert service.consume_approval(
-        requester=requester, organization_ref=ORG, action="submit_for_verification",
+        requester=gateway_actor(REQUESTER, "field_agent"), organization_ref=ORG, action="submit_for_verification",
         record_ref="case-100", message_text="Submit case 100 for independent review",
     ) is True
     assert service.consume_approval(
