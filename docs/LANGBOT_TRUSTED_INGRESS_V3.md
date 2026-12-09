@@ -79,3 +79,8 @@ These are FastAPI tests with an in-memory test sink and synthetic payloads.
 They do not prove a live LangBot integration, durable database idempotency,
 Supabase membership resolution, queue processing, callback delivery, or
 production security.
+
+
+## PostgreSQL durable inbox extension
+
+The `PostgresLangBotEventSink` source adapter now implements the durable `accept_once` contract with a parameterized `INSERT ... ON CONFLICT DO NOTHING`. The dedicated `jusoor_langbot_ingress` role in the draft schema has INSERT-only access. The adapter runs synchronous DB-API work in a worker thread and requires an injected connection factory. An ephemeral PostgreSQL 16 CI workflow checks the schema grants and exercises real database duplicate suppression with synthetic records. This remains a draft and CI-only; no live database has been changed. The queue worker/lease/retry lifecycle is still unimplemented.
