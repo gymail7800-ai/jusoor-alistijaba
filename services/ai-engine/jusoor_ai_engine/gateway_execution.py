@@ -70,7 +70,7 @@ class HumanApprovalAuthority(Protocol):
     """
     def consume_approval(
         self, *, requester: TrustedPrincipal, organization_ref: str,
-        action: str, record_ref: str | None,
+        action: str, record_ref: str | None, message_text: str,
     ) -> bool: ...
 
 
@@ -182,6 +182,7 @@ class GatewayExecutionService:
                     organization_ref=request.organization_ref,
                     action=request.action,
                     record_ref=request.record_ref,
+                    message_text=message_text,
                 ) is True
             except Exception:
                 approved = False
