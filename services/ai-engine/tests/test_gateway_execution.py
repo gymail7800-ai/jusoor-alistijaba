@@ -106,7 +106,7 @@ class Approvals:
         return ApprovalExecution(
             execution_ref="synthetic-execution-001",
             idempotency_key="approval:synthetic-approval-001",
-            status="queued",
+            status=self.status,
         )
 
 
@@ -339,3 +339,19 @@ def test_execution_intent_rejects_arbitrary_action_names():
         ExecutionIntent(
             organization_ref="org-alpha", action="run_shell",
         )
+
+
+
+def test_gateway_replay_reports_existing_execution_state_without_dispatch():
+    approvals = Approvals(allowed=True)
+    approvals.status = "succeeded"
+    dispatcher = Dispatcher()
+    gateway = make_gateway(approvals=approvals, dispatcher=dispatcher)
+    result = gateway.execute(
+        principal(), intent("submit_for_verification", record_ref="case-001"),
+        message_text="Submit this verified case",
+    )
+    assert result.executed is False
+    assert result.reason == "execution_succeeded"
+    assert result.execution_status == "succeeded"
+    assert dispatcher.calls == []
