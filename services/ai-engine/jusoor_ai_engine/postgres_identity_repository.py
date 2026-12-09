@@ -66,32 +66,38 @@ class PostgresIdentityRepository:
         ]
 
     def list_bindings_for_organization(
-        self, organization_ref: str, subject_ref: str | None = None
+        self, organization_ref: str, requester_ref: str
     ):
-        """List binding metadata for an organization; never exposes raw actor IDs.
+        """List only the caller's links, or all links for an active system admin.
 
-        This method uses the dedicated read-only identity connection. The caller
-        must enforce active membership and owner/admin visibility before returning
-        any records to a client.
+        Membership status and the system-admin role are rechecked by this SQL
+        query itself, avoiding a stale authorization decision between the API
+        check and inventory read.
         """
-        if not isinstance(organization_ref, str) or not organization_ref.strip():
-            return []
-        if subject_ref is not None and (
-            not isinstance(subject_ref, str) or not subject_ref.strip()
-        ):
+        if not all(isinstance(value, str) and value.strip() for value in (
+            organization_ref, requester_ref
+        )):
             return []
 
         query = """
-            SELECT id::text, organization_id::text, user_id::text, platform,
-                   bot_ref, actor_ref_hash, status, activated_by::text, activated_at
-            FROM public.channel_bindings
-            WHERE organization_id = %s::uuid
-              AND (%s::uuid IS NULL OR user_id = %s::uuid)
-            ORDER BY created_at DESC, id
+            SELECT b.id::text, b.organization_id::text, b.user_id::text,
+                   b.platform, b.bot_ref, b.actor_ref_hash, b.status,
+                   b.activated_by::text, b.activated_at
+            FROM public.channel_bindings AS b
+            JOIN public.organization_memberships AS caller
+              ON caller.organization_id = b.organization_id
+             AND caller.user_id = %s::uuid
+             AND caller.status = 'active'
+            WHERE b.organization_id = %s::uuid
+              AND (
+                b.user_id = caller.user_id
+                OR caller.role = 'system_admin'
+              )
+            ORDER BY b.created_at DESC, b.id
         """
         with self._connection_factory() as connection:
             with connection.cursor() as cursor:
-                cursor.execute(query, (organization_ref, subject_ref, subject_ref))
+                cursor.execute(query, (requester_ref, organization_ref))
                 rows = cursor.fetchall()
 
         from .identity_lifecycle import ChannelBindingLifecycleRecord
