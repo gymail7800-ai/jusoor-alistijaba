@@ -14,7 +14,7 @@ from typing import Any
 
 from starlette.concurrency import run_in_threadpool
 
-from .channel_sessions import HmacUpstreamSessionHasher, PostgresChannelSessionRepository, SessionError
+from .channel_sessions import PostgresChannelSessionRepository
 
 
 _ALLOWED_ERRORS = {
@@ -32,7 +32,7 @@ class ClaimedLangBotEvent:
     platform: str
     bot_ref: str
     actor_ref_hash: str
-    session_id: str
+    session_id_hash: str
     session_type: str
     message_text: str
     attempts: int
@@ -139,13 +139,11 @@ class LangBotQueueWorker:
         lease_seconds: int = 60,
         max_attempts: int = 5,
         session_guard: PostgresChannelSessionRepository | None = None,
-        session_hasher: HmacUpstreamSessionHasher | None = None,
     ) -> None:
         self._repository = repository
         self._lease_seconds = lease_seconds
         self._max_attempts = max_attempts
         self._session_guard = session_guard
-        self._session_hasher = session_hasher
 
     async def process_one_authorized(
         self, handler: Callable[[ClaimedLangBotEvent, Any], Awaitable[None]]
@@ -166,22 +164,19 @@ class LangBotQueueWorker:
         )
         if event is None:
             return "empty"
-        if self._session_guard is None or self._session_hasher is None:
+        if self._session_guard is None:
             await run_in_threadpool(
                 self._repository.retry, event.event_id, lease_owner,
                 "authorization_denied",
             )
             return "session_guard_unavailable"
         try:
-            session_hash = self._session_hasher.digest(
-                event.platform, event.bot_ref, event.session_id
-            )
             authorized_session = await run_in_threadpool(
                 self._session_guard.authorize_and_touch,
                 platform=event.platform,
                 bot_ref=event.bot_ref,
                 actor_ref_hash=event.actor_ref_hash,
-                upstream_session_hash=session_hash,
+                upstream_session_hash=event.session_id_hash,
             )
         except Exception:
             changed = await run_in_threadpool(
