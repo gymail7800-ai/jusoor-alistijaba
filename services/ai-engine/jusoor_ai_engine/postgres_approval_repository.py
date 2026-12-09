@@ -365,7 +365,8 @@ class PostgresApprovalRepository:
                        WHERE organization_id = %s AND requester_user_id = %s
                          AND action = %s AND record_ref IS NOT DISTINCT FROM %s
                          AND intent_digest = %s AND status IN ('approved', 'consumed')
-                       ORDER BY approved_at, created_at
+                       ORDER BY CASE WHEN status = 'approved' THEN 0 ELSE 1 END,
+                                approved_at DESC, created_at DESC
                        LIMIT 1 FOR UPDATE""",
                     (organization_id, requester_id, action, record_ref, intent_digest),
                 )
