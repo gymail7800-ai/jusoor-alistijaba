@@ -71,14 +71,14 @@ def test_request_is_bound_to_record_and_expires_in_ten_minutes():
 def test_requester_cannot_request_action_outside_role_capability():
     approval_service, repo, _ = service()
     with pytest.raises(ApprovalError):
-        service.request(actor("field-user"), "manage_members", None, "Manage")
+        approval_service.request(actor("field-user"), "manage_members", None, "Manage")
     assert repo.requests == []
 
 
 def test_record_bound_actions_require_record_reference():
     approval_service, repo, _ = service()
     with pytest.raises(ApprovalError):
-        service.request(
+        approval_service.request(
             actor("field-user"), "submit_for_verification", None, "Submit"
         )
     assert repo.requests == []
@@ -87,7 +87,7 @@ def test_record_bound_actions_require_record_reference():
 def test_invalid_and_inactive_actors_are_rejected():
     approval_service, repo, _ = service()
     with pytest.raises(ApprovalError):
-        service.request(
+        approval_service.request(
             actor("inactive").model_copy(update={"membership_active": False}),
             "submit_for_verification", "case-001", "Submit",
         )
