@@ -159,12 +159,16 @@ class PostgresApprovalRepository:
                 if request.expires_at <= now:
                     cur.execute(
                         """UPDATE public.gateway_approval_requests
-                           SET status = 'expired' WHERE id = %s""",
+                           SET status = 'expired' WHERE id = %s
+                           RETURNING id, organization_id, requester_user_id,
+                                     approver_user_id, action, record_ref, status,
+                                     expires_at, approved_at, consumed_at""",
                         (approval_id,),
                     )
+                    expired_row = cur.fetchone()
                     self._event(cur, approval_id, organization_id, approver_id,
                                 "expired", now)
-                    raise ApprovalError("approval request expired")
+                    return self._request(expired_row)
                 if request.requester_ref == approver_id:
                     raise ApprovalError("requester cannot approve own action")
                 memberships = self._locked_memberships(
@@ -175,6 +179,7 @@ class PostgresApprovalRepository:
                 if (
                     requester_membership is None
                     or requester_membership[1] != "active"
+                    or not can_perform(requester_membership[0], request.action)
                     or approver_membership is None
                     or approver_membership[1] != "active"
                     or approver_membership[0] not in APPROVER_ROLES[request.action]
@@ -194,6 +199,61 @@ class PostgresApprovalRepository:
                 self._event(cur, approval_id, organization_id, approver_id,
                             "approved", now)
                 return self._request(approved_row)
+
+
+    def reject_request(
+        self, *, approval_ref: str, approver: ApprovalActor, now: datetime,
+    ) -> ApprovalRequest:
+        approval_id = self._uuid(approval_ref)
+        organization_id = self._uuid(approver.organization_ref)
+        approver_id = self._uuid(approver.subject_ref)
+        with self._connection_factory() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """SELECT id, organization_id, requester_user_id,
+                              approver_user_id, action, record_ref, status,
+                              expires_at, approved_at, consumed_at
+                       FROM public.gateway_approval_requests
+                       WHERE id = %s AND organization_id = %s
+                       FOR UPDATE""",
+                    (approval_id, organization_id),
+                )
+                row = cur.fetchone()
+                if row is None:
+                    raise ApprovalError("approval request unavailable")
+                request = self._request(row)
+                if request.status != "pending":
+                    raise ApprovalError("approval request is no longer pending")
+                if request.requester_ref == approver_id:
+                    raise ApprovalError("requester cannot reject own action")
+                memberships = self._locked_memberships(
+                    cur, organization_id, [request.requester_ref, approver_id]
+                )
+                requester_membership = memberships.get(request.requester_ref)
+                approver_membership = memberships.get(approver_id)
+                if (
+                    requester_membership is None
+                    or requester_membership[1] != "active"
+                    or not can_perform(requester_membership[0], request.action)
+                    or approver_membership is None
+                    or approver_membership[1] != "active"
+                    or approver_membership[0] not in APPROVER_ROLES[request.action]
+                    or approver_membership[0] != approver.role
+                ):
+                    raise ApprovalError("independent eligible approver required")
+                cur.execute(
+                    """UPDATE public.gateway_approval_requests
+                       SET status = 'rejected'
+                       WHERE id = %s
+                       RETURNING id, organization_id, requester_user_id,
+                                 approver_user_id, action, record_ref, status,
+                                 expires_at, approved_at, consumed_at""",
+                    (approval_id,),
+                )
+                rejected_row = cur.fetchone()
+                self._event(cur, approval_id, organization_id, approver_id,
+                            "rejected", now)
+                return self._request(rejected_row)
 
     def consume_approval(
         self, *, requester: ApprovalActor, action: str,
