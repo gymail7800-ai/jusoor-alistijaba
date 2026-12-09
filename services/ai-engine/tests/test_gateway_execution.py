@@ -46,7 +46,6 @@ def intent(**overrides):
     values = {
         "organization_ref": "org-alpha",
         "action": "create_draft",
-        "data_classification": "deidentified",
     }
     values.update(overrides)
     return ExecutionIntent.model_validate(values)
@@ -74,6 +73,18 @@ class RecordAccess:
         return self.allowed
 
 
+class Classifier:
+    def __init__(self, classification="deidentified", error=False):
+        self.classification = classification
+        self.error = error
+        self.calls = []
+    def classify_request(self, principal, action, record_ref):
+        self.calls.append((principal.subject_ref, action, record_ref))
+        if self.error:
+            raise RuntimeError("private classification failure")
+        return self.classification
+
+
 class Approvals:
     def __init__(self, allowed=True, error=False):
         self.allowed = allowed
@@ -98,13 +109,16 @@ class Dispatcher:
 
 
 def service(*, principal_value=None, principal_error=False, record=True,
+            classification="deidentified", classification_error=False,
             approval=True, approval_error=False, dispatch_error=False):
     records = RecordAccess(allowed=record)
+    classifier = Classifier(classification, classification_error)
     approvals = Approvals(allowed=approval, error=approval_error)
     dispatcher = Dispatcher(error=dispatch_error)
     gateway = GatewayExecutionService(
         principal_resolver=PrincipalLookup(principal_value, principal_error),
         record_access=records,
+        data_classification=classifier,
         approvals=approvals,
         dispatcher=dispatcher,
     )
@@ -225,13 +239,31 @@ def test_ai_agent_cannot_receive_personal_data_or_business_write():
     )
     result = gateway.execute(
         session=session(),
-        intent=intent(
-            action="submit_advisory_draft", data_classification="personal"
-        ),
+        intent=intent(action="submit_advisory_draft"),
         message_text="Summarize beneficiary details",
     )
     assert result.executed is False
     assert result.reason == "ai_data_scope_denied"
+    assert dispatcher.calls == []
+
+
+def test_ai_agent_cannot_inject_data_classification():
+    from pydantic import ValidationError
+    import pytest
+    with pytest.raises(ValidationError):
+        ExecutionIntent(
+            organization_ref="org-alpha", action="submit_advisory_draft",
+            data_classification="deidentified",
+        )
+
+
+def test_classification_failure_fails_closed_before_dispatch():
+    gateway, _, _, dispatcher = service(classification_error=True)
+    result = gateway.execute(
+        session=session(), intent=intent(), message_text="Create draft"
+    )
+    assert result.executed is False
+    assert result.reason == "invalid_execution_intent"
     assert dispatcher.calls == []
 
 
