@@ -64,6 +64,9 @@ def gateway_actor(subject, role, organization=ORG):
 @pytest.fixture()
 def approval_service():
     with connect() as conn:
+        # Keep each test isolated: older queued rows must not be claimed by a
+        # later worker test in this same disposable PostgreSQL database.
+        conn.execute("TRUNCATE TABLE public.gateway_execution_events, public.gateway_execution_outbox")
         conn.execute(
             "INSERT INTO auth.users(id) VALUES (%s), (%s), (%s) ON CONFLICT DO NOTHING",
             (REVIEWER, DONOR, "00000000-0000-4000-8000-000000000005"),
