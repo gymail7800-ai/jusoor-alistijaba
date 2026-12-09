@@ -1,13 +1,12 @@
 from datetime import datetime, timedelta, timezone
 
 from jusoor_ai_engine.channel_linking import (
-    ChannelLinkService, LinkChallenge, LinkCompletion,
+    ChannelLinkService, LinkChallenge, LinkCompletion, VerifiedLinkAccount,
 )
 from jusoor_ai_engine.identity_lifecycle import HmacActorHasher
-from jusoor_ai_engine.identity_resolver import VerifiedIdentity
 
 NOW = datetime(2026, 12, 9, 20, 0, tzinfo=timezone.utc)
-IDENTITY = VerifiedIdentity(
+IDENTITY = VerifiedLinkAccount(
     subject_ref="00000000-0000-4000-8000-000000000001",
     organization_ref="10000000-0000-4000-8000-000000000001",
     role="field_agent",
@@ -39,8 +38,7 @@ class FakeRepository:
             return LinkCompletion("scope_mismatch")
         if challenge_hash in {x["hash"] for x in self.bindings}:
             return LinkCompletion("replayed")
-        binding = {"hash": challenge_hash, "actor_hash": actor_ref_hash}
-        self.bindings.append(binding)
+        self.bindings.append({"hash": challenge_hash, "actor_hash": actor_ref_hash})
         return LinkCompletion("linked", "binding-test-id")
 
 
@@ -59,6 +57,32 @@ def test_issue_returns_one_time_token_but_persists_only_hmac_digest():
     stored = next(iter(repo.challenges))
     assert stored != token
     assert len(stored) == 64
+
+
+def test_issue_does_not_require_an_existing_channel_binding():
+    repo = FakeRepository()
+    account = VerifiedLinkAccount(
+        subject_ref=IDENTITY.subject_ref,
+        organization_ref=IDENTITY.organization_ref,
+        role="field_agent",
+        membership_active=True,
+    )
+    assert service(repo).issue(account, platform="telegram", bot_ref="bot-main")
+
+
+def test_inactive_account_cannot_issue_link_challenge():
+    repo = FakeRepository()
+    account = VerifiedLinkAccount(
+        subject_ref=IDENTITY.subject_ref,
+        organization_ref=IDENTITY.organization_ref,
+        role="field_agent",
+        membership_active=False,
+    )
+    try:
+        service(repo).issue(account, platform="telegram", bot_ref="bot-main")
+        assert False, "inactive membership must be denied"
+    except ValueError:
+        pass
 
 
 def test_private_chat_link_creates_binding_with_actor_digest_only():
@@ -89,8 +113,7 @@ def test_group_chat_and_wrong_bot_scope_are_rejected():
 
 def test_expired_challenge_is_rejected():
     repo = FakeRepository()
-    svc = service(repo)
-    token = svc.issue(IDENTITY, platform="telegram", bot_ref="bot-main")
+    token = service(repo).issue(IDENTITY, platform="telegram", bot_ref="bot-main")
     later = NOW + timedelta(minutes=6)
     result = service(repo, lambda: later).complete_from_trusted_webhook(
         token, platform="telegram", bot_ref="bot-main",
