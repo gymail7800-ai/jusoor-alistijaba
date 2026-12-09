@@ -25,7 +25,7 @@ class ChannelSimulationResult(BaseModel):
 
     status: Literal["simulated"] = "simulated"
     event_id: str
-    channel: Literal["telegram", "web"]
+    channel: Literal["telegram", "web", "http_bot"]
     response_draft: str
     requires_human_approval: Literal[True] = True
     writes_performed: Literal[False] = False
