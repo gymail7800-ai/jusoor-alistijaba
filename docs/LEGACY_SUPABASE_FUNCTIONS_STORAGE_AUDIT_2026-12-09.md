@@ -44,6 +44,16 @@ A trigger named `trg_audit_events_append_only` invokes `prevent_audit_events_mut
 
 The earlier audit identified broad `anon`/`authenticated` table grants on business tables. RLS policies and SQL privileges are separate controls: a restrictive RLS policy does not justify unnecessary table-level INSERT/UPDATE/DELETE/TRUNCATE grants. Review grants table-by-table and privilege-by-privilege after the application access model is finalized.
 
+### Additional Supabase security lint results (2026-12-09)
+
+The live Supabase security check independently reported:
+- Four `SECURITY DEFINER` functions callable by both `anon` and `authenticated` through PostgREST RPC (matching the ACL findings above).
+- Leaked-password protection disabled in Supabase Auth.
+- `pg_net` installed in the `public` schema.
+- `public.prevent_audit_events_mutation()` has a mutable `search_path`.
+
+These are lint findings, not proof that an attacker has exploited the project. They require a reviewed remediation plan. Auth settings and extension placement were not changed.
+
 ## Required remediation sequence (not executed)
 
 1. Snapshot current schema, ACLs, policies, triggers, and function definitions in a controlled migration review.
