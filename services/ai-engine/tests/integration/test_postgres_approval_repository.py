@@ -660,7 +660,7 @@ def test_definitive_worker_failure_is_terminal_and_audited(approval_service):
 
 
 def test_new_identical_intent_uses_new_approved_request_not_old_consumed_receipt(approval_service):
-    service, _, _ = approval_service
+    service, repository, _ = approval_service
     requester = actor(REQUESTER, "field_agent")
     principal = gateway_actor(REQUESTER, "field_agent")
     message = "Submit identical synthetic case"
@@ -676,7 +676,11 @@ def test_new_identical_intent_uses_new_approved_request_not_old_consumed_receipt
     second = service.request(
         requester, "submit_for_verification", "case-identical", message
     )
-    service.approve(second.approval_ref, actor(REVIEWER, "reviewer"))
+    repository.approve_request(
+        approval_ref=second.approval_ref,
+        approver=actor(REVIEWER, "reviewer"),
+        now=NOW + timedelta(seconds=1),
+    )
     second_receipt = service.enqueue_approved_execution(
         requester=principal, organization_ref=ORG,
         action="submit_for_verification", record_ref="case-identical",
