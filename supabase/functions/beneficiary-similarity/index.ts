@@ -25,6 +25,43 @@ function env(name: string): string {
   return value;
 }
 
+function defaultKeyFromJson(name: string): string | null {
+  const raw = Deno.env.get(name);
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw);
+    return typeof parsed.default === "string" ? parsed.default : null;
+  } catch {
+    return null;
+  }
+}
+
+async function readBoundedBody(req: Request, maxBytes: number): Promise<string> {
+  const reader = req.body?.getReader();
+  if (!reader) return "";
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > maxBytes) {
+      await reader.cancel();
+      throw new RangeError("payload_too_large");
+    }
+    chunks.push(value);
+  }
+
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder().decode(bytes);
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { status: 204, headers: corsHeaders });
@@ -42,12 +79,12 @@ Deno.serve(async (req: Request) => {
 
   let input;
   try {
-    const rawBody = await req.text();
-    if (rawBody.length > 4096) {
-      return jsonResponse({ error: "payload_too_large" }, 413);
-    }
+    const rawBody = await readBoundedBody(req, 4096);
     input = parseSimilarityInput(JSON.parse(rawBody));
   } catch (error) {
+    if (error instanceof RangeError) {
+      return jsonResponse({ error: "payload_too_large" }, 413);
+    }
     if (error instanceof InputValidationError || error instanceof SyntaxError) {
       return jsonResponse({ error: "invalid_request" }, 400);
     }
@@ -56,8 +93,13 @@ Deno.serve(async (req: Request) => {
 
   try {
     const projectUrl = env("SUPABASE_URL");
-    const anonKey = env("SUPABASE_ANON_KEY");
-    const serviceRoleKey = env("SUPABASE_SERVICE_ROLE_KEY");
+    const anonKey = Deno.env.get("SUPABASE_ANON_KEY") ??
+      defaultKeyFromJson("SUPABASE_PUBLISHABLE_KEYS");
+    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ??
+      defaultKeyFromJson("SUPABASE_SECRET_KEYS");
+    if (!anonKey || !serviceRoleKey) {
+      throw new Error("Missing Supabase publishable/secret server environment");
+    }
 
     // Verify the bearer token against Supabase Auth. Never trust browser-stored roles.
     const authClient = createClient(projectUrl, anonKey, {
