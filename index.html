@@ -272,16 +272,25 @@
         </div>
       </div>
     </section>
-  <section id="jusoor-transparency-ledger" class="max-w-6xl mx-auto px-4 pb-8 mt-6" dir="rtl">
+<section id="jusoor-transparency-ledger" class="max-w-6xl mx-auto px-4 pb-8 mt-6" dir="rtl">
       <div class="card p-5 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 class="text-base font-extrabold text-slate-900">سجل النفقات والبلاغات الشفاف</h2>
-            <p class="text-xs text-slate-500">متابعة مصروفات الإغاثة وحالة اعتمادها وإرسال الملاحظات الميدانية</p>
+            <h2 class="text-base font-extrabold text-slate-900">سجل النفقات والرادار الشفاف</h2>
+            <p class="text-xs text-slate-500">متابعة المخصّص مقابل المصروف الفعلي، المواعيد العاجلة، وتصدير التقارير</p>
           </div>
-          <span class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">رقابة مجتمعية</span>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" id="trExportCsvBtn" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold">تصدير CSV</button>
+            <button type="button" id="trPrintPdfBtn" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold">طباعة / PDF</button>
+            <span class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">رقابة مجتمعية</span>
+          </div>
         </div>
+        <div id="transparencySummaryBar" class="grid grid-cols-3 gap-2 text-xs"></div>
         <div id="transparencyExpensesList" class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs"></div>
+        <div class="p-3 rounded-xl border border-amber-200 bg-amber-50/50 space-y-2">
+          <div class="text-xs font-extrabold text-amber-900">رادار المواعيد العاجلة (توزيعات وتقارير)</div>
+          <div id="transparencyDeadlineRadar" class="grid grid-cols-1 md:grid-cols-3 gap-2 text-xs"></div>
+        </div>
         <form id="transparencyReportForm" class="p-3 rounded-xl border border-slate-200 bg-slate-50/70 space-y-2.5">
           <div class="text-xs font-bold text-slate-800">إرسال بلاغ أو ملاحظة شفافة (يحفظ محلياً على جهازك)</div>
           <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
@@ -292,7 +301,7 @@
         </form>
         <div id="transparencyReportsList" class="space-y-2 text-xs"></div>
       </div>
-    </section>
+</section>
   </main>
 
   <footer class="bg-white border-t border-slate-200 py-4 px-4 text-center text-xs text-slate-500">
@@ -772,34 +781,96 @@ function applyTheme(theme) { const isDark = theme === 'dark'; document.documentE
       await flushOfflineQueue(false);
     });
   benState.verifiedUsers = benState.verifiedUsers || new Set(); benState.adminUsers = benState.adminUsers || []; benState.adminComplaints = benState.adminComplaints || []; async function handleMagicLinkLogin() { const fb = document.getElementById('authFeedback'); const emailEl = document.getElementById('loginEmail') || document.querySelector('input[type="email"]'); const email = emailEl ? emailEl.value.trim() : ''; if (!email) { if (fb) { fb.textContent = 'يرجى إدخال بريدك الإلكتروني أولاً لإرسال رابط الدخول السريع.'; fb.className = 'p-3 rounded-xl text-xs font-bold border bg-rose-50 border-rose-200 text-rose-800'; } if (emailEl) { emailEl.focus(); if (typeof emailEl.scrollIntoView === 'function') emailEl.scrollIntoView({ behavior: 'smooth', block: 'center' }); } return; } if (!sb) { if (fb) { fb.textContent = 'خدمة Supabase غير مفعلة حالياً.'; fb.className = 'p-3 rounded-xl text-xs font-bold border bg-rose-50 border-rose-200 text-rose-800'; } return; } if (fb) { fb.textContent = 'جاري إرسال رابط الدخول السريع إلى بريدك الإلكتروني...'; fb.className = 'p-3 rounded-xl text-xs font-bold border bg-sky-50 border-sky-200 text-sky-800'; } try { const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: window.location.origin + window.location.pathname } }); if (error) throw error; if (fb) { fb.textContent = '✅ تم إرسال رابط الدخول السريع (Magic Link) إلى بريدك الإلكتروني (' + email + '). يرجى فتح بريدك والضغط على الرابط لإتمام تسجيل الدخول.'; fb.className = 'p-3 rounded-xl text-xs font-bold border bg-emerald-50 border-emerald-200 text-emerald-800'; } } catch (err) { if (fb) { fb.textContent = 'تعذر إرسال رابط الدخول السريع: ' + (err?.message || err || ''); fb.className = 'p-3 rounded-xl text-xs font-bold border bg-rose-50 border-rose-200 text-rose-800'; } } } 
-(function initJusoorTransparency() {
+  (function initJusoorTransparency() {
     const STORAGE_KEY = 'jusoor_transparency_reports_v1';
     const sampleExpenses = [
-      { project: 'مخيم الشعب - عدن', category: 'سلال غذائية طارئة', amount: '2,400 دولار', status: 'معتمد' },
-      { project: 'تجمع مأرب الشمالي', category: 'مياه شرب وصهاريج', amount: '1,150 دولار', status: 'معتمد' },
-      { project: 'مركز إيواء تعز', category: 'مستلزمات إيواء وبطانيات', amount: '980 دولار', status: 'قيد المراجعة' }
+      { project: 'مخيم الشعب - عدن', category: 'سلال غذائية طارئة', allocated: 3000, spent: 2400, status: 'معتمد' },
+      { project: 'تجمع مأرب الشمالي', category: 'مياه شرب وصهاريج', allocated: 1500, spent: 1150, status: 'معتمد' },
+      { project: 'مركز إيواء تعز', category: 'مستلزمات إيواء وبطانيات', allocated: 1200, spent: 980, status: 'قيد المراجعة' }
+    ];
+    const deadlineRadar = [
+      { title: 'توزيع سلال غذائية - مخيم الشعب', due: 'خلال 48 ساعة', level: 'عاجل' },
+      { title: 'إغلاق حصر الاحتياج - مأرب', due: 'خلال 4 أيام', level: 'قريب' },
+      { title: 'مراجعة فواتير الإيواء - تعز', due: 'خلال 7 أيام', level: 'مجدول' }
     ];
     function renderTransparency() {
+      const sumEl = document.getElementById('transparencySummaryBar');
       const expEl = document.getElementById('transparencyExpensesList');
+      const radEl = document.getElementById('transparencyDeadlineRadar');
       const repEl = document.getElementById('transparencyReportsList');
+      if (sumEl) {
+        sumEl.replaceChildren();
+        const totalAlloc = sampleExpenses.reduce((s, x) => s + x.allocated, 0);
+        const totalSpent = sampleExpenses.reduce((s, x) => s + x.spent, 0);
+        const totalRem = totalAlloc - totalSpent;
+        [
+          { label: 'إجمالي المخصّص', val: totalAlloc.toLocaleString('en-US') + ' $', cls: 'bg-slate-50 border-slate-200 text-slate-900' },
+          { label: 'المصروف الفعلي', val: totalSpent.toLocaleString('en-US') + ' $', cls: 'bg-emerald-50 border-emerald-200 text-emerald-800' },
+          { label: 'الرصيد المتبقي', val: totalRem.toLocaleString('en-US') + ' $', cls: 'bg-sky-50 border-sky-200 text-sky-800' }
+        ].forEach(k => {
+          const box = document.createElement('div');
+          box.className = 'p-2.5 rounded-xl border text-center ' + k.cls;
+          const lbl = document.createElement('div');
+          lbl.className = 'text-[11px] opacity-80 font-semibold';
+          lbl.textContent = k.label;
+          const val = document.createElement('div');
+          val.className = 'text-sm font-extrabold mt-0.5';
+          val.textContent = k.val;
+          box.append(lbl, val);
+          sumEl.appendChild(box);
+        });
+      }
       if (expEl) {
         expEl.replaceChildren();
         sampleExpenses.forEach(item => {
+          const rem = Math.max(0, item.allocated - item.spent);
+          const pct = Math.min(100, Math.round((item.spent / item.allocated) * 100));
           const card = document.createElement('div');
-          card.className = 'p-3 rounded-xl border border-slate-200 bg-white space-y-1';
+          card.className = 'p-3 rounded-xl border border-slate-200 bg-white space-y-1.5';
           const title = document.createElement('div');
           title.className = 'font-extrabold text-slate-900';
           title.textContent = item.project;
-          const meta = document.createElement('div');
-          meta.className = 'text-slate-600';
-          meta.textContent = item.category + ' — ' + item.amount;
+          const cat = document.createElement('div');
+          cat.className = 'text-slate-500';
+          cat.textContent = item.category;
+          const nums = document.createElement('div');
+          nums.className = 'text-slate-700 font-semibold';
+          nums.textContent = 'المصروف: ' + item.spent + '$ / المخصّص: ' + item.allocated + '$ (متبقي: ' + rem + '$)';
+          const barWrap = document.createElement('div');
+          barWrap.className = 'w-full h-2 rounded-full bg-slate-100 overflow-hidden';
+          const barFill = document.createElement('div');
+          barFill.className = 'h-full bg-emerald-500';
+          barFill.style.width = pct + '%';
+          barWrap.appendChild(barFill);
           const badge = document.createElement('span');
           badge.className = item.status === 'معتمد'
             ? 'inline-block px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 font-bold'
             : 'inline-block px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 font-bold';
-          badge.textContent = item.status;
-          card.append(title, meta, badge);
+          badge.textContent = item.status + ' (' + pct + '%)';
+          card.append(title, cat, nums, barWrap, badge);
           expEl.appendChild(card);
+        });
+      }
+      if (radEl) {
+        radEl.replaceChildren();
+        deadlineRadar.forEach(d => {
+          const row = document.createElement('div');
+          row.className = 'p-2.5 rounded-lg border border-amber-200 bg-white flex items-center justify-between gap-2';
+          const info = document.createElement('div');
+          const t = document.createElement('div');
+          t.className = 'font-bold text-slate-800';
+          t.textContent = d.title;
+          const due = document.createElement('div');
+          due.className = 'text-slate-500';
+          due.textContent = d.due;
+          info.append(t, due);
+          const lvl = document.createElement('span');
+          lvl.className = d.level === 'عاجل'
+            ? 'px-2 py-0.5 rounded-md bg-rose-100 text-rose-700 font-extrabold'
+            : 'px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 font-bold';
+          lvl.textContent = d.level;
+          row.append(info, lvl);
+          radEl.appendChild(row);
         });
       }
       if (repEl) {
@@ -820,8 +891,29 @@ function applyTheme(theme) { const isDark = theme === 'dark'; document.documentE
         });
       }
     }
+    function exportTransparencyCsv() {
+      let reports = [];
+      try { reports = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); } catch (_) {}
+      const lines = [['النوع', 'المشروع/الهدف', 'التفاصيل/الفئة', 'المخصّص', 'المصروف', 'الحالة']];
+      sampleExpenses.forEach(e => lines.push(['نفقة', e.project, e.category, String(e.allocated), String(e.spent), e.status]));
+      reports.forEach(r => lines.push(['بلاغ', r.target, r.note, '', '', 'محفوظ ' + r.date]));
+      const csv = '\uFEFF' + lines.map(row => row.map(c => '"' + String(c).replace(/"/g, '""') + '"').join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'jusoor-transparency-report.csv';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
     document.addEventListener('DOMContentLoaded', () => {
       renderTransparency();
+      const csvBtn = document.getElementById('trExportCsvBtn');
+      if (csvBtn) csvBtn.addEventListener('click', exportTransparencyCsv);
+      const pdfBtn = document.getElementById('trPrintPdfBtn');
+      if (pdfBtn) pdfBtn.addEventListener('click', () => window.print());
       const form = document.getElementById('transparencyReportForm');
       if (form) {
         form.addEventListener('submit', e => {
