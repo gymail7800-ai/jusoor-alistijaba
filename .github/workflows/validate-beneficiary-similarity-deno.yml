@@ -26,4 +26,4 @@ jobs:
         with:
           deno-version: v2.x
       - name: Run synthetic input validation tests only
-        run: deno test supabase/functions/beneficiary-similarity/validation_test.ts
+        run: deno test supabase/functions/beneficiary-similarity/validation_test.ts supabase/functions/beneficiary-similarity/cors_test.ts
