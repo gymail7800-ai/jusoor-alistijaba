@@ -285,7 +285,7 @@ def test_expiry_after_approval_prevents_consumption(approval_service):
     service.approve(pending.approval_ref, actor(REVIEWER, "reviewer"))
     later = NOW + timedelta(minutes=11)
     intent_digest = digest.digest(
-        requester=requester, organization_ref=ORG, action="submit_for_verification",
+        requester=requester, action="submit_for_verification",
         record_ref="case-expire-approved", message_text=message,
     )
     consumed = repo.consume_approval(
