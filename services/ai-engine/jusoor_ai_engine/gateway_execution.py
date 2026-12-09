@@ -11,6 +11,7 @@ from typing import Any, Protocol
 from pydantic import BaseModel, ConfigDict, Field
 
 from .channel_sessions import AuthorizedChannelSession
+from .authorization_policy import Action
 from .gateway_policy import (
     DataClassification,
     RECORD_SCOPED_ACTIONS,
@@ -26,7 +27,7 @@ class ExecutionIntent(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
     organization_ref: str = Field(min_length=3, max_length=120)
-    action: str
+    action: Action
     record_ref: str | None = Field(default=None, min_length=3, max_length=120)
 
 
