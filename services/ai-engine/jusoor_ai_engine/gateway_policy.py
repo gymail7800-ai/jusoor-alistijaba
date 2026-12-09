@@ -42,8 +42,8 @@ class TrustedPrincipal(BaseModel):
     organization_ref: str = Field(min_length=3, max_length=120)
     role: Role
     authentication_method: AuthenticationMethod
-    membership_active: Literal[True]
-    channel_binding_verified: Literal[True]
+    membership_active: bool
+    channel_binding_verified: bool
 
 
 class GatewayAuthorizationRequest(BaseModel):
@@ -80,14 +80,19 @@ def authorize_gateway_request(
     request: GatewayAuthorizationRequest,
 ) -> GatewayDecision:
     """Evaluate an already-authenticated principal; never executes the action."""
-    if principal.organization_ref != request.organization_ref:
+    if principal.membership_active is not True:
         return GatewayDecision(
-            allowed=False, reason="organization_mismatch",
+            allowed=False, reason="inactive_membership",
             requires_human_approval=False,
         )
     if principal.channel_binding_verified is not True:
         return GatewayDecision(
             allowed=False, reason="channel_not_bound",
+            requires_human_approval=False,
+        )
+    if principal.organization_ref != request.organization_ref:
+        return GatewayDecision(
+            allowed=False, reason="organization_mismatch",
             requires_human_approval=False,
         )
     if not can_perform(principal.role, request.action):
