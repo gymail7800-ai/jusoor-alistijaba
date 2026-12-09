@@ -29,6 +29,10 @@ export function parseSimilarityInput(value: unknown): SimilarityInput {
   }
 
   const body = value as Record<string, unknown>;
+  const allowedFields = new Set(["phone", "name", "camp"]);
+  if (Object.keys(body).some((key) => !allowedFields.has(key))) {
+    throw new InputValidationError("Request contains unsupported fields");
+  }
   const rawPhone = optionalText(body.phone, "phone", 32);
   const name = optionalText(body.name, "name", 120);
   const camp = optionalText(body.camp, "camp", 160);
