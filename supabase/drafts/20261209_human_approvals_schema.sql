@@ -26,7 +26,7 @@ CREATE TABLE IF NOT EXISTS public.gateway_approval_requests (
   -- Never store message text or other request payload here.
   intent_digest text NOT NULL CHECK (intent_digest ~ '^[0-9a-f]{64}$'),
   status text NOT NULL DEFAULT 'pending'
-    CHECK (status IN ('pending', 'approved', 'rejected', 'expired', 'consumed')),
+    CHECK (status IN ('pending', 'approved', 'rejected', 'expired', 'consumed', 'revoked')),
   created_at timestamptz NOT NULL DEFAULT now(),
   expires_at timestamptz NOT NULL,
   approved_at timestamptz,
@@ -57,7 +57,7 @@ CREATE TABLE IF NOT EXISTS public.gateway_approval_events (
   organization_id uuid NOT NULL REFERENCES public.organizations(id) ON DELETE RESTRICT,
   actor_user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE RESTRICT,
   event_type text NOT NULL CHECK (event_type IN (
-    'requested', 'approved', 'rejected', 'expired', 'consumed'
+    'requested', 'approved', 'rejected', 'expired', 'consumed', 'revoked'
   )),
   occurred_at timestamptz NOT NULL,
   created_at timestamptz NOT NULL DEFAULT now()
