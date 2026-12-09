@@ -11,6 +11,7 @@ from typing import Any, Protocol
 from pydantic import BaseModel, ConfigDict, Field
 
 from .channel_sessions import AuthorizedChannelSession
+from .approval_workflow import ApprovalExecution
 from .authorization_policy import Action
 from .gateway_policy import (
     DataClassification,
@@ -68,10 +69,10 @@ class HumanApprovalAuthority(Protocol):
     requester; require an active eligible approver distinct from requester;
     reject expired/revoked/replayed approvals; and consume once transactionally.
     """
-    def consume_approval(
+    def enqueue_approved_execution(
         self, *, requester: TrustedPrincipal, organization_ref: str,
         action: str, record_ref: str | None, message_text: str,
-    ) -> bool: ...
+    ) -> ApprovalExecution | None: ...
 
 
 class ActionDispatcher(Protocol):
@@ -177,16 +178,16 @@ class GatewayExecutionService:
                     decision=decision,
                 )
             try:
-                approved = self._approvals.consume_approval(
+                receipt = self._approvals.enqueue_approved_execution(
                     requester=principal,
                     organization_ref=request.organization_ref,
                     action=request.action,
                     record_ref=request.record_ref,
                     message_text=message_text,
-                ) is True
+                )
             except Exception:
-                approved = False
-            if not approved:
+                receipt = None
+            if receipt is None:
                 return ExecutionResult(
                     executed=False, reason="human_approval_required",
                     decision=decision,
@@ -199,6 +200,13 @@ class GatewayExecutionService:
                 return ExecutionResult(
                     executed=False, reason=decision.reason, decision=decision
                 )
+            # Consequential actions are durably queued, never dispatched inline.
+            return ExecutionResult(
+                executed=False, reason="queued_for_execution", decision=decision,
+                execution_ref=receipt.execution_ref,
+                idempotency_key=receipt.idempotency_key,
+                execution_status=receipt.status,
+            )
 
         try:
             output = self._dispatcher.dispatch(
