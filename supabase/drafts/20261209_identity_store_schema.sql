@@ -110,13 +110,16 @@ CREATE INDEX IF NOT EXISTS identity_lifecycle_audit_resource_idx
 -- because these tables use FORCE RLS and the adapter is a trusted server path.
 -- The role itself cannot authenticate; deployment must grant it only to a
 -- reviewed server-side login role. Never grant it to browser roles.
-DO $writer_role$
+DO $backend_roles$
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'jusoor_identity_writer') THEN
     CREATE ROLE jusoor_identity_writer NOLOGIN BYPASSRLS;
   END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'jusoor_identity_reader') THEN
+    CREATE ROLE jusoor_identity_reader NOLOGIN BYPASSRLS;
+  END IF;
 END
-$writer_role$;
+$backend_roles$;
 
 -- Browser roles cannot read, create, change, or revoke identity bindings.
 -- The server-side service must use a narrowly scoped, reviewed backend adapter.
@@ -136,14 +139,22 @@ GRANT SELECT, INSERT, UPDATE ON TABLE public.organization_memberships TO jusoor_
 GRANT SELECT, INSERT, UPDATE ON TABLE public.channel_bindings TO jusoor_identity_writer;
 GRANT SELECT, INSERT ON TABLE public.identity_lifecycle_audit TO jusoor_identity_writer;
 
+-- Resolver role: read-only access to only the two identity lookup tables.
+-- It has no audit access and cannot mutate memberships or channel bindings.
+GRANT SELECT ON TABLE public.organization_memberships TO jusoor_identity_reader;
+GRANT SELECT ON TABLE public.channel_bindings TO jusoor_identity_reader;
+
 COMMIT;
 
 -- REVIEW NOTES:
 -- 1. Keep this file in supabase/drafts/, never supabase/migrations/, until approved.
 -- 2. Verify organizations.id type and auth schema on the isolated target first.
--- 3. jusoor_identity_writer is NOLOGIN and table-scoped, but BYPASSRLS. Grant it
---    only to a dedicated trusted server login after reviewing the deployment model.
---    Never grant it to anon/authenticated or expose its credentials to clients.
+-- 3. Both backend roles are NOLOGIN and BYPASSRLS because FORCE RLS is enabled
+--    and no user-facing policies exist. They are narrowly table-scoped, but still
+--    privileged. Grant each only to a dedicated trusted server login after review.
+--    Never grant either role to anon/authenticated or expose credentials to clients.
+-- 4. The resolver login must SET ROLE jusoor_identity_reader and must not inherit
+--    the writer role. The lifecycle writer login must be separately isolated.
 -- 4. Never expose these tables to PostgREST browser clients or accept role/org/user
 --    fields from channel payloads.
 -- 5. Add audited admin workflows for membership invitation, activation, suspension,
