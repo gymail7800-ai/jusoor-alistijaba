@@ -82,3 +82,27 @@ PostgreSQL 16 with synthetic identities and the six dedicated NOLOGIN roles.
 6. Perform a separate private-ingress and operational-readiness review.
 
 This is an integration scaffold, not production readiness.
+
+
+## Latest CI result — commit 8ef1e3fc080828bbfa6f21ed75d68c2e3ba010c7
+
+- Jusoor AI Engine validation: success, 286 passed, 64 skipped.
+- Gateway foundation migration and adapter integration: success.
+- Synthetic PostgreSQL 16 migration/grant validation: success.
+- Dedicated-role adapter and runtime tests: 7 passed, including the new
+  composition, explicit internal-app construction, role mismatch, and JWKS
+  cache-bound checks.
+- V3 preview safety and browser tests: success.
+
+One earlier run exposed a test-only incompatibility with FastAPI's deferred
+included-router representation. The assertion was changed to inspect the
+generated OpenAPI path set and verify that documentation endpoints are
+disabled; the corrected CI run passed.
+
+The PostgreSQL log includes an expected foreign-key violation from the
+rollback test fixture. The test verifies the transaction rolls back and the
+CI job completes successfully.
+
+These are CI-only synthetic checks. They do not constitute a live Supabase
+connection, real JWT/JWKS network verification, provider execution, or
+production-readiness approval.
