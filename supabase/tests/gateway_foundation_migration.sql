@@ -78,4 +78,82 @@ BEGIN
 END
 $assertions$;
 
+
+-- Verify every column-level permission consumed by the Python DB-API adapters.
+DO $adapter_grants$
+BEGIN
+  IF EXISTS (
+    SELECT 1
+    FROM (VALUES
+      ('jusoor_identity_writer','organization_memberships','id','SELECT'),
+      ('jusoor_identity_writer','organization_memberships','organization_id','SELECT'),
+      ('jusoor_identity_writer','organization_memberships','user_id','SELECT'),
+      ('jusoor_identity_writer','organization_memberships','role','SELECT'),
+      ('jusoor_identity_writer','organization_memberships','status','SELECT'),
+      ('jusoor_identity_writer','organization_memberships','created_by','SELECT'),
+      ('jusoor_identity_writer','organization_memberships','approved_by','SELECT'),
+      ('jusoor_identity_writer','organization_memberships','approved_at','SELECT'),
+      ('jusoor_identity_writer','organization_memberships','status','UPDATE'),
+      ('jusoor_identity_writer','organization_memberships','approved_by','UPDATE'),
+      ('jusoor_identity_writer','organization_memberships','approved_at','UPDATE'),
+      ('jusoor_identity_writer','organization_memberships','updated_at','UPDATE'),
+      ('jusoor_identity_writer','channel_bindings','id','SELECT'),
+      ('jusoor_identity_writer','channel_bindings','actor_ref_hash','SELECT'),
+      ('jusoor_identity_writer','channel_bindings','revoked_at','UPDATE'),
+      ('jusoor_identity_writer','identity_lifecycle_audit','event_ref','INSERT'),
+      ('jusoor_approval_service','organization_memberships','user_id','SELECT'),
+      ('jusoor_approval_service','organization_memberships','role','SELECT'),
+      ('jusoor_approval_service','organization_memberships','status','SELECT'),
+      ('jusoor_approval_service','organization_memberships','id','UPDATE'),
+      ('jusoor_approval_service','gateway_approval_requests','id','SELECT'),
+      ('jusoor_approval_service','gateway_approval_requests','created_at','SELECT'),
+      ('jusoor_approval_service','gateway_approval_requests','status','UPDATE'),
+      ('jusoor_approval_service','gateway_approval_requests','consumed_at','UPDATE'),
+      ('jusoor_approval_service','gateway_approval_events','approval_id','INSERT'),
+      ('jusoor_approval_service','gateway_execution_outbox','id','SELECT'),
+      ('jusoor_approval_service','gateway_execution_outbox','idempotency_key','SELECT'),
+      ('jusoor_approval_service','gateway_execution_outbox','approval_id','INSERT'),
+      ('jusoor_approval_service','gateway_execution_events','execution_id','INSERT'),
+      ('jusoor_execution_worker','gateway_execution_outbox','created_at','SELECT'),
+      ('jusoor_execution_worker','gateway_execution_outbox','lease_token','SELECT'),
+      ('jusoor_execution_worker','gateway_execution_outbox','attempt_count','SELECT'),
+      ('jusoor_execution_worker','gateway_execution_outbox','lease_expires_at','SELECT'),
+      ('jusoor_execution_worker','gateway_execution_outbox','status','UPDATE'),
+      ('jusoor_execution_worker','gateway_execution_outbox','finished_at','UPDATE'),
+      ('jusoor_execution_worker','gateway_execution_events','event_type','INSERT'),
+      ('jusoor_execution_authorizer','organization_memberships','user_id','SELECT'),
+      ('jusoor_execution_authorizer','organization_memberships','role','SELECT'),
+      ('jusoor_execution_authorizer','gateway_approval_requests','intent_digest','SELECT'),
+      ('jusoor_execution_reader','gateway_execution_outbox','requester_user_id','SELECT'),
+      ('jusoor_execution_reader','gateway_execution_outbox','status','SELECT'),
+      ('jusoor_identity_reader','organization_memberships','user_id','SELECT'),
+      ('jusoor_identity_reader','channel_bindings','actor_ref_hash','SELECT')
+    ) AS required(role_name, table_name, column_name, privilege)
+    WHERE NOT has_column_privilege(
+      role_name, format('public.%I', table_name), column_name, privilege
+    )
+  ) THEN
+    RAISE EXCEPTION 'A backend adapter is missing a required column privilege';
+  END IF;
+
+  IF has_column_privilege(
+       'jusoor_approval_service','public.organization_memberships','status','UPDATE'
+     )
+     OR has_column_privilege(
+       'jusoor_approval_service','public.organization_memberships','role','UPDATE'
+     )
+     OR has_column_privilege(
+       'jusoor_execution_worker','public.gateway_execution_outbox','idempotency_key','UPDATE'
+     )
+     OR has_column_privilege(
+       'jusoor_execution_worker','public.gateway_execution_outbox','approval_id','UPDATE'
+     )
+     OR has_table_privilege(
+       'jusoor_execution_worker','public.gateway_execution_outbox','DELETE'
+     ) THEN
+    RAISE EXCEPTION 'A backend adapter has an unexpected write privilege';
+  END IF;
+END
+$adapter_grants$;
+
 SELECT 'PASS: gateway foundation schema, RLS, and least-privilege grants' AS result;
