@@ -33,6 +33,14 @@
 - The Python JWT/JWKS and identity runtime remain server-side building blocks; deployment still needs a dedicated secret-backed database connection, an authenticated API boundary, and a reviewed integration test with synthetic Auth users.
 - No production project, production branch, Render service, secrets, or real beneficiary data were changed.
 
+## Server execution API boundary added (not mounted)
+
+- Added `gateway_execution_api.py`, an unmounted FastAPI router that accepts only an execution intent and message text.
+- It requires `request.state.authorized_channel_session` to be set by trusted server middleware; the browser cannot submit that object, role, subject, membership flag, record-access proof, or human-approval flag.
+- It rejects expired sessions, delegates authorization/record-scope/approval checks to `GatewayExecutionService`, and returns a minimal response without exposing dispatcher output or internal exceptions.
+- Added API tests for missing trusted session, spoofed identity/approval fields, session expiry, minimal response, and hidden internal errors.
+- The router is deliberately not included in any running app and has no live dispatcher, database connection, or secret injection.
+
 ## Next integration gate
 
-Build a server-only API adapter that validates Supabase Auth tokens, resolves active membership and role from the database, verifies record/assignment scope, and performs each allowed state transition transactionally. The browser must send intent only; the server must derive actor, role, organization, approval state, and transition from trusted database records. Keep this disabled until synthetic Auth accounts and full negative/positive RLS + API tests are available.
+Build and test the trusted ASGI middleware that validates the Supabase JWT, resolves the active membership and channel binding, creates/touches a durable channel session, and places that verified session in request state. Then connect reviewed record-access and human-approval repositories to the execution service. Keep all routers unmounted until synthetic Supabase Auth users and full positive/negative API tests pass.
