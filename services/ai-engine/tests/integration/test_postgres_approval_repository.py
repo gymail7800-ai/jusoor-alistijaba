@@ -21,7 +21,8 @@ from jusoor_ai_engine.gateway_policy import TrustedPrincipal
 from jusoor_ai_engine.execution_status_repository import PostgresExecutionStatusRepository
 from jusoor_ai_engine.execution_authorization import PostgresExecutionAuthorizationGuard
 from jusoor_ai_engine.execution_outbox import (
-    ExecutionHandlerResult, PostgresExecutionOutboxWorker,
+    ExecutionHandlerResult, ExecutionReconciliationResult,
+    PostgresExecutionOutboxWorker,
 )
 
 pytestmark = pytest.mark.skipif(
@@ -564,6 +565,103 @@ def test_ambiguous_handler_exception_is_recorded_unknown(approval_service):
     assert row == ("unknown", "handler_outcome_unknown")
 
 
+
+
+def test_unknown_execution_reconciles_only_on_provider_confirmed_success(approval_service):
+    service, _, _ = approval_service
+    _, principal, message = enqueue_fixture_approval(service)
+    receipt = service.enqueue_approved_execution(
+        requester=principal, organization_ref=ORG,
+        action="submit_for_verification", record_ref="case-outbox-01",
+        message_text=message,
+    )
+    worker = PostgresExecutionOutboxWorker(worker_connection)
+    job = worker.claim_next(now=NOW, lease_seconds=5)
+    assert job is not None
+    assert worker.mark_expired_leases_unknown(now=NOW + timedelta(seconds=6)) == 1
+
+    unknown = worker.load_unknown(execution_ref=receipt.execution_ref)
+    assert unknown is not None
+    assert unknown.idempotency_key == receipt.idempotency_key
+    assert worker.reconcile_unknown(
+        unknown, now=NOW + timedelta(seconds=7),
+        result=ExecutionReconciliationResult(
+            outcome="confirmed_succeeded", result_ref="provider-effect-synthetic-01"
+        ),
+    ) is True
+    assert worker.reconcile_unknown(
+        unknown, now=NOW + timedelta(seconds=8),
+        result=ExecutionReconciliationResult(
+            outcome="confirmed_succeeded", result_ref="provider-effect-synthetic-01"
+        ),
+    ) is False
+    with connect() as conn:
+        row = conn.execute(
+            "SELECT status, result_ref FROM public.gateway_execution_outbox WHERE id = %s",
+            (receipt.execution_ref,),
+        ).fetchone()
+        events = conn.execute(
+            """SELECT event_type FROM public.gateway_execution_events
+               WHERE execution_id = %s ORDER BY occurred_at, id""",
+            (receipt.execution_ref,),
+        ).fetchall()
+    assert row == ("succeeded", "provider-effect-synthetic-01")
+    assert [item[0] for item in events] == ["queued", "claimed", "unknown", "succeeded"]
+
+
+def test_provider_not_found_leaves_unknown_and_never_requeues(approval_service):
+    service, _, _ = approval_service
+    _, principal, message = enqueue_fixture_approval(service)
+    receipt = service.enqueue_approved_execution(
+        requester=principal, organization_ref=ORG,
+        action="submit_for_verification", record_ref="case-outbox-01",
+        message_text=message,
+    )
+    worker = PostgresExecutionOutboxWorker(worker_connection)
+    job = worker.claim_next(now=NOW, lease_seconds=5)
+    assert job is not None
+    assert worker.mark_expired_leases_unknown(now=NOW + timedelta(seconds=6)) == 1
+    unknown = worker.load_unknown(execution_ref=receipt.execution_ref)
+    assert unknown is not None
+    assert worker.reconcile_unknown(
+        unknown, now=NOW + timedelta(seconds=7),
+        result=ExecutionReconciliationResult(outcome="not_found"),
+    ) is False
+    assert worker.claim_next(now=NOW + timedelta(seconds=8)) is None
+    with connect() as conn:
+        row = conn.execute(
+            "SELECT status, error_code FROM public.gateway_execution_outbox WHERE id = %s",
+            (receipt.execution_ref,),
+        ).fetchone()
+    assert row == ("unknown", "lease_expired_outcome_unknown")
+
+
+def test_unknown_execution_reconciles_provider_confirmed_failure(approval_service):
+    service, _, _ = approval_service
+    _, principal, message = enqueue_fixture_approval(service)
+    receipt = service.enqueue_approved_execution(
+        requester=principal, organization_ref=ORG,
+        action="submit_for_verification", record_ref="case-outbox-01",
+        message_text=message,
+    )
+    worker = PostgresExecutionOutboxWorker(worker_connection)
+    job = worker.claim_next(now=NOW, lease_seconds=5)
+    assert job is not None
+    assert worker.mark_expired_leases_unknown(now=NOW + timedelta(seconds=6)) == 1
+    unknown = worker.load_unknown(execution_ref=receipt.execution_ref)
+    assert unknown is not None
+    assert worker.reconcile_unknown(
+        unknown, now=NOW + timedelta(seconds=7),
+        result=ExecutionReconciliationResult(
+            outcome="confirmed_failed", error_code="provider_rejected"
+        ),
+    ) is True
+    with connect() as conn:
+        row = conn.execute(
+            "SELECT status, error_code FROM public.gateway_execution_outbox WHERE id = %s",
+            (receipt.execution_ref,),
+        ).fetchone()
+    assert row == ("failed", "provider_rejected")
 
 def test_execution_status_repository_is_scoped_to_requester_and_organization(approval_service):
     service, _, _ = approval_service
