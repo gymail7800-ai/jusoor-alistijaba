@@ -9,8 +9,6 @@ flag is accepted by this API.
 from __future__ import annotations
 
 from datetime import datetime, timezone
-from typing import Literal
-
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field
 
