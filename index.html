@@ -362,6 +362,48 @@
         <div id="aiAuditMonitorList" class="space-y-2 text-xs"></div>
       </div>
       </section>
+    <section id="jusoor-id-card-generator" class="max-w-6xl mx-auto px-4 pb-10" dir="rtl">
+      <div class="card p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-extrabold text-slate-900">بطاقة هوية وإيصال النازح الرقمي</h2>
+            <p class="text-xs text-slate-500">إصدار بطاقة تحقق برمز QR جاهزة للطباعة أو المشاركة عبر واتساب</p>
+          </div>
+          <span class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">QR جاهز</span>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
+          <form id="digitalIdForm" class="space-y-2.5 text-xs">
+            <input id="idCardRef" type="text" placeholder="رقم المرجع (مثال: JSR-2026-1042)" class="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white" required />
+            <input id="idCardName" type="text" placeholder="الاسم الكامل لرب الأسرة" class="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white" required />
+            <div class="grid grid-cols-2 gap-2">
+              <input id="idCardGov" type="text" placeholder="المحافظة" class="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white" required />
+              <input id="idCardCamp" type="text" placeholder="المخيم / التجمع" class="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white" required />
+            </div>
+            <input id="idCardSize" type="number" min="1" max="30" value="5" placeholder="عدد أفراد الأسرة" class="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white" />
+            <button type="submit" class="w-full px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold">توليد البطاقة الرقمية</button>
+          </form>
+          <div id="digitalIdPreview" class="rounded-2xl border-2 border-emerald-600 bg-white overflow-hidden shadow-sm text-xs">
+            <div class="bg-gradient-to-l from-emerald-700 to-teal-600 text-white px-4 py-3 flex items-center justify-between">
+              <div class="font-extrabold text-sm">منصة جسور — بطاقة مسجّل</div>
+              <span id="previewIdRef" class="px-2 py-0.5 rounded bg-white/20 font-mono font-bold">JSR-2026-0001</span>
+            </div>
+            <div class="p-4 flex items-center justify-between gap-3">
+              <div class="space-y-1.5">
+                <div class="text-slate-500">رب الأسرة: <span id="previewIdName" class="font-extrabold text-slate-900">نموذج توضيحي</span></div>
+                <div class="text-slate-500">الموقع: <span id="previewIdLoc" class="font-bold text-slate-800">مأرب — مخيم الجفينة</span></div>
+                <div class="text-slate-500">عدد الأفراد: <span id="previewIdSize" class="font-bold text-slate-800">5</span></div>
+                <span class="inline-block px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-bold">مسجل وموثق برمز QR</span>
+              </div>
+              <div id="previewQrBox" class="w-20 h-20 rounded-lg border border-slate-200 bg-slate-50 flex items-center justify-center shrink-0 overflow-hidden"></div>
+            </div>
+            <div class="px-4 py-2.5 bg-slate-50 border-t border-slate-200 flex flex-wrap gap-2">
+              <a id="idCardWaShare" href="#" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold">مشاركة واتساب</a>
+              <button type="button" id="idCardPrintBtn" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-900 text-white font-bold">طباعة / حفظ PDF</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
   </main>
 
   <footer class="bg-white border-t border-slate-200 py-4 px-4 text-center text-xs text-slate-500">
@@ -1259,6 +1301,58 @@ function applyTheme(theme) { const isDark = theme === 'dark'; document.documentE
         });
       } catch (_) {
         box.textContent = 'السجل السحابي جاهز وسيظهر هنا فور تنفيذ أول مهمة AI_APPROVED جديدة.';
+      }
+    });
+  })();
+  (function initDigitalIdCard() {
+    function renderCard(ref, name, gov, camp, size) {
+      const refEl = document.getElementById('previewIdRef');
+      const nameEl = document.getElementById('previewIdName');
+      const locEl = document.getElementById('previewIdLoc');
+      const sizeEl = document.getElementById('previewIdSize');
+      const qrBox = document.getElementById('previewQrBox');
+      const waLink = document.getElementById('idCardWaShare');
+
+      if (refEl) refEl.textContent = ref;
+      if (nameEl) nameEl.textContent = name;
+      if (locEl) locEl.textContent = gov + ' — ' + camp;
+      if (sizeEl) sizeEl.textContent = String(size || 1);
+
+      const payload = 'JUSOOR|' + ref + '|' + gov + '|' + camp;
+      if (qrBox) {
+        qrBox.replaceChildren();
+        if (window.QRCode && typeof window.QRCode.toCanvas === 'function') {
+          const canvas = document.createElement('canvas');
+          qrBox.appendChild(canvas);
+          window.QRCode.toCanvas(canvas, payload, { width: 76, margin: 1 }, () => {});
+        } else {
+          const span = document.createElement('span');
+          span.className = 'text-[10px] font-mono text-slate-600 text-center px-1';
+          span.textContent = ref;
+          qrBox.appendChild(span);
+        }
+      }
+      if (waLink) {
+        const msg = 'بطاقة تسجيل منصة جسور\nالمرجع: ' + ref + '\nالموقع: ' + gov + ' - ' + camp + '\nالأفراد: ' + size;
+        waLink.href = 'https://wa.me/?text=' + encodeURIComponent(msg);
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      renderCard('JSR-2026-0001', 'نموذج توضيحي', 'مأرب', 'مخيم الجفينة', 5);
+      const printBtn = document.getElementById('idCardPrintBtn');
+      if (printBtn) printBtn.addEventListener('click', () => window.print());
+      const form = document.getElementById('digitalIdForm');
+      if (form) {
+        form.addEventListener('submit', e => {
+          e.preventDefault();
+          const ref = (document.getElementById('idCardRef')?.value || '').trim() || 'JSR-2026-0001';
+          const name = (document.getElementById('idCardName')?.value || '').trim() || 'مستفيد';
+          const gov = (document.getElementById('idCardGov')?.value || '').trim() || 'مأرب';
+          const camp = (document.getElementById('idCardCamp')?.value || '').trim() || 'مخيم';
+          const size = (document.getElementById('idCardSize')?.value || '1').trim();
+          renderCard(ref, name, gov, camp, size);
+        });
       }
     });
   })();
