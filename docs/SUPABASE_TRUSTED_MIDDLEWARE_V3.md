@@ -7,7 +7,7 @@
 - Validates signature, issuer, audience, expiry, issued-at time, subject UUID, and authenticated role.
 - Rejects anonymous Supabase sessions.
 - Does not use user-editable user_metadata for authorization.
-- Requires a trusted channel adapter to set a typed verified_channel_context.
+- Includes a Supabase web-channel adapter that verifies the JWT before HMAC-pseudonymizing the subject/session into a typed verified_channel_context. It must wrap the identity middleware.
 - Includes a PostgreSQL resolver that checks the JWT subject against the active membership and active channel binding, then invokes the durable session guard.
 - Verifies that the resolved session subject, organization, platform, and bot match the verified request context.
 - Attaches the session to request.state.authorized_channel_session, the only identity source accepted by the internal gateway API.
@@ -15,7 +15,7 @@
 ## Not yet implemented / activation blockers
 
 1. Wire the resolver, JWT verifier, trusted web-channel adapter, and separate restricted database connection factories into the server bootstrap. The resolver component exists but is not installed in a running app.
-2. A production channel adapter that validates Telegram/webhook signatures before setting verified_channel_context.
+2. Wire the web adapter into the server bootstrap with injected HMAC keys; Telegram/HTTP-bot adapters still require their own upstream signature verification.
 3. An explicit expected-subject check inside the durable channel-session repository before it creates or touches a session.
 4. Run and extend synthetic end-to-end tests against disposable PostgreSQL for the new tracked channel-session migration, including active/inactive membership, wrong organization, revoked binding, expiry, and cross-user binding attempts.
 5. A deployment-specific configuration review for the Supabase issuer and JWKS URL.
@@ -66,3 +66,9 @@ ephemeral PostgreSQL CI run passed. Verification confirmed:
 
 This confirms schema and grants only. It does not prove live app wiring or
 production readiness.
+
+
+The web adapter is a reusable boundary component only. It does not read secrets,
+open database connections, or mount the gateway. Its HMAC keys and the
+PostgreSQL connection factories must be injected by a separately reviewed
+server bootstrap.
