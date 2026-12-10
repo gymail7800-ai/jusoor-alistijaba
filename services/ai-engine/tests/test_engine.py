@@ -89,3 +89,33 @@ def test_task_context_rejects_oversized_values():
         pass
     else:
         raise AssertionError("Oversized context must be rejected")
+
+
+def test_gateway_is_disabled_by_default_and_requires_explicit_runtime_factory(monkeypatch):
+    from jusoor_ai_engine.config import Settings
+
+    monkeypatch.delenv("JUSOOR_GATEWAY_ENABLED", raising=False)
+    monkeypatch.delenv("JUSOOR_GATEWAY_RUNTIME_FACTORY", raising=False)
+    defaults = Settings.from_env()
+    assert defaults.gateway_enabled is False
+    assert defaults.gateway_runtime_factory == ""
+
+    monkeypatch.setenv("JUSOOR_GATEWAY_ENABLED", "true")
+    try:
+        Settings.from_env()
+    except ValueError as exc:
+        assert "JUSOOR_GATEWAY_RUNTIME_FACTORY" in str(exc)
+    else:
+        raise AssertionError("gateway must fail closed without a runtime factory")
+
+
+def test_gateway_rejects_invalid_boolean_environment_value(monkeypatch):
+    from jusoor_ai_engine.config import Settings
+
+    monkeypatch.setenv("JUSOOR_GATEWAY_ENABLED", "sometimes")
+    try:
+        Settings.from_env()
+    except ValueError as exc:
+        assert "true" in str(exc) and "false" in str(exc)
+    else:
+        raise AssertionError("invalid gateway flag must be rejected")
