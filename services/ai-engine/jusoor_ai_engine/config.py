@@ -9,6 +9,8 @@ class Settings:
     api_token: str = ""
     llm_model: str = ""
     llm_api_key: str = ""
+    gateway_enabled: bool = False
+    gateway_runtime_factory: str = ""
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -16,12 +18,25 @@ class Settings:
         mode = os.getenv("AI_ENGINE_MODE", "mock").strip().lower()
         if mode not in {"mock", "crewai"}:
             raise ValueError("AI_ENGINE_MODE must be 'mock' or 'crewai'")
+
+        gateway_value = os.getenv("JUSOOR_GATEWAY_ENABLED", "false").strip().lower()
+        if gateway_value not in {"true", "false"}:
+            raise ValueError("JUSOOR_GATEWAY_ENABLED must be 'true' or 'false'")
+        gateway_enabled = gateway_value == "true"
+        gateway_factory = os.getenv("JUSOOR_GATEWAY_RUNTIME_FACTORY", "").strip()
+        if gateway_enabled and not gateway_factory:
+            raise ValueError(
+                "JUSOOR_GATEWAY_RUNTIME_FACTORY is required when the gateway is enabled"
+            )
+
         return cls(
             enabled=enabled,
             mode=mode,
             api_token=os.getenv("AI_ENGINE_API_TOKEN", ""),
             llm_model=os.getenv("LLM_MODEL", ""),
             llm_api_key=os.getenv("LLM_API_KEY", ""),
+            gateway_enabled=gateway_enabled,
+            gateway_runtime_factory=gateway_factory,
         )
 
     def validate_live_mode(self) -> None:
