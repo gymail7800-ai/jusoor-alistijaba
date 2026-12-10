@@ -100,12 +100,13 @@ def main() -> None:
     print("PASS: HTML escaping helper on synthetic hostile inputs")
 
     id_line = next((line for line in source.splitlines() if line.startswith("function validPreviewId(")), None)
+    gps_line = next((line for line in source.splitlines() if line.startswith("function validPreviewGps(")), None)
     state_line = next((line for line in source.splitlines() if line.startswith("function validPreviewState(")), None)
-    if not id_line or not state_line or "if(validPreviewState(s)) return s;" not in source:
+    if not id_line or not gps_line or not state_line or "if(validPreviewState(s)) return s;" not in source:
         fail("stored preview identifier validation is missing or not used by load()")
 
     id_test = (
-        id_line + "\n" + state_line + "\n"
+        id_line + "\n" + gps_line + "\n" + state_line + "\n"
         + "const valid = {gaps:[{id:'mju7abcde123',offers:[{id:'mju7abcde456'}],status:'verified'}]};\n"
         + "const validAccount = {id:'acc-admin'};\n"
         + "const hostileAccount = {id:\"x' onclick='alert(1)\"};\n"
