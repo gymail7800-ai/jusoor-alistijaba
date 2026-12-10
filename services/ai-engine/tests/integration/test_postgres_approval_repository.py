@@ -1041,3 +1041,74 @@ def test_composed_api_rejects_invalid_token_and_cross_organization_status(approv
 
     assert forged.status_code == 401
     assert cross_org.status_code == 404
+
+
+def test_composed_api_rechecks_membership_after_suspension(approval_service):
+    service, _, _ = approval_service
+    client = _build_postgres_composed_api(service)
+    payload = {
+        "organization_ref": ORG,
+        "action": "submit_for_verification",
+        "record_ref": "api-membership-revocation",
+        "message_text": "Synthetic membership revocation test",
+    }
+
+    # Request succeeds while the requester membership is active.
+    created = client.post(
+        "/internal/approvals",
+        headers={"Authorization": "Bearer field-token"},
+        json=payload,
+    )
+    assert created.status_code == 201
+
+    # A later decision must re-check the requester and approver in PostgreSQL.
+    with connect() as conn:
+        conn.execute(
+            """UPDATE public.organization_memberships SET status = 'suspended'
+               WHERE organization_id = %s AND user_id = %s""",
+            (ORG, REQUESTER),
+        )
+    denied = client.post(
+        f"/internal/approvals/{created.json()['approval_ref']}/approve",
+        headers={"Authorization": "Bearer reviewer-token"},
+        json={"organization_ref": ORG},
+    )
+    assert denied.status_code == 404
+
+    # Restore only this synthetic fixture row, approve and enqueue a second request.
+    with connect() as conn:
+        conn.execute(
+            """UPDATE public.organization_memberships SET status = 'active'
+               WHERE organization_id = %s AND user_id = %s""",
+            (ORG, REQUESTER),
+        )
+    pending = service.request(
+        actor(REQUESTER, "field_agent"),
+        "submit_for_verification",
+        "api-status-revocation",
+        "Synthetic status membership revocation",
+    )
+    service.approve(pending.approval_ref, actor(REVIEWER, "reviewer"))
+    receipt = service.enqueue_approved_execution(
+        requester=gateway_actor(REQUESTER, "field_agent"),
+        organization_ref=ORG,
+        action="submit_for_verification",
+        record_ref="api-status-revocation",
+        message_text="Synthetic status membership revocation",
+    )
+    assert receipt is not None
+
+    # The status endpoint must not disclose even the requester's own old status
+    # after their organization membership has been suspended.
+    with connect() as conn:
+        conn.execute(
+            """UPDATE public.organization_memberships SET status = 'suspended'
+               WHERE organization_id = %s AND user_id = %s""",
+            (ORG, REQUESTER),
+        )
+    status = client.get(
+        f"/internal/executions/{receipt.execution_ref}",
+        params={"organization_ref": ORG},
+        headers={"Authorization": "Bearer field-token"},
+    )
+    assert status.status_code == 404
