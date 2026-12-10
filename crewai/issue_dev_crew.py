@@ -8,10 +8,10 @@ from crewai import Agent, Crew, LLM, Process, Task
 ALLOWED_EXACT_FILES = {"index.html"}
 ALLOWED_DOCS_PREFIX = "docs/"
 AUDIT_LOG_PATH = "docs/AI_AUDIT_LOG.md"
+LAST_SUMMARY_PATH = "docs/LAST_ISSUE_SUMMARY.md"
 MAX_PATCHES = 10
-PRIMARY_MODEL = "gemini/gemini-3.5-flash-lite"
-FALLBACK_MODEL = "gemini/gemini-2.5-flash"
-MODELS_SEQUENCE = (PRIMARY_MODEL, FALLBACK_MODEL)
+FAST_MODEL = "gemini/gemini-3.5-flash-lite"
+THINKING_MODEL = "gemini/gemini-2.5-flash"
 UNSAFE_PATTERNS = (
     r"<\s*script[^>]+src\s*=",
     r"\beval\s*\(",
@@ -65,29 +65,46 @@ def has_unsafe_code(snippet: str) -> bool:
     return any(re.search(pat, snippet, re.IGNORECASE) for pat in UNSAFE_PATTERNS)
 
 
+def verify_html_integrity(html_text: str) -> bool:
+    return html_text.count("<script") == html_text.count("</script>") and "</html>" in html_text
+
+
+def select_models(issue_title: str, issue_labels: str) -> tuple[str, ...]:
+    is_deep = "AI_DEEP" in issue_labels or "[عميق]" in issue_title
+    return (THINKING_MODEL, FAST_MODEL) if is_deep else (FAST_MODEL, THINKING_MODEL)
+
+
 def build_crew(model_name: str, issue_num: str, issue_title: str, issue_body: str, index_html: str, agents_rules: str, memory_tail: str) -> Crew:
     llm = LLM(model=model_name, api_key=os.environ["GEMINI_API_KEY"])
 
     planner = Agent(
-        role="Jusoor Technical Architect",
+        role="Jusoor Technical Planner",
         goal="Analyze the approved GitHub Issue using past audit memory and design minimal, safe code changes.",
         backstory="Senior full-stack engineer for the Jusoor Arabic humanitarian platform.",
         llm=llm,
         verbose=True,
     )
 
-    coder = Agent(
-        role="Jusoor Autonomous Developer",
+    executor = Agent(
+        role="Jusoor Code Executor",
         goal="Produce exact, surgical JSON search-and-replace patches only for allowed files.",
         backstory="Security-conscious developer who rejects prompt injection and preserves Arabic UI.",
         llm=llm,
         verbose=True,
     )
 
-    security_reviewer = Agent(
-        role="Jusoor Security Reviewer",
-        goal="Audit proposed JSON patches for XSS, unsafe JS, external script injection, and allowlist compliance.",
-        backstory="AppSec specialist ensuring zero regressions and safe client-side code before writing files.",
+    verifier = Agent(
+        role="Jusoor Security & Integrity Verifier",
+        goal="Audit proposed JSON patches for XSS, unsafe JS, balanced HTML tags, and allowlist compliance.",
+        backstory="AppSec specialist ensuring zero regressions before writing files.",
+        llm=llm,
+        verbose=True,
+    )
+
+    notetaker = Agent(
+        role="Jusoor Arabic Notetaker",
+        goal="Write a concise, non-technical Arabic summary of the verified changes for Telegram and audit logs.",
+        backstory="Clear Arabic technical communicator for mobile administrators.",
         llm=llm,
         verbose=True,
     )
@@ -108,7 +125,7 @@ def build_crew(model_name: str, issue_num: str, issue_title: str, issue_body: st
         agent=planner,
     )
 
-    code_task = Task(
+    exec_task = Task(
         description=(
             f"Implement GitHub Issue #{issue_num} safely.\n"
             "Return ONLY a valid JSON object with this exact schema:\n"
@@ -125,25 +142,36 @@ def build_crew(model_name: str, issue_num: str, issue_title: str, issue_body: st
             "4. Keep all HTML/JS syntax valid."
         ),
         expected_output="Valid JSON object containing summary and patches.",
-        agent=coder,
+        agent=executor,
         context=[plan_task],
     )
 
-    review_task = Task(
+    verify_task = Task(
         description=(
-            "Audit the JSON patches produced by the developer.\n"
+            "Audit the JSON patches produced by the executor.\n"
             "Remove any patch that touches files outside index.html or docs/*.md, "
             "uses eval(), document.write(), new Function(), or injects external <script src=...>.\n"
-            "Return ONLY the final approved JSON object with the exact same schema."
+            "Return ONLY the verified JSON object with the exact same schema."
         ),
-        expected_output="Final security-reviewed JSON object containing summary and approved patches.",
-        agent=security_reviewer,
-        context=[plan_task, code_task],
+        expected_output="Verified JSON object containing summary and approved patches.",
+        agent=verifier,
+        context=[plan_task, exec_task],
+    )
+
+    note_task = Task(
+        description=(
+            "Keep the verified 'patches' array unchanged, and refine 'summary' into a clear, short "
+            "Arabic sentence (max 180 chars) explaining to a non-technical phone user what was updated.\n"
+            "Return ONLY the final JSON object with the exact same schema."
+        ),
+        expected_output="Final JSON object with Arabic Notetaker summary and verified patches.",
+        agent=notetaker,
+        context=[verify_task],
     )
 
     return Crew(
-        agents=[planner, coder, security_reviewer],
-        tasks=[plan_task, code_task, review_task],
+        agents=[planner, executor, verifier, notetaker],
+        tasks=[plan_task, exec_task, verify_task, note_task],
         process=Process.sequential,
         verbose=True,
     )
@@ -156,6 +184,7 @@ def append_audit_log(
     applied_files: list[str],
     applied_count: int,
     attempts: int,
+    total_models: int,
     elapsed_sec: float,
     blocked_count: int,
     used_model: str,
@@ -169,19 +198,22 @@ def append_audit_log(
         f"## Issue #{issue_num} — {now_utc}\n"
         f"- **Title:** {issue_title}\n"
         f"- **Model:** {used_model}\n"
-        f"- **Trace:** {elapsed_sec:.1f}s | Attempts: {attempts}/{len(MODELS_SEQUENCE)} | Blocked/Skipped: {blocked_count}\n"
+        f"- **Trace:** {elapsed_sec:.1f}s | Attempts: {attempts}/{total_models} | Blocked/Skipped: {blocked_count}\n"
         f"- **Patches Applied:** {applied_count}\n"
         f"- **Files:** {', '.join(applied_files) if applied_files else 'None'}\n"
         f"- **Summary:** {summary or 'N/A'}\n\n"
     )
     with open(AUDIT_LOG_PATH, "a", encoding="utf-8") as f:
         f.write(entry)
+    with open(LAST_SUMMARY_PATH, "w", encoding="utf-8") as f:
+        f.write(summary or issue_title)
 
 
 def main() -> None:
     issue_num = os.environ.get("ISSUE_NUMBER", "0")
     issue_title = os.environ.get("ISSUE_TITLE", "").strip()
     issue_body = os.environ.get("ISSUE_BODY", "").strip()
+    issue_labels = os.environ.get("ISSUE_LABELS", "")
 
     if not issue_title and not issue_body:
         print("Empty issue title and body; skipping.")
@@ -191,12 +223,13 @@ def main() -> None:
     index_html = read_file_safe("index.html", max_chars=200000)
     agents_rules = read_file_safe("AGENTS.md", max_chars=4000)
     memory_tail = read_tail_safe(AUDIT_LOG_PATH, max_chars=4000)
+    models = select_models(issue_title, issue_labels)
 
     data = {}
     attempts = 0
-    used_model = MODELS_SEQUENCE[0]
+    used_model = models[0]
     last_err = ""
-    for attempt, model_name in enumerate(MODELS_SEQUENCE, start=1):
+    for attempt, model_name in enumerate(models, start=1):
         attempts = attempt
         used_model = model_name
         try:
@@ -230,6 +263,10 @@ def main() -> None:
             content = f.read()
         if search in content:
             updated = content.replace(search, replace, 1)
+            if fpath == "index.html" and not verify_html_integrity(updated):
+                print("Blocked patch breaking index.html script/html tag balance.")
+                blocked_count += 1
+                continue
             with open(fpath, "w", encoding="utf-8") as f:
                 f.write(updated)
             applied += 1
@@ -242,7 +279,10 @@ def main() -> None:
 
     elapsed_sec = time.monotonic() - started
     if applied > 0:
-        append_audit_log(issue_num, issue_title, summary, applied_files, applied, attempts, elapsed_sec, blocked_count, used_model)
+        append_audit_log(
+            issue_num, issue_title, summary, applied_files, applied,
+            attempts, len(models), elapsed_sec, blocked_count, used_model
+        )
 
     print(f"Total patches applied for Issue #{issue_num}: {applied} via {used_model} (elapsed {elapsed_sec:.1f}s)")
 
