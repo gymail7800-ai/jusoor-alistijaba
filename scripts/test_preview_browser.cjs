@@ -1,0 +1,81 @@
+'use strict';
+const { test, before, after } = require('node:test');
+const assert = require('node:assert/strict');
+const { spawn } = require('node:child_process');
+const { chromium } = require('playwright');
+const URL='http://127.0.0.1:4173';
+let server,browser;
+before(async()=>{
+ server=spawn('python',['-m','http.server','4173','--bind','127.0.0.1'],{stdio:'ignore'});
+ const start=Date.now();
+ while(Date.now()-start<10000){try{if((await fetch(URL)).ok)break;}catch{} await new Promise(r=>setTimeout(r,150));}
+ browser=await chromium.launch({headless:true});
+});
+after(async()=>{if(browser)await browser.close();if(server)server.kill();});
+async function pageForTest(){
+ const context=await browser.newContext();
+ await context.route(/^https?:\\/\\/(?!127\\.0\\.0\\.1)/,r=>r.abort());
+ const page=await context.newPage(); await page.goto(URL,{waitUntil:'domcontentloaded'}); await page.waitForSelector('#authBar');
+ return {context,page};
+}
+async function login(page,user,pass){
+ await page.locator('#authBar button').filter({hasText:'تسجيل الدخول'}).click();
+ await page.locator('#loginUser').fill(user); await page.locator('#loginPass').fill(pass);
+ await page.locator('#loginModal button[type="submit"]').click();
+ await page.waitForFunction(()=>!document.querySelector('#loginModal').classList.contains('flex'));
+}
+test('guest sees read-only UI',async()=>{
+ const {context,page}=await pageForTest(); try{
+  assert.match(await page.locator('#authBar').innerText(),/زائر/);
+  await page.locator('[data-tab="field"]').click();
+  assert.equal(await page.locator('#view-field button[onclick^="createGap"]').isDisabled(),true);
+  assert.equal(await page.locator('#tabAdminBtn').isVisible(),false);
+  assert.equal(await page.locator('#view-donor button[onclick^="adopt("]').first().isDisabled(),true);
+ }finally{await context.close();}
+});
+test('donor UI role controls',async()=>{
+ const {context,page}=await pageForTest(); try{
+  await login(page,'DONOR-01','1234');
+  assert.match(await page.locator('#authBar').innerText(),/مانح/);
+  assert.equal(await page.locator('#tabAdminBtn').isVisible(),false);
+  assert.equal(await page.locator('#view-donor button[onclick^="adopt("]').first().isDisabled(),false);
+  await page.locator('[data-tab="field"]').click();
+  assert.equal(await page.locator('#view-field button[onclick^="createGap"]').isDisabled(),true);
+ }finally{await context.close();}
+});
+test('field representative UI role controls',async()=>{
+ const {context,page}=await pageForTest(); try{
+  await login(page,'770112233','1234');
+  assert.match(await page.locator('#authBar').innerText(),/مندوب/);
+  assert.equal(await page.locator('#tabAdminBtn').isVisible(),false);
+  await page.locator('[data-tab="field"]').click();
+  assert.equal(await page.locator('#view-field button[onclick^="createGap"]').isDisabled(),false);
+  await page.locator('[data-tab="donor"]').click();
+  assert.equal(await page.locator('#view-donor button[onclick^="adopt("]').first().isDisabled(),true);
+ }finally{await context.close();}
+});
+test('admin UI role controls',async()=>{
+ const {context,page}=await pageForTest(); try{
+  await login(page,'admin','2026');
+  assert.equal(await page.locator('#tabAdminBtn').isVisible(),true);
+  await page.locator('#tabAdminBtn').click();
+  assert.match(await page.locator('#view-admin').innerText(),/إدارة حسابات/);
+ }finally{await context.close();}
+});
+test('synthetic hostile stored text remains inert in rendered HTML',async()=>{
+ const {context,page}=await pageForTest(); try{
+  const payload='<img src=x onerror=window.__jusoorXss=1>';
+  await page.evaluate(value=>{state.gaps[0].ref=value;state.gaps[0].site=value;state.gaps[0].funding.donor=value;save();render();switchTab('log');},payload);
+  assert.equal(await page.locator('#view-log img').count(),0);
+  assert.equal(await page.evaluate(()=>window.__jusoorXss===1),false);
+  assert.match(await page.locator('#view-log').innerText(),/<img src=x onerror=window\\.__jusoorXss=1>/);
+ }finally{await context.close();}
+});
+test('localStorage role tampering demonstrates the known demo-auth bypass',async()=>{
+ const {context,page}=await pageForTest(); try{
+  await page.evaluate(()=>localStorage.setItem('jusoor_v3_user',JSON.stringify({id:'acc-admin',role:'admin',username:'attacker',name:'Synthetic test only'})));
+  await page.reload({waitUntil:'domcontentloaded'}); await page.waitForSelector('#authBar');
+  assert.equal(await page.locator('#tabAdminBtn').isVisible(),true);
+  assert.match(await page.locator('#authBar').innerText(),/Synthetic test only/);
+ }finally{await context.close();}
+});
