@@ -38,7 +38,7 @@ def test_triage_and_notify_rejects_missing_or_invalid_bearer_token(monkeypatch):
         "settings",
         Settings(enabled=True, mode="mock", api_token="valid-token"),
     )
-    client = TestClient(main_module.app)
+    client = TestClient(main_module.create_app(main_module.settings))
     payload = {
         "case_reference": "CASE-001",
         "source_channel": "platform",
