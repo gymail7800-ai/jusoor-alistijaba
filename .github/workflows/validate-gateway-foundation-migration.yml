@@ -9,6 +9,8 @@ on:
       - "supabase/migrations/20261210000300_authenticated_identity_read_policies.sql"
       - "supabase/tests/gateway_foundation_migration.sql"
       - "services/ai-engine/tests/integration/test_gateway_foundation_adapters.py"
+      - "services/ai-engine/jusoor_ai_engine/gateway_execution_api.py"
+      - "services/ai-engine/tests/test_gateway_execution_api.py"
       - ".github/workflows/validate-gateway-foundation-migration.yml"
   pull_request:
     branches: [jusoor-v3-development]
@@ -61,4 +63,5 @@ jobs:
           JUSOOR_TEST_DSN: postgresql://postgres:postgres@localhost:5432/jusoor_gateway_test
         run: |
           python -m pytest -q \
-            services/ai-engine/tests/integration/test_gateway_foundation_adapters.py
+            services/ai-engine/tests/integration/test_gateway_foundation_adapters.py \
+            services/ai-engine/tests/test_gateway_execution_api.py
