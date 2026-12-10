@@ -69,16 +69,17 @@ def make_identity(**overrides):
 
 def make_client(verifier, resolver, *, include_channel=True):
     app = FastAPI()
+    # Starlette inserts newly added middleware at the front. Add the auth
+    # middleware first so the simulated trusted channel adapter wraps it.
+    app.add_middleware(
+        TrustedIdentityMiddleware, verifier=verifier, resolver=resolver
+    )
     if include_channel:
         @app.middleware("http")
         async def trusted_channel_adapter(request: Request, call_next):
             # Test-only stand-in for an upstream signature-verifying adapter.
             request.state.verified_channel_context = make_channel()
             return await call_next(request)
-
-    app.add_middleware(
-        TrustedIdentityMiddleware, verifier=verifier, resolver=resolver
-    )
 
     @app.post("/internal/gateway/execute")
     async def protected(request: Request):
