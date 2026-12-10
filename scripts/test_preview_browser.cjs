@@ -2,7 +2,6 @@
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { spawn } = require('node:child_process');
-const { once } = require('node:events');
 const { chromium } = require('playwright');
 const BASE_URL='http://127.0.0.1:4173';
 let server,browser;
