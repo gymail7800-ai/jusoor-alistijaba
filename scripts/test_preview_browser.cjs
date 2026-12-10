@@ -65,7 +65,7 @@ test('admin UI role controls',async()=>{
 test('synthetic hostile stored text remains inert in rendered HTML',async()=>{
  const {context,page}=await pageForTest(); try{
   const payload='<img src=x onerror=window.__jusoorXss=1>';
-  await page.evaluate(value=>{state.gaps[0].ref=value;state.gaps[0].site=value;state.gaps[0].funding.donor=value;save();render();switchTab('log');},payload);
+  await page.evaluate(value=>{state.gaps[0].ref=value;state.gaps[0].site=value;state.gaps.find(g=>g.funding).funding.donor=value;save();render();switchTab('log');},payload);
   assert.equal(await page.locator('#view-log img').count(),0);
   assert.equal(await page.evaluate(()=>window.__jusoorXss===1),false);
   assert.match(await page.locator('#view-log').innerText(),/<img src=x onerror=window\\.__jusoorXss=1>/);
