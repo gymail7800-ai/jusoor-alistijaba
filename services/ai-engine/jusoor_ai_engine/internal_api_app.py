@@ -53,3 +53,49 @@ def create_internal_api_app(*, routers: Sequence[APIRouter]) -> FastAPI:
         app.include_router(router)
 
     return app
+
+
+def create_jusoor_internal_api_app(
+    *,
+    token_verifier,
+    memberships,
+    approval_service,
+    status_repository,
+) -> FastAPI:
+    """Compose approval and requester-scoped status APIs from trusted adapters.
+
+    All dependencies are mandatory and supplied by the private host process.
+    This factory deliberately does not create database connections, load keys,
+    mount channel ingress, or configure public network exposure.
+    """
+    required = {
+        "token_verifier.verify": getattr(token_verifier, "verify", None),
+        "memberships.list_for_subject": getattr(memberships, "list_for_subject", None),
+        "approval_service.request": getattr(approval_service, "request", None),
+        "approval_service.approve": getattr(approval_service, "approve", None),
+        "approval_service.reject": getattr(approval_service, "reject", None),
+        "status_repository.get_for_requester": getattr(
+            status_repository, "get_for_requester", None
+        ),
+    }
+    missing = [name for name, method in required.items() if not callable(method)]
+    if missing:
+        raise ValueError("required trusted adapters are missing or invalid")
+
+    from .approval_api import create_approval_router
+    from .execution_status_api import create_execution_status_router
+
+    return create_internal_api_app(
+        routers=[
+            create_approval_router(
+                token_verifier=token_verifier,
+                memberships=memberships,
+                approval_service=approval_service,
+            ),
+            create_execution_status_router(
+                token_verifier=token_verifier,
+                memberships=memberships,
+                status_repository=status_repository,
+            ),
+        ]
+    )
