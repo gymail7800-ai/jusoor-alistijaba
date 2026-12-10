@@ -32,7 +32,7 @@ class SyntheticWorkflowContractTests(unittest.TestCase):
     def test_duplicate_guard_checks_gps_radius(self):
         src = function_source("checkDuplicate")
         self.assertIn("g.gps && n.gps", src)
-        self.assertIn("haversine(g,n)", src)
+        self.assertIn("haversine(g.gps,n.gps)", src)
         self.assertIn("d<=DUP_RADIUS_M", src)
 
     def test_gap_creation_requires_field_role_and_valid_location(self):
@@ -78,7 +78,7 @@ class SyntheticWorkflowContractTests(unittest.TestCase):
         self.assertIn("notes, gps, manualLocation:manual, agent", src)
 
     def test_workflow_does_not_enable_cloud_sync_in_preview(self):
-        self.assertRegex(HTML, r"const\\s+sb\\s*=\\s*null\\s*;")
+        self.assertRegex(HTML, r"const\s+sb\s*=\s*null\s*;")
         self.assertIn("لا توجد مزامنة سحابية", HTML)
 
 
