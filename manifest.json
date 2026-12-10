@@ -1,0 +1,20 @@
+{
+  "name": "جسور الاستجابة V3 — معاينة",
+  "short_name": "جسور V3",
+  "description": "نسخة تطوير تجريبية معزولة لمنصة جسور للاستجابة الإنسانية",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "theme_color": "#0f4c5c",
+  "background_color": "#f1f5f4",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
