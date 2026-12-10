@@ -385,3 +385,115 @@ def test_supabase_web_adapter_rejects_missing_bearer_before_identity_resolution(
     response = TestClient(app).post("/internal/gateway/execute")
     assert response.status_code == 401
     assert resolver.calls == []
+
+
+def test_supabase_jwt_verifier_validates_real_rs256_signature_and_required_session_claim(monkeypatch):
+    from cryptography.hazmat.primitives.asymmetric import rsa
+    from jusoor_ai_engine import supabase_auth_middleware as auth
+
+    private_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    public_key = private_key.public_key()
+
+    class SigningKey:
+        key = public_key
+
+    class JwksStub:
+        def __init__(self, url, **kwargs):
+            assert url == "https://example.supabase.co/auth/v1/keys"
+        def get_signing_key_from_jwt(self, token):
+            return SigningKey()
+
+    monkeypatch.setattr(auth.jwt, "PyJWKClient", JwksStub)
+    verifier = auth.SupabaseJwtVerifier(
+        issuer="https://example.supabase.co/auth/v1",
+        jwks_url="https://example.supabase.co/auth/v1/keys",
+    )
+    claims = {
+        "sub": SUBJECT,
+        "session_id": str(uuid4()),
+        "iss": "https://example.supabase.co/auth/v1",
+        "aud": "authenticated",
+        "role": "authenticated",
+        "is_anonymous": False,
+        "iat": int(NOW.timestamp()),
+        "exp": int((NOW + timedelta(minutes=10)).timestamp()),
+    }
+    token = jwt.encode(claims, private_key, algorithm="RS256")
+    verified = verifier.verify(token)
+    assert verified["sub"] == SUBJECT
+    assert verified["session_id"] == claims["session_id"]
+
+
+def test_supabase_jwt_verifier_rejects_wrong_audience_role_and_missing_session(monkeypatch):
+    from cryptography.hazmat.primitives.asymmetric import rsa
+    from jusoor_ai_engine import supabase_auth_middleware as auth
+
+    private_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    public_key = private_key.public_key()
+
+    class SigningKey:
+        key = public_key
+
+    class JwksStub:
+        def __init__(self, url, **kwargs):
+            pass
+        def get_signing_key_from_jwt(self, token):
+            return SigningKey()
+
+    monkeypatch.setattr(auth.jwt, "PyJWKClient", JwksStub)
+    verifier = auth.SupabaseJwtVerifier(
+        issuer="https://example.supabase.co/auth/v1",
+        jwks_url="https://example.supabase.co/auth/v1/keys",
+    )
+    base = {
+        "sub": SUBJECT,
+        "session_id": str(uuid4()),
+        "iss": "https://example.supabase.co/auth/v1",
+        "aud": "authenticated",
+        "role": "authenticated",
+        "iat": int(NOW.timestamp()),
+        "exp": int((NOW + timedelta(minutes=10)).timestamp()),
+    }
+    invalid_claims = (
+        dict(base, aud="anon"),
+        dict(base, role="service_role"),
+        {key: value for key, value in base.items() if key != "session_id"},
+    )
+    for claims in invalid_claims:
+        token = jwt.encode(claims, private_key, algorithm="RS256")
+        try:
+            verifier.verify(token)
+        except jwt.InvalidTokenError:
+            pass
+        else:
+            raise AssertionError("invalid Supabase token claims must be rejected")
+
+
+def test_supabase_jwt_verifier_rejects_symmetric_algorithms(monkeypatch):
+    from cryptography.hazmat.primitives.asymmetric import rsa
+    from jusoor_ai_engine import supabase_auth_middleware as auth
+
+    private_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    public_key = private_key.public_key()
+
+    class SigningKey:
+        key = public_key
+
+    class JwksStub:
+        def __init__(self, url, **kwargs):
+            pass
+        def get_signing_key_from_jwt(self, token):
+            return SigningKey()
+
+    monkeypatch.setattr(auth.jwt, "PyJWKClient", JwksStub)
+    verifier = auth.SupabaseJwtVerifier(
+        issuer="https://example.supabase.co/auth/v1",
+        jwks_url="https://example.supabase.co/auth/v1/keys",
+    )
+    token = jwt.encode({"sub": SUBJECT}, "legacy-secret", algorithm="HS256")
+    try:
+        verifier.verify(token)
+    except jwt.InvalidTokenError:
+        pass
+    else:
+        raise AssertionError("symmetric HS256 tokens must be rejected")
