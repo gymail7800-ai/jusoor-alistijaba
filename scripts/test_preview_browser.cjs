@@ -37,7 +37,7 @@ test('donor UI role controls',async()=>{
  const {context,page}=await pageForTest(); try{
   await login(page,'DONOR-01','1234');
   assert.match(await page.locator('#authBar').innerText(),/مانح/);
-  assert.equal(await page.locator('#tabAdminBtn').isVisible(),false);
+  assert.equal(await page.locator('#tabAdminBtn').evaluate(el=>el.classList.contains('hidden')),true);
   assert.equal(await page.locator('#view-donor button[onclick^="adopt("]').first().isDisabled(),false);
   await page.locator('[data-tab="field"]').click();
   assert.equal(await page.locator('#view-field button[onclick^="createGap"]').isDisabled(),true);
@@ -47,7 +47,7 @@ test('field representative UI role controls',async()=>{
  const {context,page}=await pageForTest(); try{
   await login(page,'770112233','1234');
   assert.match(await page.locator('#authBar').innerText(),/مندوب/);
-  assert.equal(await page.locator('#tabAdminBtn').isVisible(),false);
+  assert.equal(await page.locator('#tabAdminBtn').evaluate(el=>el.classList.contains('hidden')),true);
   await page.locator('[data-tab="field"]').click();
   assert.equal(await page.locator('#view-field button[onclick^="createGap"]').isDisabled(),false);
   await page.locator('[data-tab="donor"]').click();
