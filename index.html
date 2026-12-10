@@ -294,7 +294,7 @@ function captureGPS(key, manualId){
   const out = document.getElementById('gpsout-'+key);
   const btn = document.getElementById('gpsbtn-'+key);
   const fail = (msg) => {
-    out.innerHTML = `<div class="bg-red-50 border border-red-200 rounded-lg p-2 text-red-800 text-[13px]">⚠️ ${msg}<br><b>البديل الفوري:</b> اكتب اسم الموقع/المخيم وأقرب معلم يدوياً في الحقل المخصص، وسيُقبل التوثيق بالإدخال اليدوي.</div>`;
+    out.innerHTML = `<div class="bg-red-50 border border-red-200 rounded-lg p-2 text-red-800 text-[13px]">⚠️ ${esc(msg)}<br><b>البديل الفوري:</b> اكتب اسم الموقع/المخيم وأقرب معلم يدوياً في الحقل المخصص، وسيُقبل التوثيق بالإدخال اليدوي.</div>`;
     btn.disabled=false; btn.textContent='📡 إعادة محاولة التقاط الموقع (GPS)';
     const m=document.getElementById(manualId); if(m){ m.classList.add('ring-2','ring-amber-400'); m.focus(); }
     toast('تعذّر التقاط الموقع — استخدم الإدخال اليدوي','warn');
@@ -517,7 +517,7 @@ function createGap(){ if(!isRep()){ toast('يجب تسجيل الدخول كمن
   const n={governorate, district, site, need, gps};
   const dup=checkDuplicate(n);
   if(dup){
-    document.getElementById('dupBox').innerHTML=`<div class="bg-red-50 border-2 border-red-300 rounded-xl p-3 text-red-800 text-sm mt-3">🚫 <b>تم منع الازدواجية:</b> توجد فجوة نشطة مسجلة مسبقاً برقم <b dir="ltr">${dup.g.ref}</b> (${STATUS[dup.g.status].label})<br>السبب: ${dup.reason}.<br>الموقع: ${esc(dup.g.site)} — ${esc(dup.g.need)} — ${dup.g.families} أسرة.</div>`;
+    document.getElementById('dupBox').innerHTML=`<div class="bg-red-50 border-2 border-red-300 rounded-xl p-3 text-red-800 text-sm mt-3">🚫 <b>تم منع الازدواجية:</b> توجد فجوة نشطة مسجلة مسبقاً برقم <b dir="ltr">${esc(dup.g.ref)}</b> (${esc(STATUS[dup.g.status].label)})<br>السبب: ${esc(dup.reason)}.<br>الموقع: ${esc(dup.g.site)} — ${esc(dup.g.need)} — ${dup.g.families} أسرة.</div>`;
     toast('فجوة مكررة — لم يتم الحفظ','err'); return;
   }
   localStorage.setItem('jusoor_v2_agent', agent);
@@ -665,7 +665,7 @@ function openCert(gid){
         <circle cx="60" cy="60" r="56" fill="none" stroke="#0f766e" stroke-width="3"/>
         <circle cx="60" cy="60" r="44" fill="none" stroke="#0f766e" stroke-width="1.5" stroke-dasharray="3 2"/>
         <text x="60" y="38" text-anchor="middle" font-size="9" font-weight="700" fill="#0f766e">جسور الاستجابة</text>
-        <text x="60" y="90" text-anchor="middle" font-size="8" font-weight="700" fill="#0f766e" direction="ltr">${g.ref}</text>
+        <text x="60" y="90" text-anchor="middle" font-size="8" font-weight="700" fill="#0f766e" direction="ltr">${esc(g.ref)}</text>
         <text x="60" y="60" text-anchor="middle" font-size="16" font-weight="800" fill="#0f766e">موثّق</text>
         <text x="60" y="75" text-anchor="middle" font-size="9" fill="#0f766e">${d.gps?'GPS ✓':'يدوي ✓'}</text>
       </svg>
