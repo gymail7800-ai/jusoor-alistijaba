@@ -362,7 +362,7 @@ function offerOptions(g){
           <div class="flex flex-wrap gap-1 mt-1">${badges.join('')}</div>
           <div class="grid grid-cols-3 gap-1 mt-1 text-[12px] text-slate-600">
             <div>السعر: <b class="text-slate-800">${money(o.price)}</b></div>
-            <div>المدة: <b class="text-slate-800">${o.isEst?'غير محددة':durText(o.duration,o.unit)}</b></div>
+            <div>المدة: <b class="text-slate-800">${esc(o.isEst?'غير محددة':durText(o.duration,o.unit))}</b></div>
             <div>الرسوم 7%: <b class="text-slate-800">${money(feeOf(o.price))}</b></div>
           </div>
         </div>
