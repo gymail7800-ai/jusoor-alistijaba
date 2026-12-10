@@ -38,12 +38,13 @@ def create_app(
         description="Approval-gated AI analysis and trusted gateway ingress.",
     )
 
+    @application.get("/")
     @application.get("/health")
     def health():
         return {
             "service": "jusoor-ai-engine",
-            "enabled": settings.enabled,
-            "mode": settings.mode,
+            "enabled": configured.enabled,
+            "mode": configured.mode,
             "live_execution_available": False,
             "gateway_execution_configured": bool(
                 getattr(application.state, "gateway_execution_configured", False)
@@ -55,20 +56,20 @@ def create_app(
         request: TaskRequest,
         authorization: str | None = Header(default=None),
     ):
-        if not settings.api_token:
+        if not configured.api_token:
             raise HTTPException(
                 status_code=503,
                 detail="Task API is not configured with a private token",
             )
-        expected = f"Bearer {settings.api_token}"
+        expected = f"Bearer {configured.api_token}"
         if not authorization or not hmac.compare_digest(authorization, expected):
             raise HTTPException(status_code=401, detail="Unauthorized")
-        if not settings.enabled:
+        if not configured.enabled:
             raise HTTPException(status_code=423, detail="AI engine is disabled")
         try:
-            if settings.mode == "mock":
+            if configured.mode == "mock":
                 return run_mock(request)
-            return run_crewai(request, settings)
+            return run_crewai(request, configured)
         except RuntimeError as exc:
             raise HTTPException(status_code=503, detail=str(exc)) from exc
         except Exception as exc:
@@ -84,18 +85,18 @@ def create_app(
         request: IntegrationTriageRequest,
         authorization: str | None = Header(default=None),
     ):
-        if not settings.api_token:
+        if not configured.api_token:
             raise HTTPException(
                 status_code=503,
                 detail="Task API is not configured with a private token",
             )
-        expected = f"Bearer {settings.api_token}"
+        expected = f"Bearer {configured.api_token}"
         if not authorization or not hmac.compare_digest(authorization, expected):
             raise HTTPException(status_code=401, detail="Unauthorized")
-        if not settings.enabled:
+        if not configured.enabled:
             raise HTTPException(status_code=423, detail="AI engine is disabled")
         try:
-            return execute_triage_and_notify(request, mode=settings.mode)
+            return execute_triage_and_notify(request, mode=configured.mode)
         except RuntimeError as exc:
             raise HTTPException(status_code=503, detail=str(exc)) from exc
         except Exception as exc:
