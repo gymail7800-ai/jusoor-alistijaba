@@ -430,6 +430,7 @@ function adopt(gid){ if(!isDonor()){ toast('يجب تسجيل الدخول كـ 
   save(); render(); toast('تم تبني التدخل بنجاح — أُبلغ المندوب الميداني بتوثيق التسليم');
 }
 function renderDonor(){
+  const publicView=!currentUser;
   const savedDonor=localStorage.getItem('jusoor_v2_donor')||'';
   let list=state.gaps.filter(g=>g.status==='verified');
   const govsAvail=[...new Set(list.map(g=>g.governorate))];
@@ -444,12 +445,12 @@ function renderDonor(){
         <span class="text-[12px] rounded-full px-2 py-0.5 ${STATUS[g.status].cls}">${STATUS[g.status].label}</span>
       </div>
       <h3 class="text-lg font-extrabold mt-1">${esc(g.need)} — ${esc(g.families)} أسرة</h3>
-      <div class="text-sm text-slate-600">📍 ${esc(g.governorate)} / ${esc(g.district)} — ${esc(g.site)}</div>
+      <div class="text-sm text-slate-600">📍 ${esc(g.governorate)}${publicView?'':' / '+esc(g.district)+' — '+esc(g.site)}</div>
       <p class="text-sm mt-2 bg-slate-50 rounded-lg p-2">${esc(g.description)}</p>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-1 text-[12px] text-slate-600 mt-2">
-        <div>🛰️ الإحداثيات: ${gpsBadge(g.gps)}</div>
-        <div>✍️ الموقع اليدوي: ${g.manualLocation?esc(g.manualLocation):'—'}</div>
-        <div>👤 المندوب: ${esc(g.agent)}</div>
+        <div>🛰️ الموقع: ${publicView?'تفاصيل الموقع الدقيقة غير معروضة للزوار':gpsBadge(g.gps)}</div>
+        <div>✍️ الموقع اليدوي: ${publicView?'غير معروض للزوار':(g.manualLocation?esc(g.manualLocation):'—')}</div>
+        <div>👤 المندوب: ${publicView?'غير معروض للزوار':esc(g.agent)}</div>
         <div>🕒 التوثيق: ${fmtDate(g.createdAt)}</div>
         <div>💵 التقدير الميداني: <b>${money(g.estCost)}</b></div>
       </div>
@@ -481,8 +482,8 @@ function renderDonor(){
   const funded = myFunded.length ? myFunded.map(g=>`
     <div class="border-b last:border-0 py-2 text-sm">
       <div class="flex justify-between gap-2"><b dir="ltr">${esc(g.ref)}</b><span class="text-[11px] rounded-full px-2 ${STATUS[g.status].cls}">${STATUS[g.status].label}</span></div>
-      <div class="text-slate-600 text-[13px]">${esc(g.need)} — ${esc(g.governorate)}/${esc(g.district)} — المانح: ${esc(g.funding.donor)}</div>
-      <div class="text-[12px] text-slate-500">المورد: ${esc(g.funding.supplier)} — ${money(g.funding.price)} + رسوم ${money(g.funding.fee)} = <b>${money(g.funding.total)}</b></div>
+      <div class="text-slate-600 text-[13px]">${esc(g.need)} — ${esc(g.governorate)}${publicView?'':'/'+esc(g.district)+' — المانح: '+esc(g.funding.donor)}</div>
+      <div class="text-[12px] text-slate-500">${publicView?'بيانات المانح والمورد غير معروضة للزوار':'المورد: '+esc(g.funding.supplier)} — ${money(g.funding.price)} + رسوم ${money(g.funding.fee)} = <b>${money(g.funding.total)}</b></div>
     </div>`).join('') : '<div class="text-slate-500 text-sm">لا توجد تدخلات ممولة بعد.</div>';
 
   document.getElementById('view-donor').innerHTML = `
@@ -598,21 +599,22 @@ function renderField(){
 
 /* ===================== سجل الشفافية ===================== */
 function renderLog(){
+  const publicView=!currentUser;
   let list=state.gaps.slice().sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt));
   if(logFilter.status!=='all') list=list.filter(g=>g.status===logFilter.status);
-  if(logFilter.q){ const q=norm(logFilter.q); list=list.filter(g=>norm([g.ref,g.governorate,g.district,g.site,g.need,g.funding?.donor,g.funding?.supplier].join(' ')).includes(q)); }
+  if(logFilter.q){ const q=norm(logFilter.q); list=list.filter(g=>norm([g.ref,g.governorate,g.need,...(publicView?[]:[g.district,g.site,g.funding?.donor,g.funding?.supplier])].join(' ')).includes(q)); }
   const step=(ok,t,d)=>`<div class="flex items-start gap-2"><span class="mt-0.5 w-4 h-4 rounded-full ${ok?'bg-emerald-600':'bg-slate-300'} shrink-0"></span><div><div class="text-[12px] font-bold ${ok?'':'text-slate-400'}">${t}</div>${d?`<div class="text-[11px] text-slate-500">${d}</div>`:''}</div></div>`;
   const rows = list.length ? list.map(g=>`
     <article class="card p-4 mb-3">
       <div class="flex flex-wrap justify-between gap-2"><b dir="ltr" class="text-teal-800">${esc(g.ref)}</b><span class="text-[12px] rounded-full px-2 ${STATUS[g.status].cls}">${STATUS[g.status].label}</span></div>
       <div class="font-bold mt-1">${esc(g.need)} — ${esc(g.families)} أسرة</div>
-      <div class="text-sm text-slate-600">📍 ${esc(g.governorate)} / ${esc(g.district)} — ${esc(g.site)}</div>
+      <div class="text-sm text-slate-600">📍 ${esc(g.governorate)}${publicView?'':' / '+esc(g.district)+' — '+esc(g.site)}</div>
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-3">
-        ${step(true,'توثيق الفجوة', fmtDate(g.createdAt)+' — '+esc(g.agent))}
-        ${step(!!g.funding,'التمويل', g.funding? esc(g.funding.donor)+' — '+money(g.funding.price)+' + رسوم '+money(g.funding.fee) : 'بانتظار مانح')}
+        ${step(true,'توثيق الفجوة', fmtDate(g.createdAt)+(publicView?'':' — '+esc(g.agent)))}
+        ${step(!!g.funding,'التمويل', g.funding? (publicView?'بيانات الجهة المانحة مخفية للزوار':esc(g.funding.donor))+' — '+money(g.funding.price)+' + رسوم '+money(g.funding.fee) : 'بانتظار مانح')}
         ${step(!!g.delivery,'التسليم', g.delivery? fmtDate(g.delivery.at)+' — '+esc(g.delivery.recipients)+' أسرة' : 'لم يتم بعد')}
       </div>
-      ${g.funding?`<div class="text-[12px] text-slate-500 mt-2">المورد المنفذ: ${esc(g.funding.supplier)} — عروض الموردين المقدمة: ${g.offers.length}</div>`:''}
+      ${g.funding?`<div class="text-[12px] text-slate-500 mt-2">${publicView?'بيانات المورد غير معروضة للزوار':'المورد المنفذ: '+esc(g.funding.supplier)} — عروض الموردين المقدمة: ${g.offers.length}</div>`:''}
       ${g.status==='delivered'
         ? `<button onclick="openCert('${g.id}')" class="btn w-full mt-3 bg-emerald-700 text-white text-sm">📄 عرض / طباعة شهادة التوثيق</button>`
         : `<div class="text-[12px] text-slate-400 mt-3 text-center">تصدر شهادة التوثيق بعد توثيق التسليم ميدانياً</div>`}
