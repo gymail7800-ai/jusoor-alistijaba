@@ -44,6 +44,7 @@ def main() -> None:
         "production database disabled": ("const sb = null;", source),
         "preview-specific local storage": ("jusoor_response_v3_preview", source),
         "README marks prototype status": ("V3 Preview / Prototype", readme),
+        "README discloses offline shell and absence of a sync queue": ("لا توجد مزامنة سحابية أو قائمة إرسال معلّقة", readme),
         "Playwright browser test file exists": ("require('playwright')", browser_test),
         "browser tests cover guest/donor/rep/admin roles": ("admin UI role controls", browser_test),
         "browser tests exercise synthetic hostile stored text": ("synthetic hostile stored text remains inert", browser_test),
