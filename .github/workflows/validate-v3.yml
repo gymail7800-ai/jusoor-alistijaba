@@ -37,3 +37,5 @@ jobs:
         run: python scripts/validate_v3.py
       - name: Run V3 preview safety acceptance tests
         run: python scripts/test_v3_acceptance.py
+      - name: Check synthetic workflow transition contracts
+        run: python scripts/test_v3_workflow_contract.py
