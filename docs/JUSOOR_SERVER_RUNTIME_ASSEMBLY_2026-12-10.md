@@ -106,3 +106,22 @@ CI job completes successfully.
 These are CI-only synthetic checks. They do not constitute a live Supabase
 connection, real JWT/JWKS network verification, provider execution, or
 production-readiness approval.
+
+
+## Follow-up: guarded outbox entrypoint
+
+The runtime exposes `process_one_authorized(handler, now=...)`, which binds
+the outbox worker to the runtime's own fresh PostgreSQL authorization guard.
+This convenience entrypoint does not accept a caller-supplied authorization
+callback, preventing accidental omission or replacement of the guard through
+the normal runtime path. The handler must still enforce provider-side
+idempotency; no provider handler is installed.
+
+Verification at commit `23117f15cfdf6abccc07adace3a438691f447eae`:
+
+- Gateway foundation and adapter CI: success; 8 passed.
+- AI Engine CI: success; 286 passed, 64 skipped.
+- V3 preview safety and browser CI: success.
+
+All tests remain synthetic/CI-only. No live project connection or external
+side effect was performed.
