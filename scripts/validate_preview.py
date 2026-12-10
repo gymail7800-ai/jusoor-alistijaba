@@ -49,30 +49,31 @@ def main() -> None:
     print("PASS: no production Supabase endpoint or privileged secret in preview HTML")
 
     forbidden_code = {
-        "dynamic eval": r"\\beval\\s*\\(",
-        "dynamic Function constructor": r"\\bnew\\s+Function\\s*\\(",
-        "document.write": r"\\bdocument\\.write\\s*\\(",
+        "dynamic eval": r"\beval\s*\(",
+        "dynamic Function constructor": r"\bnew\s+Function\s*\(",
+        "document.write": r"\bdocument\.write\s*\(",
     }
     for label, pattern in forbidden_code.items():
         if re.search(pattern, source, re.IGNORECASE):
             fail(f"forbidden executable HTML pattern found: {label}")
     print("PASS: no eval, Function constructor, or document.write")
 
-    esc_match = re.search(r"function\\s+esc\\s*\\(s\\)\\s*\\{.*?\\n\\}", source, re.DOTALL)
+    esc_match = re.search(r"function\s+esc\s*\(s\)\s*\{.*?\n\}", source, re.DOTALL)
     if not esc_match:
         fail("HTML escaping helper esc(s) is missing")
+
     escape_cases = [
         ["<script>alert(1)</script>", "&lt;script&gt;alert(1)&lt;/script&gt;"],
-        ["\\\"'&<>", "&quot;&#39;&amp;&lt;&gt;"],
+        ["\"'&<>", "&quot;&#39;&amp;&lt;&gt;"],
         [None, ""],
     ]
     node_test = (
         esc_match.group(0)
-        + "\\nconst cases = " + json.dumps(escape_cases, ensure_ascii=False) + ";\\n"
-        + "for (const [input, expected] of cases) {\\n"
-        + "  const actual = esc(input);\\n"
-        + "  if (actual !== expected) { console.error({input, expected, actual}); process.exit(1); }\\n"
-        + "}\\n"
+        + "\nconst cases = " + json.dumps(escape_cases, ensure_ascii=False) + ";\n"
+        + "for (const [input, expected] of cases) {\n"
+        + "  const actual = esc(input);\n"
+        + "  if (actual !== expected) { console.error({input, expected, actual}); process.exit(1); }\n"
+        + "}\n"
     )
     escape_result = subprocess.run(
         ["node", "-e", node_test], text=True, capture_output=True, check=False
@@ -82,9 +83,12 @@ def main() -> None:
         fail("HTML escaping helper failed synthetic hostile-input tests")
     print("PASS: HTML escaping helper on synthetic hostile inputs")
 
-    html_sinks = list(re.finditer(r"\\.innerHTML\\s*=", source))
-    sink_lines = sorted({source.count("\\n", 0, match.start()) + 1 for match in html_sinks})
-    print(f"REVIEW: {len(html_sinks)} innerHTML assignment(s) remain; manual context-by-context review is still required")
+    html_sinks = list(re.finditer(r"\.innerHTML\s*=", source))
+    sink_lines = sorted({source.count("\n", 0, match.start()) + 1 for match in html_sinks})
+    print(
+        f"REVIEW: {len(html_sinks)} innerHTML assignment(s) remain; "
+        "manual context-by-context review is still required"
+    )
     if sink_lines:
         print("REVIEW: innerHTML source lines: " + ", ".join(map(str, sink_lines)))
 
