@@ -54,6 +54,22 @@ The page contains multiple `innerHTML` rendering paths, some of which interpolat
 - Where templating remains, apply context-specific escaping for HTML text, attributes, URLs, and JavaScript contexts; do not treat one generic escape function as universally safe.
 - Add automated tests with synthetic hostile strings for all user-controlled fields and stored records.
 
+### 5. Follow-up on the development branch — 2026-12-10
+
+A second static pass was performed against `jusoor-v3-development:index.html`; these changes were not merged to `main` and do not alter the published preview.
+
+Changes made on the development branch:
+- HTML-escaped dynamic gap references in donor, field, transparency-log, and certificate output.
+- HTML-escaped certificate numbers, family counts, recipient counts, and supplier-offer duration text at their HTML insertion points.
+- Added validation for persisted gap/offer IDs and allowed gap statuses before accepting preview state from localStorage. Account IDs used in generated controls are also constrained.
+- Added regression checks for hostile HTML input, tampered IDs/statuses, and guest/donor/rep/admin UI helper behavior.
+
+CI evidence on commit `78f935dd4e939b0bf83e9766dc22b5516f928b8a`:
+- `Validate Jusoor V3 Preview` run `48476369311`: success.
+- `Validate V3 preview` run `48476369293`: success.
+
+The validation output still reports 16 `innerHTML` assignment occurrences across 12 source lines for continued context-by-context review. These tests are static/synthetic checks; they are not browser end-to-end tests, do not prove all HTML/attribute/URL contexts safe, and do not establish backend authorization. Client-side roles remain bypassable by a user controlling the browser.
+
 ## Release decision
 
 **NO-GO for real users, beneficiary data, donor transactions, or production operations.**
