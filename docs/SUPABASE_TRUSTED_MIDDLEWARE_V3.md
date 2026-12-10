@@ -8,16 +8,16 @@
 - Rejects anonymous Supabase sessions.
 - Does not use user-editable user_metadata for authorization.
 - Requires a trusted channel adapter to set a typed verified_channel_context.
-- Requires an injected resolver to re-check active membership and channel binding and return a durable AuthorizedChannelSession.
+- Includes a PostgreSQL resolver that checks the JWT subject against the active membership and active channel binding, then invokes the durable session guard.
 - Verifies that the resolved session subject, organization, platform, and bot match the verified request context.
 - Attaches the session to request.state.authorized_channel_session, the only identity source accepted by the internal gateway API.
 
 ## Not yet implemented / activation blockers
 
-1. A production TrustedIdentityResolver backed by least-privilege identity/session repositories.
+1. Wire the resolver, JWT verifier, trusted web-channel adapter, and separate restricted database connection factories into the server bootstrap. The resolver component exists but is not installed in a running app.
 2. A production channel adapter that validates Telegram/webhook signatures before setting verified_channel_context.
 3. An explicit expected-subject check inside the durable channel-session repository before it creates or touches a session.
-4. Synthetic end-to-end tests against a disposable PostgreSQL instance, including active/inactive membership, wrong organization, revoked binding, expiry, and cross-user binding attempts.
+4. Run and extend synthetic end-to-end tests against disposable PostgreSQL for the new tracked channel-session migration, including active/inactive membership, wrong organization, revoked binding, expiry, and cross-user binding attempts.
 5. A deployment-specific configuration review for the Supabase issuer and JWKS URL.
 
 The middleware is a tested security-boundary component, not a complete production identity integration. The internal gateway router remains unmounted. Do not add live credentials, mount the router, dispatch CrewAI jobs, or enable real execution until every blocker is closed and separately reviewed.
@@ -29,3 +29,20 @@ Construct SupabaseJwtVerifier with the Supabase project Auth issuer and its publ
 ## Verification
 
 The unit tests use synthetic claims and synthetic channel/session data. They do not contact Supabase, create users, access real beneficiary data, or alter any database.
+
+
+## New development-branch work
+
+- Added `PostgresTrustedIdentityResolver` to query the binding and membership
+  together under the dedicated NOLOGIN role, verify the JWT subject owns that
+  binding, reject unknown roles/inactive rows, and call
+  `PostgresChannelSessionRepository.authorize_and_touch`.
+- Added tracked migration
+  `supabase/migrations/20261210000400_channel_sessions.sql`; it creates the
+  durable session table and grants only the session role the narrowly required
+  lookup/lock/session/audit privileges.
+- Updated the identity-store PostgreSQL CI workflow to apply the tracked
+  migration in its disposable PostgreSQL service and run the session tests.
+- The migration has **not** been applied to Supabase dev or production.
+- The middleware, resolver, and gateway router remain unmounted; no runtime
+  integration or live channel execution has been enabled.
