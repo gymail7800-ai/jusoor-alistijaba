@@ -391,7 +391,7 @@ class PostgresApprovalRepository:
                     return ApprovalExecution(
                         execution_ref=str(existing[0]),
                         idempotency_key=existing[1],
-                        status="queued",
+                        status=existing[2],
                     )
 
                 if request.expires_at <= now:
