@@ -26,9 +26,14 @@ The first migration establishes the eight gateway tables, foreign keys, check co
 ## Validation artifacts
 
 - `supabase/tests/gateway_foundation_migration.sql` — disposable PostgreSQL fixture for migration, RLS, and least-privilege assertions.
-- `.github/workflows/validate-gateway-foundation-migration.yml` — CI workflow for that fixture.
+- `services/ai-engine/tests/integration/test_gateway_foundation_adapters.py` — adapter integration against the tracked migration and dedicated database roles, using synthetic identities only.
+- `.github/workflows/validate-gateway-foundation-migration.yml` — CI workflow for migration, grants, and adapter integration.
 
-The migration was applied successfully to `jusoor-dev` and recorded in its migration ledger. The new GitHub Actions workflow has not yet produced a verified run, so its CI result is pending.
+Verified GitHub Actions run `48516620010` completed successfully. The migration/grant fixture passed and the adapter integration suite reported **3 passed**. It exercised identity writer/reader, approval service, execution authorizer, execution worker, and status reader roles; atomic approval consumption/outbox enqueue; safe repeated enqueue; requester-scoped status; and identity/audit transaction rollback.
+
+The isolated V3 preview safety and browser workflow also passed after fixing the validator's missing `validPreviewGps` helper in its synthetic state test (run `48516735404`). This is a preview validation result, not production certification.
+
+The migrations remain applied only to `jusoor-dev`; the adapter integration tests ran against an ephemeral PostgreSQL 16 CI database and did not create records in the Supabase development project.
 
 ## Explicit non-actions
 
@@ -41,10 +46,9 @@ The migration was applied successfully to `jusoor-dev` and recorded in its migra
 
 ## Remaining blockers before runtime integration
 
-1. Run the new PostgreSQL CI fixture and fix any failures.
-2. Reconcile the Python adapter SQL with the actual least-privilege grants using disposable PostgreSQL integration tests.
-3. Provision a dedicated server login and grant only the required NOLOGIN backend roles after credential storage and rotation are designed. Do not use `service_role` for these adapters.
-4. Add authorization-aware server endpoints; keep direct browser access disabled.
-5. Implement and test tenant-specific policies only for data that is intentionally exposed to authenticated clients.
-6. Configure HMAC approval digest key and external provider idempotency adapter only after explicit secret/credential setup approval.
-7. Keep all runtime routes unmounted until end-to-end security tests pass.
+1. Provision a dedicated server login and grant only the required NOLOGIN backend roles after credential storage and rotation are designed. Do not use `service_role` for these adapters.
+2. Add authorization-aware server endpoints; keep direct browser access disabled.
+3. Implement and test tenant-specific policies only for data that is intentionally exposed to authenticated clients.
+4. Configure the HMAC approval digest key and external provider idempotency adapter only after explicit secret/credential setup approval.
+5. Keep all runtime routes unmounted until end-to-end security tests pass.
+6. Run the complete end-to-end security suite after the server login and runtime adapters exist; current tests do not prove a real network-authenticated service path or provider idempotency.
