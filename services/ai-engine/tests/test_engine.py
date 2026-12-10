@@ -64,7 +64,7 @@ def test_http_api_keeps_live_crewai_blocked_without_trusted_classifier(monkeypat
             llm_model="synthetic-test-model", llm_api_key="synthetic-test-key",
         ),
     )
-    client = TestClient(main.app)
+    client = TestClient(main.create_app(main.settings))
     health = client.get("/health")
     assert health.status_code == 200
     assert health.json()["live_execution_available"] is False
