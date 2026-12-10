@@ -205,3 +205,27 @@ test('synthetic gap completes offer, funding and delivery workflow',async()=>{
   assert.ok(await page.locator('#view-log button[onclick^="openCert("]').count()>=1,'delivered workflow should expose a certificate action');
  }finally{await context.close();}
 });
+
+
+test('localStorage workflow-state tampering demonstrates the known client-only integrity limit',async()=>{
+ const {context,page}=await pageForTest(); try{
+  const before=await page.evaluate(()=>{
+   const key='jusoor_response_v3_preview';
+   const data=JSON.parse(localStorage.getItem(key));
+   const target=data.gaps.find(g=>g.status==='verified');
+   if(!target)throw new Error('synthetic verified seed gap missing');
+   const id=target.id;
+   target.status='delivered';
+   target.funding={donor:'Forged local demo value',supplier:'Forged local demo value',price:1,fee:0,total:1,at:new Date().toISOString()};
+   target.delivery={at:new Date().toISOString(),recipients:target.families,notes:'Forged local-only test record',manualLocation:'Synthetic tamper test location',agent:'Synthetic test'};
+   localStorage.setItem(key,JSON.stringify(data));
+   return {id};
+  });
+  await page.reload({waitUntil:'domcontentloaded'});
+  await page.waitForSelector('#authBar');
+  const after=await page.evaluate(id=>state.gaps.find(g=>g.id===id),before.id);
+  assert.equal(after.status,'delivered');
+  assert.equal(after.funding.donor,'Forged local demo value');
+  assert.equal(after.delivery.notes,'Forged local-only test record');
+ }finally{await context.close();}
+});
