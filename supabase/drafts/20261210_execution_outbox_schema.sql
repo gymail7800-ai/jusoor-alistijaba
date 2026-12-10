@@ -66,7 +66,8 @@ CREATE TABLE IF NOT EXISTS public.gateway_execution_events (
     REFERENCES public.gateway_execution_outbox(id) ON DELETE RESTRICT,
   organization_id uuid NOT NULL REFERENCES public.organizations(id) ON DELETE RESTRICT,
   event_type text NOT NULL CHECK (event_type IN (
-    'queued', 'claimed', 'succeeded', 'failed', 'unknown'
+    'queued', 'claimed', 'succeeded', 'failed', 'unknown',
+    'reconciled_succeeded', 'reconciled_failed'
   )),
   occurred_at timestamptz NOT NULL,
   attempt_number integer NOT NULL CHECK (attempt_number >= 0),
