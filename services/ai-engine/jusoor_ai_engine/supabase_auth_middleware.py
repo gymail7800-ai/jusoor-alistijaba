@@ -21,9 +21,11 @@ from starlette.responses import JSONResponse, Response
 
 from .channel_sessions import (
     AuthorizedChannelSession,
+    HmacUpstreamSessionHasher,
     PostgresChannelSessionRepository,
     SessionError,
 )
+from .identity_lifecycle import HmacActorHasher
 
 
 Platform = Literal["telegram", "web", "http_bot"]
@@ -107,8 +109,9 @@ class SupabaseJwtVerifier:
             raise jwt.InvalidTokenError("authenticated user session required")
         try:
             claims["sub"] = str(UUID(str(claims["sub"])))
+            claims["session_id"] = str(UUID(str(claims["session_id"])))
         except (KeyError, TypeError, ValueError) as exc:
-            raise jwt.InvalidTokenError("invalid subject") from exc
+            raise jwt.InvalidTokenError("invalid subject or session") from exc
         return claims
 
 
