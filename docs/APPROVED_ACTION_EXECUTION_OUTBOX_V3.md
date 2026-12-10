@@ -101,6 +101,13 @@ invalid adapters. This is an adapter contract and fake test only: it does not
 prove that any external provider honors idempotency, and no provider is
 connected.
 
+The worker now includes a provider-evidence reconciliation path for `unknown`
+rows. It loads only the execution metadata needed to look up the stable
+idempotency key, and records `succeeded` or `failed` only when the provider
+returns definitive evidence. Provider errors, invalid responses, and
+`not_found` leave the row `unknown`; none of these paths dispatch or retry an
+action. This remains an injected adapter contract, not a connected provider.
+
 The remaining production blockers are downstream adapters that enforce the
 stable idempotency key at the actual external-effect boundary, reconciliation
 against each downstream system for unknown outcomes, deployment/runtime
