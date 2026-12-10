@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5">
 <meta name="theme-color" content="#0f4c5c">
+<link rel="manifest" href="./manifest.json">
 <title>جسور الاستجابة V3 | بيئة التطوير والمعاينة</title>
 <link rel="preconnect" href="https://cdn.tailwindcss.com">
 <script src="https://cdn.tailwindcss.com"></script>
@@ -724,6 +725,11 @@ let lastSeenNotifId=null; function checkRemoteNotif(st){if(!st||!Array.isArray(s
 if(!state){ state = seedData(); try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }catch(e){} }
 render();
 initCloud();
+</script>
+<script>
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+  navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
+}
 </script>
 </body>
 </html>
