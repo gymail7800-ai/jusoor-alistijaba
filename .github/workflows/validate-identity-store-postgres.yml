@@ -5,7 +5,10 @@ on:
     branches: [jusoor-v3-development]
     paths:
       - "supabase/drafts/20261209_identity_store_schema.sql"
-      - "supabase/drafts/20261209_channel_sessions_schema.sql"\n      - "supabase/migrations/20261210000400_channel_sessions.sql"
+      - "supabase/drafts/20261209_channel_sessions_schema.sql"
+      - "supabase/migrations/20261210000400_channel_sessions.sql"
+      - "services/ai-engine/jusoor_ai_engine/supabase_auth_middleware.py"
+      - "services/ai-engine/tests/test_supabase_auth_middleware.py"
       - "services/ai-engine/jusoor_ai_engine/channel_sessions.py"
       - "services/ai-engine/jusoor_ai_engine/channel_session_api.py"
       - "services/ai-engine/tests/test_channel_session_api.py"
@@ -26,6 +29,9 @@ on:
     paths:
       - "supabase/drafts/20261209_identity_store_schema.sql"
       - "supabase/drafts/20261209_channel_sessions_schema.sql"
+      - "supabase/migrations/20261210000400_channel_sessions.sql"
+      - "services/ai-engine/jusoor_ai_engine/supabase_auth_middleware.py"
+      - "services/ai-engine/tests/test_supabase_auth_middleware.py"
       - "services/ai-engine/jusoor_ai_engine/channel_sessions.py"
       - "services/ai-engine/jusoor_ai_engine/channel_session_api.py"
       - "services/ai-engine/tests/test_channel_session_api.py"
