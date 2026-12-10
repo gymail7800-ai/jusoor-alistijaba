@@ -129,6 +129,8 @@ function haversine(a,b){
   return 2*R*Math.asin(Math.sqrt(h));
 }
 function hashCode(str){ let h=5381; for(let i=0;i<str.length;i++){ h=((h<<5)+h) ^ str.charCodeAt(i); } return (h>>>0).toString(16).toUpperCase().padStart(8,'0'); }
+function validPreviewId(value){ return typeof value==='string' && /^[a-z0-9]{8,32}$/.test(value); }
+function validPreviewState(s){ return !!(s && Array.isArray(s.gaps) && s.gaps.every(g=>g && validPreviewId(g.id) && Array.isArray(g.offers) && g.offers.every(o=>o && validPreviewId(o.id)) && ['verified','funded','delivered'].includes(g.status)) && (!Array.isArray(s.accounts) || s.accounts.every(a=>a && typeof a.id==='string' && /^[a-z0-9-]{3,40}$/.test(a.id)))); }
 function mapLink(g){ return 'https://maps.google.com/?q=' + g.lat + ',' + g.lng; }
 function gpsBadge(g){
   if(!g) return '<span class="text-slate-400">لا توجد إحداثيات GPS</span>';
@@ -182,7 +184,7 @@ async function initCloud(){
 }
 function save(){ try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch(e){ toast('تعذّر الحفظ في ذاكرة المتصفح','err'); } pushCloud(); }
 function load(){
-  try { const raw=localStorage.getItem(STORAGE_KEY); if(raw){ const s=JSON.parse(raw); if(s && Array.isArray(s.gaps)) return s; } } catch(e){}
+  try { const raw=localStorage.getItem(STORAGE_KEY); if(raw){ const s=JSON.parse(raw); if(validPreviewState(s)) return s; } } catch(e){}
   return null;
 }
 function nextRef(){ state.seq = (state.seq||0)+1; return 'JSR-2026-' + String(state.seq).padStart(4,'0'); }
@@ -428,10 +430,10 @@ function renderDonor(){
   const cards = list.length ? list.map(g=>`
     <article id="card-${g.id}" class="card p-4 mb-4">
       <div class="flex flex-wrap items-center justify-between gap-2">
-        <div class="font-extrabold text-teal-800" dir="ltr">${g.ref}</div>
+        <div class="font-extrabold text-teal-800" dir="ltr">${esc(g.ref)}</div>
         <span class="text-[12px] rounded-full px-2 py-0.5 ${STATUS[g.status].cls}">${STATUS[g.status].label}</span>
       </div>
-      <h3 class="text-lg font-extrabold mt-1">${esc(g.need)} — ${g.families} أسرة</h3>
+      <h3 class="text-lg font-extrabold mt-1">${esc(g.need)} — ${esc(g.families)} أسرة</h3>
       <div class="text-sm text-slate-600">📍 ${esc(g.governorate)} / ${esc(g.district)} — ${esc(g.site)}</div>
       <p class="text-sm mt-2 bg-slate-50 rounded-lg p-2">${esc(g.description)}</p>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-1 text-[12px] text-slate-600 mt-2">
@@ -468,7 +470,7 @@ function renderDonor(){
 
   const funded = myFunded.length ? myFunded.map(g=>`
     <div class="border-b last:border-0 py-2 text-sm">
-      <div class="flex justify-between gap-2"><b dir="ltr">${g.ref}</b><span class="text-[11px] rounded-full px-2 ${STATUS[g.status].cls}">${STATUS[g.status].label}</span></div>
+      <div class="flex justify-between gap-2"><b dir="ltr">${esc(g.ref)}</b><span class="text-[11px] rounded-full px-2 ${STATUS[g.status].cls}">${STATUS[g.status].label}</span></div>
       <div class="text-slate-600 text-[13px]">${esc(g.need)} — ${esc(g.governorate)}/${esc(g.district)} — المانح: ${esc(g.funding.donor)}</div>
       <div class="text-[12px] text-slate-500">المورد: ${esc(g.funding.supplier)} — ${money(g.funding.price)} + رسوم ${money(g.funding.fee)} = <b>${money(g.funding.total)}</b></div>
     </div>`).join('') : '<div class="text-slate-500 text-sm">لا توجد تدخلات ممولة بعد.</div>';
@@ -546,8 +548,8 @@ function renderField(){
   const pending=state.gaps.filter(g=>g.status==='funded').sort((a,b)=>new Date(a.funding.at)-new Date(b.funding.at));
   const pendingHtml = pending.length ? pending.map(g=>`
     <article class="card p-4 mb-3">
-      <div class="flex justify-between gap-2"><b dir="ltr" class="text-teal-800">${g.ref}</b><span class="text-[12px] rounded-full px-2 ${STATUS[g.status].cls}">${STATUS[g.status].label}</span></div>
-      <div class="font-bold mt-1">${esc(g.need)} — ${g.families} أسرة</div>
+      <div class="flex justify-between gap-2"><b dir="ltr" class="text-teal-800">${esc(g.ref)}</b><span class="text-[12px] rounded-full px-2 ${STATUS[g.status].cls}">${STATUS[g.status].label}</span></div>
+      <div class="font-bold mt-1">${esc(g.need)} — ${esc(g.families)} أسرة</div>
       <div class="text-sm text-slate-600">📍 ${esc(g.governorate)} / ${esc(g.district)} — ${esc(g.site)}</div>
       <div class="text-[12px] text-slate-600 mt-1">المانح: <b>${esc(g.funding.donor)}</b> — المورد: <b>${esc(g.funding.supplier)}</b> — المدة: ${esc(g.funding.duration)}</div>
       <div class="text-[12px] text-slate-600">إحداثيات الفجوة الأصلية: ${gpsBadge(g.gps)}</div>
@@ -592,8 +594,8 @@ function renderLog(){
   const step=(ok,t,d)=>`<div class="flex items-start gap-2"><span class="mt-0.5 w-4 h-4 rounded-full ${ok?'bg-emerald-600':'bg-slate-300'} shrink-0"></span><div><div class="text-[12px] font-bold ${ok?'':'text-slate-400'}">${t}</div>${d?`<div class="text-[11px] text-slate-500">${d}</div>`:''}</div></div>`;
   const rows = list.length ? list.map(g=>`
     <article class="card p-4 mb-3">
-      <div class="flex flex-wrap justify-between gap-2"><b dir="ltr" class="text-teal-800">${g.ref}</b><span class="text-[12px] rounded-full px-2 ${STATUS[g.status].cls}">${STATUS[g.status].label}</span></div>
-      <div class="font-bold mt-1">${esc(g.need)} — ${g.families} أسرة</div>
+      <div class="flex flex-wrap justify-between gap-2"><b dir="ltr" class="text-teal-800">${esc(g.ref)}</b><span class="text-[12px] rounded-full px-2 ${STATUS[g.status].cls}">${STATUS[g.status].label}</span></div>
+      <div class="font-bold mt-1">${esc(g.need)} — ${esc(g.families)} أسرة</div>
       <div class="text-sm text-slate-600">📍 ${esc(g.governorate)} / ${esc(g.district)} — ${esc(g.site)}</div>
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-3">
         ${step(true,'توثيق الفجوة', fmtDate(g.createdAt)+' — '+esc(g.agent))}
@@ -635,12 +637,12 @@ function openCert(gid){
       <div class="w-24 h-1 mx-auto my-2 rounded" style="background:#b45309"></div>
     </div>
     <div class="flex flex-wrap justify-between text-[12px] mt-2 gap-1">
-      <div>رقم الشهادة: <b dir="ltr">${certNumber(g)}</b></div>
+      <div>رقم الشهادة: <b dir="ltr">${esc(certNumber(g))}</b></div>
       <div>تاريخ الإصدار: <b>${fmtDate(d.at)}</b></div>
     </div>
     <p class="text-sm leading-7 mt-3">تشهد منصة جسور الاستجابة بأن التدخل الإنساني الموضح أدناه قد تم توثيق احتياجه ميدانياً، وتمويله، وتسليمه فعلياً إلى المستفيدين، مع توثيق الموقع الجغرافي لحظة التسليم وفق البيانات التالية:</p>
     <table class="w-full text-[13px] mt-2 border-collapse">
-      ${row('الرقم المرجعي','<b dir="ltr">'+g.ref+'</b>')}
+      ${row('الرقم المرجعي','<b dir="ltr">'+esc(g.ref)+'</b>')}
       ${row('المحافظة / المديرية', esc(g.governorate)+' / '+esc(g.district))}
       ${row('الموقع / المخيم', esc(g.site))}
       ${row('نوع الاحتياج', esc(g.need))}
