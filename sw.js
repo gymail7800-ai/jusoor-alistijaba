@@ -1,6 +1,6 @@
 const CACHE_NAME = 'jusoor-v3-preview-shell-v1';
 const CACHE_PREFIX = 'jusoor-v3-preview-';
-const APP_SHELL = ['./', './index.html', './manifest.json', './icon.svg'];
+const APP_SHELL = ['./index.html', './manifest.json', './icon.svg'];
 
 function isAppShellPath(pathname) {
   const scopePath = new URL(self.registration.scope).pathname;
