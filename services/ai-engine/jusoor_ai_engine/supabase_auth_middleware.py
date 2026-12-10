@@ -274,3 +274,76 @@ class PostgresTrustedIdentityResolver:
             membership_role=role,
             session=session,
         )
+
+
+
+class SupabaseWebChannelAdapterMiddleware(BaseHTTPMiddleware):
+    """Create a web channel context only after Supabase JWT verification.
+
+    Add this middleware after TrustedIdentityMiddleware so Starlette places this
+    adapter outside it. Both layers verify the same bearer token independently;
+    the identity layer then re-resolves membership, binding, and durable session.
+    """
+
+    def __init__(
+        self,
+        app: Any,
+        *,
+        verifier: TokenVerifier,
+        actor_hasher: HmacActorHasher,
+        session_hasher: HmacUpstreamSessionHasher,
+        bot_ref: str,
+        protected_path: str = "/internal/gateway/execute",
+    ) -> None:
+        super().__init__(app)
+        if not isinstance(bot_ref, str) or not 3 <= len(bot_ref) <= 120:
+            raise ValueError("invalid web bot reference")
+        self._verifier = verifier
+        self._actor_hasher = actor_hasher
+        self._session_hasher = session_hasher
+        self._bot_ref = bot_ref
+        self._protected_path = protected_path
+
+    async def dispatch(
+        self, request: Request, call_next: RequestResponseEndpoint
+    ) -> Response:
+        if request.url.path != self._protected_path:
+            return await call_next(request)
+
+        authorization = request.headers.get("authorization", "")
+        scheme, separator, token = authorization.partition(" ")
+        if (
+            not separator or scheme.lower() != "bearer" or not token
+            or token.strip() != token or len(token) > 8192
+        ):
+            return JSONResponse(
+                status_code=401, content={"detail": "valid_bearer_token_required"},
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+
+        try:
+            claims = self._verifier.verify(token)
+            subject_ref = str(UUID(str(claims["sub"])))
+            session_id = str(UUID(str(claims["session_id"])))
+            channel = VerifiedChannelContext(
+                platform="web",
+                bot_ref=self._bot_ref,
+                actor_ref_hash=self._actor_hasher.digest(
+                    "web", self._bot_ref, subject_ref
+                ),
+                upstream_session_hash=self._session_hasher.digest(
+                    "web", self._bot_ref, session_id
+                ),
+            )
+        except jwt.InvalidTokenError:
+            return JSONResponse(
+                status_code=401, content={"detail": "invalid_supabase_access_token"},
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+        except Exception:
+            return JSONResponse(
+                status_code=503, content={"detail": "web_identity_adapter_unavailable"}
+            )
+
+        request.state.verified_channel_context = channel
+        return await call_next(request)
