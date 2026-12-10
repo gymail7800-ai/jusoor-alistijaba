@@ -14,7 +14,7 @@ before(async()=>{
 after(async()=>{if(browser)await browser.close();if(server)server.kill();});
 async function pageForTest(){
  const context=await browser.newContext();
- await context.route(/^https?:\\/\\/(?!127\\.0\\.0\\.1)/,r=>r.abort());
+ await context.route('**/*', route => { const u=new URL(route.request().url()); return u.hostname==='127.0.0.1' ? route.continue() : route.abort(); });
  const page=await context.newPage(); await page.goto(URL,{waitUntil:'domcontentloaded'}); await page.waitForSelector('#authBar');
  return {context,page};
 }
@@ -68,7 +68,7 @@ test('synthetic hostile stored text remains inert in rendered HTML',async()=>{
   await page.evaluate(value=>{state.gaps[0].ref=value;state.gaps[0].site=value;state.gaps.find(g=>g.funding).funding.donor=value;save();render();switchTab('log');},payload);
   assert.equal(await page.locator('#view-log img').count(),0);
   assert.equal(await page.evaluate(()=>window.__jusoorXss===1),false);
-  assert.match(await page.locator('#view-log').innerText(),/<img src=x onerror=window\\.__jusoorXss=1>/);
+  assert.ok((await page.locator('#view-log').innerText()).includes(payload));
  }finally{await context.close();}
 });
 test('localStorage role tampering demonstrates the known demo-auth bypass',async()=>{
