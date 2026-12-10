@@ -17,8 +17,11 @@ on:
     paths:
       - "supabase/migrations/20261210000100_jusoor_gateway_foundation.sql"
       - "supabase/migrations/20261210000200_narrow_identity_writer_privileges.sql"
+      - "supabase/migrations/20261210000300_authenticated_identity_read_policies.sql"
       - "supabase/tests/gateway_foundation_migration.sql"
       - "services/ai-engine/tests/integration/test_gateway_foundation_adapters.py"
+      - "services/ai-engine/jusoor_ai_engine/gateway_execution_api.py"
+      - "services/ai-engine/tests/test_gateway_execution_api.py"
       - ".github/workflows/validate-gateway-foundation-migration.yml"
   workflow_dispatch:
 
