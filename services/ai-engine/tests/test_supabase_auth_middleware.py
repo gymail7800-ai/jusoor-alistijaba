@@ -294,3 +294,94 @@ def test_postgres_resolver_denies_session_repository_failures_closed():
         pass
     else:
         raise AssertionError("session denial must fail closed")
+
+
+def test_supabase_web_adapter_builds_hmac_context_only_from_verified_jwt():
+    from jusoor_ai_engine.channel_sessions import HmacUpstreamSessionHasher
+    from jusoor_ai_engine.identity_lifecycle import HmacActorHasher
+    from jusoor_ai_engine.supabase_auth_middleware import (
+        SupabaseWebChannelAdapterMiddleware,
+        TrustedIdentityMiddleware,
+    )
+
+    session_id = str(uuid4())
+    claims = {
+        "sub": SUBJECT,
+        "session_id": session_id,
+        "role": "authenticated",
+        "aud": "authenticated",
+        "iss": "https://example.supabase.co/auth/v1",
+    }
+    session = make_identity().session.model_copy(
+        update={"platform": "web", "bot_ref": "jusoor-web"}
+    )
+    resolver = ResolverStub(result=make_identity(session=session))
+    verifier = VerifierStub(claims=claims)
+
+    app = FastAPI()
+    # The web adapter is added last and therefore wraps the identity middleware.
+    app.add_middleware(
+        TrustedIdentityMiddleware, verifier=verifier, resolver=resolver
+    )
+    app.add_middleware(
+        SupabaseWebChannelAdapterMiddleware,
+        verifier=verifier,
+        actor_hasher=HmacActorHasher(b"actor-hash-test-material-32-bytes!"),
+        session_hasher=HmacUpstreamSessionHasher(b"session-hash-test-material-32-bytes!"),
+        bot_ref="jusoor-web",
+    )
+
+    @app.post("/internal/gateway/execute")
+    async def protected(request: Request):
+        return {
+            "platform": request.state.verified_channel_context.platform,
+            "subject": request.state.verified_subject_ref,
+            "role": request.state.verified_membership_role,
+        }
+
+    response = TestClient(app).post(
+        "/internal/gateway/execute",
+        headers={"Authorization": "Bearer signed-by-test-verifier"},
+    )
+    assert response.status_code == 200
+    assert response.json() == {
+        "platform": "web",
+        "subject": SUBJECT,
+        "role": "field_agent",
+    }
+    channel = resolver.calls[0][1]
+    assert channel.actor_ref_hash == HmacActorHasher(
+        b"actor-hash-test-material-32-bytes!"
+    ).digest("web", "jusoor-web", SUBJECT)
+    assert channel.upstream_session_hash == HmacUpstreamSessionHasher(
+        b"session-hash-test-material-32-bytes!"
+    ).digest("web", "jusoor-web", session_id)
+
+
+def test_supabase_web_adapter_rejects_missing_bearer_before_identity_resolution():
+    from jusoor_ai_engine.channel_sessions import HmacUpstreamSessionHasher
+    from jusoor_ai_engine.identity_lifecycle import HmacActorHasher
+    from jusoor_ai_engine.supabase_auth_middleware import (
+        SupabaseWebChannelAdapterMiddleware,
+        TrustedIdentityMiddleware,
+    )
+
+    resolver = ResolverStub()
+    verifier = VerifierStub()
+    app = FastAPI()
+    app.add_middleware(TrustedIdentityMiddleware, verifier=verifier, resolver=resolver)
+    app.add_middleware(
+        SupabaseWebChannelAdapterMiddleware,
+        verifier=verifier,
+        actor_hasher=HmacActorHasher(b"actor-hash-test-material-32-bytes!"),
+        session_hasher=HmacUpstreamSessionHasher(b"session-hash-test-material-32-bytes!"),
+        bot_ref="jusoor-web",
+    )
+
+    @app.post("/internal/gateway/execute")
+    async def protected():
+        return {"ok": True}
+
+    response = TestClient(app).post("/internal/gateway/execute")
+    assert response.status_code == 401
+    assert resolver.calls == []
