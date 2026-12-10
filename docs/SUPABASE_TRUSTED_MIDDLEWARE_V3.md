@@ -43,6 +43,26 @@ The unit tests use synthetic claims and synthetic channel/session data. They do 
   lookup/lock/session/audit privileges.
 - Updated the identity-store PostgreSQL CI workflow to apply the tracked
   migration in its disposable PostgreSQL service and run the session tests.
-- The migration has **not** been applied to Supabase dev or production.
+- Migration `20261210000400_channel_sessions` is applied to the isolated `jusoor-dev` Free project only. It has not been applied to production.
 - The middleware, resolver, and gateway router remain unmounted; no runtime
   integration or live channel execution has been enabled.
+
+
+## Development database verification
+
+The migration was applied to the isolated `jusoor-dev` project after its
+ephemeral PostgreSQL CI run passed. Verification confirmed:
+
+- `public.channel_sessions` exists with RLS enabled and forced.
+- The table currently contains zero rows.
+- `jusoor_channel_session` is NOLOGIN and BYPASSRLS, with SELECT/INSERT/UPDATE
+  on sessions, SELECT on membership/binding tables, and only column-level
+  `UPDATE(id)` on the two identity tables for row locks.
+- `anon`, `authenticated`, and `service_role` have no channel-session table
+  privileges. `authenticated` retains only its previously approved own-
+  membership/active-organization read policy.
+- Supabase security/performance/health checks completed with no warning-or-
+  higher findings in this check.
+
+This confirms schema and grants only. It does not prove live app wiring or
+production readiness.
