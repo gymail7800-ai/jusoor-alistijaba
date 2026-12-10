@@ -11,6 +11,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 HTML = ROOT / "index.html"
 README = ROOT / "README.md"
+BROWSER_TEST = ROOT / "scripts" / "test_preview_browser.cjs"
 
 
 def fail(message: str) -> None:
@@ -23,6 +24,7 @@ def main() -> None:
         fail("index.html is missing")
     source = HTML.read_text(encoding="utf-8")
     readme = README.read_text(encoding="utf-8") if README.is_file() else ""
+    browser_test = BROWSER_TEST.read_text(encoding="utf-8") if BROWSER_TEST.is_file() else ""
 
     required = {
         "Arabic RTL document": ('<html lang="ar" dir="rtl">', source),
@@ -31,6 +33,10 @@ def main() -> None:
         "production database disabled": ("const sb = null;", source),
         "preview-specific local storage": ("jusoor_response_v3_preview", source),
         "README marks prototype status": ("V3 Preview / Prototype", readme),
+        "Playwright browser test file exists": ("require('playwright')", browser_test),
+        "browser tests cover guest/donor/rep/admin roles": ("admin UI role controls", browser_test),
+        "browser tests exercise synthetic hostile stored text": ("synthetic hostile stored text remains inert", browser_test),
+        "browser tests document localStorage auth bypass": ("localStorage role tampering demonstrates", browser_test),
         "GPS error message is HTML-escaped": ("${esc(msg)}", source),
         "duplicate warning values are HTML-escaped": ("${esc(dup.g.ref)}", source),
         "certificate SVG reference is HTML-escaped": (">${esc(g.ref)}</text>", source),
