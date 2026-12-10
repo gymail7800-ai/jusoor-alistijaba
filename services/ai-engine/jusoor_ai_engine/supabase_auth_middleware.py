@@ -19,7 +19,7 @@ from fastapi import Request
 from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
 from starlette.responses import JSONResponse, Response
 
-from .channel_sessions import AuthorizedChannelSession
+from .channel_sessions import (\n    AuthorizedChannelSession,\n    PostgresChannelSessionRepository,\n    SessionError,\n)
 
 
 Platform = Literal["telegram", "web", "http_bot"]
@@ -184,3 +184,89 @@ class TrustedIdentityMiddleware(BaseHTTPMiddleware):
         request.state.verified_membership_role = resolved.membership_role
         request.state.verified_subject_ref = claims["sub"]
         return await call_next(request)
+
+
+class PostgresTrustedIdentityResolver:
+    """Resolve a web binding + active membership, then authorize a durable session.
+
+    The identity lookup connection must be restricted to the NOLOGIN
+    jusoor_channel_session role. The session repository must use a separate
+    connection factory that SET ROLEs to that same dedicated role.
+    """
+
+    def __init__(
+        self,
+        *,
+        connection_factory,
+        session_repository: PostgresChannelSessionRepository,
+    ) -> None:
+        if not callable(connection_factory):
+            raise TypeError("connection_factory must be callable")
+        self._connection_factory = connection_factory
+        self._sessions = session_repository
+
+    def resolve(
+        self, *, subject_ref: str, channel: VerifiedChannelContext
+    ) -> ResolvedIdentity:
+        if not isinstance(channel, VerifiedChannelContext):
+            raise IdentityResolutionDenied("verified channel context required")
+
+        with self._connection_factory() as connection:
+            with connection.cursor() as cursor:
+                cursor.execute("SET ROLE jusoor_channel_session")
+                cursor.execute(
+                    """SELECT b.user_id::text, b.organization_id::text,
+                              b.status, m.status, m.role
+                       FROM public.channel_bindings AS b
+                       JOIN public.organization_memberships AS m
+                         ON m.organization_id = b.organization_id
+                        AND m.user_id = b.user_id
+                       WHERE b.platform = %s
+                         AND b.bot_ref = %s
+                         AND b.actor_ref_hash = %s""",
+                    (
+                        channel.platform,
+                        channel.bot_ref,
+                        channel.actor_ref_hash,
+                    ),
+                )
+                row = cursor.fetchone()
+
+        if row is None:
+            raise IdentityResolutionDenied("active membership and binding required")
+
+        bound_subject, organization_ref, binding_status, membership_status, role = row
+        if (
+            str(bound_subject) != subject_ref
+            or binding_status != "active"
+            or membership_status != "active"
+            or role not in ALLOWED_MEMBERSHIP_ROLES
+        ):
+            raise IdentityResolutionDenied("active membership and binding required")
+
+        try:
+            session = self._sessions.authorize_and_touch(
+                platform=channel.platform,
+                bot_ref=channel.bot_ref,
+                actor_ref_hash=channel.actor_ref_hash,
+                upstream_session_hash=channel.upstream_session_hash,
+            )
+        except SessionError as exc:
+            raise IdentityResolutionDenied(
+                "durable channel session is not authorized"
+            ) from exc
+
+        if (
+            session.subject_ref != subject_ref
+            or session.organization_ref != str(organization_ref)
+            or session.binding_ref == ""
+            or session.platform != channel.platform
+            or session.bot_ref != channel.bot_ref
+        ):
+            raise IdentityResolutionDenied("resolved session context mismatch")
+
+        return ResolvedIdentity(
+            organization_ref=str(organization_ref),
+            membership_role=role,
+            session=session,
+        )
