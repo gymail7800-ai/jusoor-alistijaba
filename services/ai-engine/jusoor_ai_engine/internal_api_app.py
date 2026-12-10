@@ -29,8 +29,12 @@ def create_internal_api_app(*, routers: Sequence[APIRouter]) -> FastAPI:
         for route in router.routes:
             if not isinstance(route, APIRoute):
                 raise ValueError("mounted sub-applications and non-API routes are not accepted")
-            if not route.path.startswith("/internal/"):
-                raise ValueError("all mounted routes must be under /internal/")
+            segments = route.path.split("/")
+            if (
+                not route.path.startswith("/internal/")
+                or any(segment in {".", ".."} for segment in segments)
+            ):
+                raise ValueError("all mounted routes must be safely contained under /internal/")
 
     app = FastAPI(
         title="Jusoor Internal API",
