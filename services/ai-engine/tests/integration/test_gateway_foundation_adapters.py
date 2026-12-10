@@ -411,3 +411,39 @@ def test_server_runtime_respects_jwks_provider_cache_limit():
             clock=lambda: NOW,
             jwks_cache_ttl_seconds=601,
         )
+
+
+def test_runtime_outbox_entrypoint_always_uses_fresh_authorization_guard(monkeypatch):
+    from jusoor_ai_engine.server_runtime import (
+        ROLE_BY_FACTORY,
+        build_jusoor_server_runtime,
+    )
+
+    def make_unopened_factory():
+        def unopened():
+            raise AssertionError("factory must not be called")
+        return unopened
+
+    runtime = build_jusoor_server_runtime(
+        issuer="https://synthetic.supabase.co/auth/v1",
+        fetch_jwks=lambda _issuer: {"keys": []},
+        connection_factories={
+            key: make_unopened_factory() for key in ROLE_BY_FACTORY
+        },
+        actor_hash_secret=b"a" * 32,
+        approval_digest_secret=b"b" * 32,
+        channel_proof_verifier=ProofVerifier(),
+        record_access=lambda _job: True,
+        clock=lambda: NOW,
+    )
+    captured = {}
+
+    def fake_process_one(handler, **kwargs):
+        captured.update(kwargs)
+        return "empty"
+
+    monkeypatch.setattr(runtime.execution_worker, "process_one", fake_process_one)
+    assert runtime.process_one_authorized(lambda _job: None, now=NOW) == "empty"
+    assert captured["authorize"] is runtime.execution_authorizer
+    assert captured["now"] == NOW
+    assert captured["lease_seconds"] == 60
