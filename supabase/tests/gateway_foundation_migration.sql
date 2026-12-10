@@ -13,6 +13,7 @@ $roles$;
 CREATE SCHEMA auth;
 CREATE TABLE auth.users (id uuid PRIMARY KEY);
 
+
 \ir ../migrations/20261210000100_jusoor_gateway_foundation.sql
 \ir ../migrations/20261210000200_narrow_identity_writer_privileges.sql
 \ir ../migrations/20261210000300_authenticated_identity_read_policies.sql
