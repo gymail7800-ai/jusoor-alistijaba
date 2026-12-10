@@ -46,6 +46,6 @@ jobs:
       - name: Install Playwright
         run: |
           npm install --no-save playwright
-          npx playwright install --with-deps chromium
+          npx playwright install chromium
       - name: Run isolated browser tests
         run: node --test scripts/test_preview_browser.cjs
