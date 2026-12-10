@@ -34,6 +34,7 @@ def main() -> None:
         "V3 preview registers only its same-scope service worker": ("navigator.serviceWorker.register('./sw.js'", source),
         "offline worker uses a versioned V3-only cache namespace": ("jusoor-v3-preview-shell-v1", (ROOT / "sw.js").read_text(encoding="utf-8")),
         "offline worker ignores cross-origin requests": ("url.origin !== self.location.origin", (ROOT / "sw.js").read_text(encoding="utf-8")),
+        "offline worker ignores all non-shell same-origin paths": ("!isAppShellPath(url.pathname)", (ROOT / "sw.js").read_text(encoding="utf-8")),
         "offline worker preserves unrelated caches": ("key.startsWith(CACHE_PREFIX)", (ROOT / "sw.js").read_text(encoding="utf-8")),
         "browser tests verify offline shell reload": ("isolated app shell is cached", browser_test),
         "local preview discloses no cloud sync": ("لا توجد مزامنة سحابية في هذه المعاينة", source),
