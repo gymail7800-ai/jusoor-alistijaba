@@ -1,0 +1,20 @@
+{
+  "name": "منصة جسور - تسجيل النازحين",
+  "short_name": "جسور",
+  "description": "منصة جسور للاستجابة الإنسانية وتسجيل النازحين في اليمن",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "theme_color": "#059669",
+  "background_color": "#f8fafc",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
