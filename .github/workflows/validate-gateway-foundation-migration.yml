@@ -1,0 +1,48 @@
+name: Validate Jusoor Gateway Foundation Migration
+
+on:
+  push:
+    branches: [jusoor-v3-development]
+    paths:
+      - "supabase/migrations/20261210000100_jusoor_gateway_foundation.sql"
+      - "supabase/migrations/20261210000200_narrow_identity_writer_privileges.sql"
+      - "supabase/tests/gateway_foundation_migration.sql"
+      - ".github/workflows/validate-gateway-foundation-migration.yml"
+  pull_request:
+    branches: [jusoor-v3-development]
+    paths:
+      - "supabase/migrations/20261210000100_jusoor_gateway_foundation.sql"
+      - "supabase/migrations/20261210000200_narrow_identity_writer_privileges.sql"
+      - "supabase/tests/gateway_foundation_migration.sql"
+      - ".github/workflows/validate-gateway-foundation-migration.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  gateway-foundation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: jusoor_gateway_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d jusoor_gateway_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate migration and least-privilege grants with synthetic PostgreSQL
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -X -h localhost -U postgres -d jusoor_gateway_test -v ON_ERROR_STOP=1 \
+            -f supabase/tests/gateway_foundation_migration.sql
