@@ -273,3 +273,111 @@ def test_backend_roles_cannot_escalate_or_rewrite_audit():
             "SELECT has_table_privilege('jusoor_execution_worker',"
             "'public.gateway_execution_outbox','DELETE')"
         ).fetchone()[0]
+
+
+def test_server_runtime_composes_without_connecting_or_mounting_routes():
+    from jusoor_ai_engine.server_runtime import (
+        ROLE_BY_FACTORY,
+        build_jusoor_server_runtime,
+    )
+
+    def make_unopened_factory():
+        def unopened():
+            raise AssertionError("composition must not open a database connection")
+        return unopened
+
+    factories = {key: make_unopened_factory() for key in ROLE_BY_FACTORY}
+    runtime = build_jusoor_server_runtime(
+        issuer="https://synthetic.supabase.co/auth/v1",
+        fetch_jwks=lambda _issuer: {"keys": []},
+        connection_factories=factories,
+        actor_hash_secret=b"a" * 32,
+        approval_digest_secret=b"b" * 32,
+        channel_proof_verifier=ProofVerifier(),
+        record_access=lambda _job: True,
+        clock=lambda: NOW,
+    )
+
+    # Composition alone creates no DB connection, server, or ASGI routes.
+    assert runtime.identity is not None
+    assert runtime.lifecycle is not None
+    assert runtime.approvals is not None
+    assert runtime.execution_worker is not None
+
+    # The host must explicitly request the internal app; it contains no public,
+    # channel-ingress, or documentation routes.
+    app = runtime.create_internal_api_app()
+    paths = {route.path for route in app.routes}
+    assert "/healthz" in paths
+    assert "/internal/approvals" in paths
+    assert "/internal/executions/{execution_ref}" in paths
+    assert "/docs" not in paths
+    assert all(path == "/healthz" or path.startswith("/internal/") for path in paths)
+
+
+def test_server_runtime_rejects_reused_capability_factory():
+    from jusoor_ai_engine.server_runtime import (
+        ROLE_BY_FACTORY,
+        build_jusoor_server_runtime,
+    )
+
+    def unopened():
+        raise AssertionError("factory must not be called")
+
+    factories = {key: unopened for key in ROLE_BY_FACTORY}
+    with pytest.raises(ValueError, match="distinct"):
+        build_jusoor_server_runtime(
+            issuer="https://synthetic.supabase.co/auth/v1",
+            fetch_jwks=lambda _issuer: {"keys": []},
+            connection_factories=factories,
+            actor_hash_secret=b"a" * 32,
+            approval_digest_secret=b"b" * 32,
+            channel_proof_verifier=ProofVerifier(),
+            record_access=lambda _job: True,
+            clock=lambda: NOW,
+        )
+
+
+def test_role_bound_connection_factory_checks_effective_postgres_role():
+    from jusoor_ai_engine.server_runtime import RoleBoundConnectionFactory
+
+    class Cursor:
+        def __init__(self, role):
+            self.role = role
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_args):
+            return None
+
+        def execute(self, _query):
+            return None
+
+        def fetchone(self):
+            return (self.role,)
+
+    class Connection:
+        def __init__(self, role):
+            self.role = role
+            self.closed = False
+
+        def cursor(self):
+            return Cursor(self.role)
+
+        def close(self):
+            self.closed = True
+
+    accepted = Connection("jusoor_identity_reader")
+    factory = RoleBoundConnectionFactory(
+        lambda: accepted, "jusoor_identity_reader"
+    )
+    assert factory() is accepted
+
+    rejected = Connection("postgres")
+    factory = RoleBoundConnectionFactory(
+        lambda: rejected, "jusoor_identity_reader"
+    )
+    with pytest.raises(RuntimeError, match="role mismatch"):
+        factory()
+    assert rejected.closed is True
