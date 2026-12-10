@@ -22,7 +22,7 @@ async function login(page,user,pass){
  await page.locator('#authBar button').filter({hasText:'تسجيل الدخول'}).click();
  await page.locator('#loginUser').fill(user); await page.locator('#loginPass').fill(pass);
  await page.locator('#loginModal button[type="submit"]').click();
- await page.waitForFunction(()=>!document.querySelector('#loginModal').classList.contains('flex'));
+ await page.waitForFunction(()=>!document.querySelector('#loginModal').classList.contains('flex'), null, {timeout:7000});
 }
 test('guest sees read-only UI',async()=>{
  const {context,page}=await pageForTest(); try{
