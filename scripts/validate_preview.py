@@ -34,6 +34,12 @@ def main() -> None:
         "GPS error message is HTML-escaped": ("${esc(msg)}", source),
         "duplicate warning values are HTML-escaped": ("${esc(dup.g.ref)}", source),
         "certificate SVG reference is HTML-escaped": (">${esc(g.ref)}</text>", source),
+        "stored preview IDs are validated": ("if(validPreviewState(s)) return s;", source),
+        "donor and field references are HTML-escaped": ("${esc(g.ref)}", source),
+        "certificate number is HTML-escaped": ("${esc(certNumber(g))}", source),
+        "certificate table reference is HTML-escaped": ("'+esc(g.ref)+'", source),
+        "dynamic family counts are HTML-escaped": ("${esc(g.families)}", source),
+
     }
     for label, (needle, haystack) in required.items():
         if needle not in haystack:
@@ -84,7 +90,46 @@ def main() -> None:
     if escape_result.returncode:
         print(escape_result.stderr, file=sys.stderr)
         fail("HTML escaping helper failed synthetic hostile-input tests")
-    print("PASS: HTML escaping helper on synthetic hostile inputs")
+    print("PASS: HTML escaping helper on synthetic hostile inputs")\n
+    id_match = re.search(r"function\\s+validPreviewId\\(value\\)\\s*\\{.*?\\}", source)
+    state_match = re.search(r"function\\s+validPreviewState\\(s\\)\\s*\\{.*?\\}", source)
+    if not id_match or not state_match or "if(validPreviewState(s)) return s;" not in source:
+        fail("stored preview identifier validation is missing or not used by load()")
+    role_names = ("isAdmin", "isDonor", "isRep", "canEdit")
+    role_functions = []
+    for name in role_names:
+        match = re.search(r"function\\s+" + name + r"\\(\\)\\s*\\{.*?\\}", source)
+        if not match:
+            fail(f"preview UI role helper is missing: {name}")
+        role_functions.append(match.group(0))
+    id_test = (
+        id_match.group(0) + "\\n" + state_match.group(0) + "\\n"
+        + "const valid = {gaps:[{id:'mju7abcde123',offers:[{id:'mju7abcde456'}],status:'verified'}]};\\n"
+        + "if (!validPreviewId('mju7abcde123') || validPreviewId(\\"bad id\\") || validPreviewId(\\"<img>\\") || validPreviewId(\\"x'\\") || !validPreviewState(valid) || validPreviewState({...valid,gaps:[{...valid.gaps[0],id:\\"x'\\"]}]})) process.exit(1);\\n"
+    )
+    id_result = subprocess.run(["node", "-e", id_test], text=True, capture_output=True, check=False)
+    if id_result.returncode:
+        print(id_result.stderr, file=sys.stderr)
+        fail("stored identifier validation failed synthetic tampering tests")
+    print("PASS: stored gap/offer IDs and statuses reject synthetic tampering")
+
+    role_test = "let currentUser = null;\\n" + "\\n".join(role_functions) + "\\n"
+    role_test += (
+        "const cases = ["
+        + "{role:null,admin:false,donor:false,rep:false,edit:false},"
+        + "{role:'donor',admin:false,donor:true,rep:false,edit:true},"
+        + "{role:'rep',admin:false,donor:false,rep:true,edit:true},"
+        + "{role:'admin',admin:true,donor:true,rep:true,edit:true}"
+        + "];\\n"
+        + "for (const c of cases) { currentUser = c.role ? {role:c.role} : null; "
+        + "if (isAdmin()!==c.admin || isDonor()!==c.donor || isRep()!==c.rep || canEdit()!==c.edit) process.exit(1); }\\n"
+    )
+    role_result = subprocess.run(["node", "-e", role_test], text=True, capture_output=True, check=False)
+    if role_result.returncode:
+        print(role_result.stderr, file=sys.stderr)
+        fail("preview UI role helper smoke test failed")
+    print("PASS: synthetic guest/donor/rep/admin UI role helper smoke test (not backend authorization)")
+
 
     html_sinks = list(re.finditer(r"\.innerHTML\s*=", source))
     sink_lines = sorted({source.count("\n", 0, match.start()) + 1 for match in html_sinks})
