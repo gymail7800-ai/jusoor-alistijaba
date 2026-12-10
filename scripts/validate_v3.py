@@ -37,6 +37,12 @@ assert "supabase-js@" not in source, "Supabase client must not be loaded in prev
 assert "qqblgfwujlvvngknaqow.supabase.co" not in source
 assert "sb_publishable_" not in source
 assert "jusoor_response_v2" not in source, "V3 must not reuse V2 local storage"
+assert "جميع السجلات المعروضة أمثلة اصطناعية" in source, "Preview must label all displayed seed records as synthetic"
+assert "مورد تجريبي" in source and "مندوب تجريبي" in source and "جهة مانحة تجريبية" in source
+for coordinate in ("15.4298", "13.0471", "13.2215", "13.8093", "12.8897", "14.5235", "12.8901", "14.5231"):
+    assert coordinate not in source, f"Realistic seeded GPS coordinate remains: {coordinate}"
+for legacy_key in ("jusoor_v2_donor", "jusoor_v2_agent"):
+    assert legacy_key not in source, f"V3 must not reuse legacy V2 key: {legacy_key}"
 
 script_blocks = re.findall(r"<script([^>]*)>(.*?)</script>", source, re.IGNORECASE | re.DOTALL)
 inline_scripts = [body for attrs, body in script_blocks if not re.search(r"\bsrc\s*=", attrs, re.IGNORECASE)]
