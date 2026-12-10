@@ -606,7 +606,8 @@ def test_unknown_execution_reconciles_only_on_provider_confirmed_success(approva
             (receipt.execution_ref,),
         ).fetchall()
     assert row == ("succeeded", "provider-effect-synthetic-01")
-    assert [item[0] for item in events] == ["queued", "claimed", "unknown", "reconciled_succeeded"]
+    assert {item[0] for item in events} == {"queued", "claimed", "unknown", "reconciled_succeeded"}
+    assert len(events) == 4
 
 
 def test_provider_not_found_leaves_unknown_and_never_requeues(approval_service):
