@@ -554,7 +554,7 @@ function renderField(){
       <div class="text-[12px] text-slate-600 mt-1">المانح: <b>${esc(g.funding.donor)}</b> — المورد: <b>${esc(g.funding.supplier)}</b> — المدة: ${esc(g.funding.duration)}</div>
       <div class="text-[12px] text-slate-600">إحداثيات الفجوة الأصلية: ${gpsBadge(g.gps)}</div>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-3">
-        <div><label class="lbl">عدد الأسر المستلمة فعلياً</label><input id="dl-fam-${g.id}" type="number" inputmode="numeric" min="1" max="${g.families}" value="${g.families}" class="inp"></div>
+        <div><label class="lbl">عدد الأسر المستلمة فعلياً</label><input id="dl-fam-${g.id}" type="number" inputmode="numeric" min="1" max="${esc(g.families)}" value="${esc(g.families)}" class="inp"></div>
         <div><label class="lbl">اسم مندوب التسليم</label><input id="dl-agent-${g.id}" class="inp" value="${esc(agent||g.agent)}"></div>
         <div class="sm:col-span-2"><label class="lbl">ملاحظات التسليم والشهود</label><textarea id="dl-notes-${g.id}" rows="2" class="inp" placeholder="مثال: تم التسليم بحضور عاقل الحارة ولجنة المخيم وتوقيع كشوفات الاستلام"></textarea></div>
       </div>
@@ -600,7 +600,7 @@ function renderLog(){
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-3">
         ${step(true,'توثيق الفجوة', fmtDate(g.createdAt)+' — '+esc(g.agent))}
         ${step(!!g.funding,'التمويل', g.funding? esc(g.funding.donor)+' — '+money(g.funding.price)+' + رسوم '+money(g.funding.fee) : 'بانتظار مانح')}
-        ${step(!!g.delivery,'التسليم', g.delivery? fmtDate(g.delivery.at)+' — '+g.delivery.recipients+' أسرة' : 'لم يتم بعد')}
+        ${step(!!g.delivery,'التسليم', g.delivery? fmtDate(g.delivery.at)+' — '+esc(g.delivery.recipients)+' أسرة' : 'لم يتم بعد')}
       </div>
       ${g.funding?`<div class="text-[12px] text-slate-500 mt-2">المورد المنفذ: ${esc(g.funding.supplier)} — عروض الموردين المقدمة: ${g.offers.length}</div>`:''}
       ${g.status==='delivered'
@@ -646,7 +646,7 @@ function openCert(gid){
       ${row('المحافظة / المديرية', esc(g.governorate)+' / '+esc(g.district))}
       ${row('الموقع / المخيم', esc(g.site))}
       ${row('نوع الاحتياج', esc(g.need))}
-      ${row('عدد الأسر (الموثّق / المستلم فعلياً)', g.families+' / <b>'+d.recipients+'</b> أسرة')}
+      ${row('عدد الأسر (الموثّق / المستلم فعلياً)', esc(g.families)+' / <b>'+esc(d.recipients)+'</b> أسرة')}
       ${row('الجهة المانحة', esc(f.donor))}
       ${row('المورد المنفذ', esc(f.supplier))}
       ${row('قيمة التدخل (التوريد)', '<b>'+money(f.price)+'</b>')}
