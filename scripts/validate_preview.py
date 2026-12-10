@@ -92,13 +92,13 @@ def main() -> None:
         fail("HTML escaping helper failed synthetic hostile-input tests")
     print("PASS: HTML escaping helper on synthetic hostile inputs")
 
-    id_match = re.search(r"function\s+validPreviewId\(value\)\s*\{.*?\}", source)
-    state_match = re.search(r"function\s+validPreviewState\(s\)\s*\{.*?\}", source)
-    if not id_match or not state_match or "if(validPreviewState(s)) return s;" not in source:
+    id_line = next((line for line in source.splitlines() if line.startswith("function validPreviewId(")), None)
+    state_line = next((line for line in source.splitlines() if line.startswith("function validPreviewState(")), None)
+    if not id_line or not state_line or "if(validPreviewState(s)) return s;" not in source:
         fail("stored preview identifier validation is missing or not used by load()")
 
     id_test = (
-        id_match.group(0) + "\n" + state_match.group(0) + "\n"
+        id_line + "\n" + state_line + "\n"
         + "const valid = {gaps:[{id:'mju7abcde123',offers:[{id:'mju7abcde456'}],status:'verified'}]};\n"
         + "if (!validPreviewId('mju7abcde123') || validPreviewId('bad id') || validPreviewId('<img>') || validPreviewId(\"x'\") || !validPreviewState(valid) || validPreviewState({...valid,gaps:[{...valid.gaps[0],id:\"x'\"}]})) process.exit(1);\n"
     )
@@ -111,10 +111,10 @@ def main() -> None:
     role_names = ("isAdmin", "isDonor", "isRep", "canEdit")
     role_functions = []
     for name in role_names:
-        match = re.search(r"function\s+" + name + r"\(\)\s*\{.*?\}", source)
+        match = next((line for line in source.splitlines() if line.startswith("function " + name + "()")), None)
         if not match:
             fail(f"preview UI role helper is missing: {name}")
-        role_functions.append(match.group(0))
+        role_functions.append(match)
     role_test = "let currentUser = null;\n" + "\n".join(role_functions) + "\n"
     role_test += (
         "const cases = ["
