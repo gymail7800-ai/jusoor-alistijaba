@@ -1,5 +1,36 @@
 {
-  "updated_utc": "Initial",
+  "updated_utc": "2026-12-10 23:23 UTC",
   "source": "ReliefWeb (Yemen)",
-  "items": []
+  "items": [
+    {
+      "title": "ACAPS Yemen: Parents’ and caregivers’ perceptions of childhood, child protection risks, and thresholds for intervention (Thematic Report, 10 December 2026)",
+      "url": "https://reliefweb.int/report/yemen/acaps-yemen-parents-and-caregivers-perceptions-childhood-child-protection-risks-and-thresholds-intervention-thematic-report-10-december-2026",
+      "published": "Thu, 10 Dec 2026 12:33:18 +0000"
+    },
+    {
+      "title": "Yemen Emergency - UNHCR External Update #9 - 09 December 2026",
+      "url": "https://reliefweb.int/report/yemen/yemen-emergency-unhcr-external-update-9-09-december-2026",
+      "published": "Thu, 10 Dec 2026 06:03:11 +0000"
+    },
+    {
+      "title": "Conflict Escalation in Yemen - Situation Report #15 (Reporting period: 2–8 December 2026 | Issued: 9 December 2026)",
+      "url": "https://reliefweb.int/report/yemen/conflict-escalation-yemen-situation-report-15-reporting-period-2-8-december-2026-issued-9-december-2026",
+      "published": "Thu, 10 Dec 2026 00:17:57 +0000"
+    },
+    {
+      "title": "Examining how gender shapes journeys on the Eastern Route through Yemen (November 2026)",
+      "url": "https://reliefweb.int/report/yemen/examining-how-gender-shapes-journeys-eastern-route-through-yemen-november-2026",
+      "published": "Wed, 09 Dec 2026 13:02:27 +0000"
+    },
+    {
+      "title": "Yemen: Mukhles’s Success Story: From the Bitterness of Displacement and Violence to Regaining Dignity",
+      "url": "https://reliefweb.int/report/yemen/mukhless-success-story-bitterness-displacement-and-violence-regaining-dignity",
+      "published": "Wed, 09 Dec 2026 03:57:14 +0000"
+    },
+    {
+      "title": "Yemen: Recreational Activity for 40 Children with Disabilities on International Day of Persons with Disabilities",
+      "url": "https://reliefweb.int/report/yemen/recreational-activity-40-children-disabilities-international-day-persons-disabilities",
+      "published": "Wed, 09 Dec 2026 03:54:02 +0000"
+    }
+  ]
 }
