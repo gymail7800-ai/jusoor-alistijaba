@@ -39,6 +39,7 @@ def main() -> None:
         "certificate number is HTML-escaped": ("${esc(certNumber(g))}", source),
         "certificate table reference is HTML-escaped": ("'+esc(g.ref)+'", source),
         "dynamic family counts are HTML-escaped": ("${esc(g.families)}", source),
+        "offer duration is HTML-escaped": ("${esc(o.isEst?'غير محددة':durText(o.duration,o.unit))}", source),
 
     }
     for label, (needle, haystack) in required.items():
