@@ -130,7 +130,8 @@ function haversine(a,b){
 }
 function hashCode(str){ let h=5381; for(let i=0;i<str.length;i++){ h=((h<<5)+h) ^ str.charCodeAt(i); } return (h>>>0).toString(16).toUpperCase().padStart(8,'0'); }
 function validPreviewId(value){ return typeof value==='string' && /^[a-z0-9]{8,32}$/.test(value); }
-function validPreviewState(s){ return !!(s && Array.isArray(s.gaps) && s.gaps.every(g=>g && validPreviewId(g.id) && Array.isArray(g.offers) && g.offers.every(o=>o && validPreviewId(o.id)) && ['verified','funded','delivered'].includes(g.status)) && (!Array.isArray(s.accounts) || s.accounts.every(a=>a && typeof a.id==='string' && /^[a-z0-9-]{3,40}$/.test(a.id)))); }
+function validPreviewGps(g){ return g===null || (g && typeof g==='object' && Number.isFinite(g.lat) && g.lat>=-90 && g.lat<=90 && Number.isFinite(g.lng) && g.lng>=-180 && g.lng<=180 && (g.acc===undefined || (Number.isFinite(g.acc) && g.acc>=0)) && (g.at===undefined || typeof g.at==='string')); }
+function validPreviewState(s){ return !!(s && Array.isArray(s.gaps) && s.gaps.every(g=>g && validPreviewId(g.id) && Array.isArray(g.offers) && g.offers.every(o=>o && validPreviewId(o.id)) && ['verified','funded','delivered'].includes(g.status) && validPreviewGps(g.gps===undefined?null:g.gps) && (!g.delivery || (typeof g.delivery==='object' && validPreviewGps(g.delivery.gps===undefined?null:g.delivery.gps)))) && (!Array.isArray(s.accounts) || s.accounts.every(a=>a && typeof a.id==='string' && /^[a-z0-9-]{3,40}$/.test(a.id)))); }
 function mapLink(g){ return 'https://maps.google.com/?q=' + g.lat + ',' + g.lng; }
 function gpsBadge(g){
   if(!g) return '<span class="text-slate-400">لا توجد إحداثيات GPS</span>';
