@@ -111,10 +111,10 @@ def main() -> None:
     role_names = ("isAdmin", "isDonor", "isRep", "canEdit")
     role_functions = []
     for name in role_names:
-        match = next((line for line in source.splitlines() if line.startswith("function " + name + "()")), None)
+        match = re.search(r"function " + name + r"\(\)\{[^}]*\}", source)
         if not match:
             fail(f"preview UI role helper is missing: {name}")
-        role_functions.append(match)
+        role_functions.append(match.group(0))
     role_test = "let currentUser = null;\n" + "\n".join(role_functions) + "\n"
     role_test += (
         "const cases = ["
