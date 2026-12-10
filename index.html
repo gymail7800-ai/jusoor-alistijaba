@@ -65,7 +65,7 @@
 
   <section class="mb-4 rounded-xl border border-amber-300 bg-amber-50 p-3 text-amber-950" role="alert">
     <div class="font-extrabold text-sm">⚠️ نسخة تطوير ومعاينة معزولة — V3</div>
-    <p class="mt-1 text-xs leading-6">هذه نسخة اختبار محلية: لا تتصل بقاعدة بيانات الإنتاج ولا تزامن البيانات سحابياً. لا تُدخل بيانات مستفيدين حقيقية أو معلومات مالية أو إحداثيات حساسة. تسجيل الدخول والصلاحيات في هذه النسخة تجريبية وليست حماية أمنية معتمدة.</p>
+    <p class="mt-1 text-xs leading-6">هذه نسخة اختبار محلية: لا تتصل بقاعدة بيانات الإنتاج ولا تزامن البيانات سحابياً. جميع السجلات المعروضة أمثلة اصطناعية بأسماء ومواقع افتراضية وليست حالات إنسانية حقيقية. لا تُدخل بيانات مستفيدين حقيقية أو معلومات مالية أو إحداثيات حساسة. تسجيل الدخول والصلاحيات تجريبية وليست حماية أمنية معتمدة.</p>
   </section>
 
   <!-- التبويبات -->
@@ -210,72 +210,72 @@ function seedData(){
   const mk = (o) => Object.assign({ id:uid(), ref:nextRef(), offers:[], funding:null, delivery:null, manualLocation:'' }, o);
 
   s.gaps.push(mk({
-    governorate:'مأرب', district:'مدينة مأرب', site:'مخيم الجفينة — القطاع الرابع', need:'مياه شرب (صهاريج)', families:120, estCost:3600,
-    description:'انقطاع مياه الشرب عن القطاع منذ 9 أيام بعد تعطل البئر الرئيسية. الحاجة: 30 رحلة صهريج (10 آلاف لتر) لمدة شهر.',
-    gps:{lat:15.4298, lng:45.3127, acc:12, at:daysAgo(3)}, agent:'سالم القديمي', status:'verified', createdAt:daysAgo(3),
+    governorate:'مأرب', district:'نطاق تجريبي A', site:'موقع افتراضي A-01 (غير حقيقي)', need:'مياه شرب (صهاريج)', families:12, estCost:360,
+    description:'سيناريو افتراضي للتدريب: اختبار تسجيل احتياج مياه وتقييم عروض توريد تجريبية. لا يمثل بلاغاً أو حالة ميدانية حقيقية.',
+    gps:null, manualLocation:'موقع افتراضي A-01 — لا توجد إحداثيات حقيقية', agent:'مندوب تجريبي 01', status:'verified', createdAt:daysAgo(3),
     offers:[
-      {id:uid(), supplier:'مؤسسة سبأ لنقل المياه', price:3250, duration:24, unit:'h', at:daysAgo(2)},
-      {id:uid(), supplier:'صهاريج الوادي الأخضر', price:3480, duration:8, unit:'h', at:daysAgo(1)}
+      {id:uid(), supplier:'مورد تجريبي A', price:3250, duration:24, unit:'h', at:daysAgo(2)},
+      {id:uid(), supplier:'مورد تجريبي B', price:3480, duration:8, unit:'h', at:daysAgo(1)}
     ]
   }));
   s.gaps.push(mk({
-    governorate:'لحج', district:'تبن', site:'مخيم الرباط للنازحين', need:'سلال غذائية', families:85, estCost:5100,
-    description:'85 أسرة نازحة حديثاً من جبهات الحدود دون أي مساعدة غذائية. السلة: دقيق 50 كجم، أرز، سكر، زيت، عدس.',
-    gps:{lat:13.0471, lng:44.8812, acc:18, at:daysAgo(2)}, agent:'منى الصبيحي', status:'verified', createdAt:daysAgo(2),
+    governorate:'لحج', district:'نطاق تجريبي B', site:'موقع افتراضي B-02 (غير حقيقي)', need:'سلال غذائية', families:8, estCost:510,
+    description:'سيناريو افتراضي للتدريب: اختبار احتياج سلال غذائية وحساب الكميات والتكلفة التقديرية فقط.',
+    gps:null, manualLocation:'موقع افتراضي B-02 — لا توجد إحداثيات حقيقية', agent:'مندوب تجريبي 02', status:'verified', createdAt:daysAgo(2),
     offers:[
-      {id:uid(), supplier:'مخازن الحوطة للمواد الغذائية', price:4760, duration:2, unit:'d', at:daysAgo(1)},
-      {id:uid(), supplier:'شركة العولقي التجارية — عدن', price:4950, duration:18, unit:'h', at:daysAgo(1,4)}
+      {id:uid(), supplier:'مورد تجريبي C', price:4760, duration:2, unit:'d', at:daysAgo(1)},
+      {id:uid(), supplier:'مورد تجريبي D', price:4950, duration:18, unit:'h', at:daysAgo(1,4)}
     ]
   }));
   s.gaps.push(mk({
-    governorate:'أبين', district:'خنفر', site:'تجمع الكود — جعار', need:'خيام ومواد إيواء', families:40, estCost:6800,
-    description:'تضرر 40 خيمة بالكامل بعد السيول الأخيرة. الحاجة: خيام عائلية مقاومة للمطر مع مشمعات أرضية.',
-    gps:{lat:13.2215, lng:45.3049, acc:25, at:daysAgo(1)}, agent:'عبدالله الميسري', status:'verified', createdAt:daysAgo(1),
+    governorate:'أبين', district:'نطاق تجريبي C', site:'موقع افتراضي C-03 (غير حقيقي)', need:'خيام ومواد إيواء', families:4, estCost:680,
+    description:'سيناريو افتراضي للتدريب: مقارنة عروض خيام ومواد إيواء ضمن بيانات تجريبية غير ميدانية.',
+    gps:null, manualLocation:'موقع افتراضي C-03 — لا توجد إحداثيات حقيقية', agent:'مندوب تجريبي 03', status:'verified', createdAt:daysAgo(1),
     offers:[
-      {id:uid(), supplier:'مصنع الخليج للخيام — المكلا', price:6200, duration:4, unit:'d', at:daysAgo(0,6)}
+      {id:uid(), supplier:'مورد تجريبي E', price:6200, duration:4, unit:'d', at:daysAgo(0,6)}
     ]
   }));
   s.gaps.push(mk({
-    governorate:'تعز', district:'المظفر', site:'حي الضربة — مركز الإيواء المدرسي', need:'أدوية ومستلزمات طبية', families:60, estCost:2900,
-    description:'نفاد أدوية الأمراض المزمنة (سكر وضغط) لدى 60 أسرة في مركز الإيواء، مع حالات حرجة لكبار السن.',
-    gps:null, manualLocation:'مدرسة الوحدة — حي الضربة (إدخال يدوي، تعذّر GPS داخل المبنى)', agent:'أسماء الشرعبي', status:'verified', createdAt:daysAgo(0,5),
+    governorate:'تعز', district:'نطاق تجريبي D', site:'موقع افتراضي D-04 (غير حقيقي)', need:'أدوية ومستلزمات طبية', families:6, estCost:290,
+    description:'سيناريو افتراضي للتدريب: إدخال احتياج صحي تجريبي دون أسماء أو تفاصيل طبية لأشخاص حقيقيين.',
+    gps:null, manualLocation:'موقع افتراضي D-04 — لا توجد إحداثيات حقيقية', agent:'مندوب تجريبي 04', status:'verified', createdAt:daysAgo(0,5),
     offers:[]
   }));
   // ممولة قيد التوريد
   const f1 = mk({
-    governorate:'الحديدة', district:'الخوخة', site:'مخيم الحيمة الساحلي', need:'حقائب نظافة وصحة', families:150, estCost:4500,
-    description:'تفشي حالات إسهال مائي بين الأطفال. الحاجة: 150 حقيبة نظافة (صابون، كلور، أوعية مياه مغلقة).',
-    gps:{lat:13.8093, lng:43.2541, acc:15, at:daysAgo(6)}, agent:'يحيى الزرانيق', status:'funded', createdAt:daysAgo(6),
+    governorate:'الحديدة', district:'نطاق تجريبي E', site:'موقع افتراضي E-05 (غير حقيقي)', need:'حقائب نظافة وصحة', families:15, estCost:450,
+    description:'سيناريو افتراضي للتدريب: محاكاة عرض توريد حقائب نظافة دون الإشارة إلى تفشٍ أو مرض حقيقي.',
+    gps:null, manualLocation:'موقع افتراضي E-05 — لا توجد إحداثيات حقيقية', agent:'مندوب تجريبي 05', status:'funded', createdAt:daysAgo(6),
     offers:[
-      {id:uid(), supplier:'مؤسسة تهامة للتوريدات', price:4180, duration:3, unit:'d', at:daysAgo(5)},
-      {id:uid(), supplier:'صيدليات ومخازن المخا', price:4390, duration:36, unit:'h', at:daysAgo(5)}
+      {id:uid(), supplier:'مورد تجريبي F', price:4180, duration:3, unit:'d', at:daysAgo(5)},
+      {id:uid(), supplier:'مورد تجريبي G', price:4390, duration:36, unit:'h', at:daysAgo(5)}
     ]
   });
-  f1.funding = { donor:'مؤسسة الخير للتنمية', offerId:f1.offers[0].id, supplier:f1.offers[0].supplier, price:4180, fee:feeOf(4180), total:round2(4180+feeOf(4180)), duration:durText(3,'d'), at:daysAgo(4) };
+  f1.funding = { donor:'جهة مانحة تجريبية 01', offerId:f1.offers[0].id, supplier:f1.offers[0].supplier, price:4180, fee:feeOf(4180), total:round2(4180+feeOf(4180)), duration:durText(3,'d'), at:daysAgo(4) };
   s.gaps.push(f1);
   // تم التسليم
   const d1 = mk({
-    governorate:'عدن', district:'دار سعد', site:'مخيم الشعب — بلوك 3', need:'بطانيات وكسوة شتوية', families:95, estCost:3800,
-    description:'موجة برد ليلية مع وجود 210 أطفال دون أغطية كافية. الحاجة: 2 بطانية + كسوة طفل لكل أسرة.',
-    gps:{lat:12.8897, lng:45.0052, acc:10, at:daysAgo(12)}, agent:'فاطمة باعباد', status:'delivered', createdAt:daysAgo(12),
+    governorate:'عدن', district:'نطاق تجريبي F', site:'موقع افتراضي F-06 (غير حقيقي)', need:'بطانيات وكسوة شتوية', families:9, estCost:380,
+    description:'سيناريو افتراضي للتدريب: اختبار تسجيل تسليم بطانيات وكسوة ضمن بيانات اصطناعية.',
+    gps:null, manualLocation:'موقع افتراضي F-06 — لا توجد إحداثيات حقيقية', agent:'مندوب تجريبي 06', status:'delivered', createdAt:daysAgo(12),
     offers:[
-      {id:uid(), supplier:'معارض الشيخ عثمان للأقمشة', price:3420, duration:2, unit:'d', at:daysAgo(11)},
-      {id:uid(), supplier:'شركة الميناء للتجارة العامة', price:3650, duration:12, unit:'h', at:daysAgo(11)}
+      {id:uid(), supplier:'مورد تجريبي H', price:3420, duration:2, unit:'d', at:daysAgo(11)},
+      {id:uid(), supplier:'مورد تجريبي I', price:3650, duration:12, unit:'h', at:daysAgo(11)}
     ]
   });
-  d1.funding = { donor:'صندوق الأمل الإنساني', offerId:d1.offers[0].id, supplier:d1.offers[0].supplier, price:3420, fee:feeOf(3420), total:round2(3420+feeOf(3420)), duration:durText(2,'d'), at:daysAgo(10) };
-  d1.delivery = { at:daysAgo(8), recipients:95, notes:'تم التسليم بحضور عاقل المخيم ولجنة النساء، مع توقيع كشوفات الاستلام.', gps:{lat:12.8901, lng:45.0049, acc:8, at:daysAgo(8)}, manualLocation:'', agent:'فاطمة باعباد' };
+  d1.funding = { donor:'جهة مانحة تجريبية 02', offerId:d1.offers[0].id, supplier:d1.offers[0].supplier, price:3420, fee:feeOf(3420), total:round2(3420+feeOf(3420)), duration:durText(2,'d'), at:daysAgo(10) };
+  d1.delivery = { at:daysAgo(8), recipients:95, notes:'تم تسجيل نتيجة تسليم افتراضية لاختبار واجهة التوثيق فقط.', gps:null, manualLocation:'موقع افتراضي F-06 — لا توجد إحداثيات حقيقية', agent:'مندوب تجريبي 06' };
   s.gaps.push(d1);
   const d2 = mk({
-    governorate:'حضرموت', district:'المكلا', site:'تجمع فوة للنازحين', need:'حليب أطفال ومكملات غذائية', families:48, estCost:2400,
-    description:'48 أسرة لديها أطفال رضّع دون سن سنتين، مع رصد حالات سوء تغذية متوسط.',
-    gps:{lat:14.5235, lng:49.1048, acc:20, at:daysAgo(15)}, agent:'خالد بن بريك', status:'delivered', createdAt:daysAgo(15),
+    governorate:'حضرموت', district:'نطاق تجريبي G', site:'موقع افتراضي G-07 (غير حقيقي)', need:'حليب أطفال ومكملات غذائية', families:5, estCost:240,
+    description:'سيناريو افتراضي للتدريب: محاكاة عرض توريد أغذية أطفال دون وصف حالة صحية حقيقية.',
+    gps:null, manualLocation:'موقع افتراضي G-07 — لا توجد إحداثيات حقيقية', agent:'مندوب تجريبي 07', status:'delivered', createdAt:daysAgo(15),
     offers:[
-      {id:uid(), supplier:'صيدلية ومخازن الريان', price:2260, duration:24, unit:'h', at:daysAgo(14)}
+      {id:uid(), supplier:'مورد تجريبي J', price:2260, duration:24, unit:'h', at:daysAgo(14)}
     ]
   });
-  d2.funding = { donor:'مبادرة شباب حضرموت', offerId:d2.offers[0].id, supplier:d2.offers[0].supplier, price:2260, fee:feeOf(2260), total:round2(2260+feeOf(2260)), duration:durText(24,'h'), at:daysAgo(13) };
-  d2.delivery = { at:daysAgo(12), recipients:46, notes:'تسليم 46 أسرة، وتعذّر الوصول إلى أسرتين انتقلتا إلى الشحر وجارٍ التنسيق معهما.', gps:{lat:14.5231, lng:49.1052, acc:14, at:daysAgo(12)}, manualLocation:'', agent:'خالد بن بريك' };
+  d2.funding = { donor:'جهة مانحة تجريبية 03', offerId:d2.offers[0].id, supplier:d2.offers[0].supplier, price:2260, fee:feeOf(2260), total:round2(2260+feeOf(2260)), duration:durText(24,'h'), at:daysAgo(13) };
+  d2.delivery = { at:daysAgo(12), recipients:46, notes:'تم تسجيل تسليم افتراضي لعدد 4 من أصل 5 وحدات في سيناريو الاختبار.', gps:null, manualLocation:'موقع افتراضي G-07 — لا توجد إحداثيات حقيقية', agent:'مندوب تجريبي 07' };
   s.gaps.push(d2);
   return s;
 }
@@ -429,12 +429,12 @@ function adopt(gid){ if(!isDonor()){ toast('يجب تسجيل الدخول كـ 
   if(!confirm(`تأكيد تبني التدخل ${g.ref}\nالمورد: ${o.supplier}\nقيمة التوريد: ${money(o.price)}\nرسوم التشغيل والتوثيق 7%: ${money(fee)}\nالإجمالي: ${money(round2(o.price+fee))}`)) return;
   g.funding={ donor, offerId:o.id, supplier:o.supplier, price:o.price, fee, total:round2(o.price+fee), duration:o.durationText, at:new Date().toISOString() };
   g.status='funded';
-  localStorage.setItem('jusoor_v2_donor', donor); pushNotification('fund','تمويل جديد: '+(g.ref||gid),'قام '+donor+' بتمويل الفجوة في '+(g.site||g.governorate)+' بمبلغ '+money(o.price),g.ref||'');
+  localStorage.setItem('jusoor_v3_preview_donor', donor); pushNotification('fund','تمويل جديد: '+(g.ref||gid),'قام '+donor+' بتمويل الفجوة في '+(g.site||g.governorate)+' بمبلغ '+money(o.price),g.ref||'');
   save(); render(); toast('تم تبني التدخل بنجاح — أُبلغ المندوب الميداني بتوثيق التسليم');
 }
 function renderDonor(){
   const publicView=!currentUser;
-  const savedDonor=localStorage.getItem('jusoor_v2_donor')||'';
+  const savedDonor=localStorage.getItem('jusoor_v3_preview_donor')||'';
   let list=state.gaps.filter(g=>g.status==='verified');
   const govsAvail=[...new Set(list.map(g=>g.governorate))];
   if(donorGovFilter!=='all') list=list.filter(g=>g.governorate===donorGovFilter);
@@ -537,7 +537,7 @@ function createGap(){ if(!isRep()){ toast('يجب تسجيل الدخول كمن
     document.getElementById('dupBox').innerHTML=`<div class="bg-red-50 border-2 border-red-300 rounded-xl p-3 text-red-800 text-sm mt-3">🚫 <b>تم منع الازدواجية:</b> توجد فجوة نشطة مسجلة مسبقاً برقم <b dir="ltr">${esc(dup.g.ref)}</b> (${esc(STATUS[dup.g.status].label)})<br>السبب: ${esc(dup.reason)}.<br>الموقع: ${esc(dup.g.site)} — ${esc(dup.g.need)} — ${esc(dup.g.families)} أسرة.</div>`;
     toast('فجوة مكررة — لم يتم الحفظ','err'); return;
   }
-  localStorage.setItem('jusoor_v2_agent', agent);
+  localStorage.setItem('jusoor_v3_preview_agent', agent);
   const g={ id:uid(), ref:nextRef(), governorate, district, site, need, families, estCost:round2(est), description:desc, gps, manualLocation:manual, agent, status:'verified', createdAt:new Date().toISOString(), offers:[], funding:null, delivery:null };
   state.gaps.push(g); delete gpsTemp['new']; pushNotification('gap','فجوة جديدة: '+g.ref,(g.need||'')+' — '+(g.site||g.governorate)+' ('+(g.families||0)+' أسرة)',g.ref||''); save(); render();
   toast('تم رفع الفجوة وتوثيقها برقم '+g.ref+' — أصبحت متاحة للمانحين');
@@ -559,7 +559,7 @@ function deliver(gid){ if(!isRep()){ toast('يجب تسجيل الدخول كم�
   toast('تم توثيق التسليم وإصدار شهادة التوثيق في سجل الشفافية');
 }
 function renderField(){
-  const agent=localStorage.getItem('jusoor_v2_agent')||'';
+  const agent=localStorage.getItem('jusoor_v3_preview_agent')||'';
   const pending=state.gaps.filter(g=>g.status==='funded').sort((a,b)=>new Date(a.funding.at)-new Date(b.funding.at));
   const pendingHtml = pending.length ? pending.map(g=>`
     <article class="card p-4 mb-3">
