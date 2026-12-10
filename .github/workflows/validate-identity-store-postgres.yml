@@ -5,7 +5,7 @@ on:
     branches: [jusoor-v3-development]
     paths:
       - "supabase/drafts/20261209_identity_store_schema.sql"
-      - "supabase/drafts/20261209_channel_sessions_schema.sql"
+      - "supabase/drafts/20261209_channel_sessions_schema.sql"\n      - "supabase/migrations/20261210000400_channel_sessions.sql"
       - "services/ai-engine/jusoor_ai_engine/channel_sessions.py"
       - "services/ai-engine/jusoor_ai_engine/channel_session_api.py"
       - "services/ai-engine/tests/test_channel_session_api.py"
@@ -73,7 +73,7 @@ jobs:
           psql -h localhost -U postgres -d jusoor_identity_test -v ON_ERROR_STOP=1 \
             -f services/ai-engine/tests/integration/identity_store_postgres.sql
           psql -h localhost -U postgres -d jusoor_identity_test -v ON_ERROR_STOP=1 \
-            -f supabase/drafts/20261209_channel_sessions_schema.sql
+            -f supabase/migrations/20261210000400_channel_sessions.sql
       - name: Exercise lifecycle writer against ephemeral PostgreSQL
         env:
           JUSOOR_TEST_DSN: postgresql://postgres:postgres@localhost:5432/jusoor_identity_test
