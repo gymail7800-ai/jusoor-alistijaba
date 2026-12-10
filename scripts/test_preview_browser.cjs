@@ -114,3 +114,22 @@ test('mobile viewport widths remain usable without horizontal page overflow',asy
   }
  }finally{await context.close();}
 });
+test('isolated app shell is cached and the preview reloads offline',async()=>{
+ const {context,page}=await pageForTest(); try{
+  await page.evaluate(()=>navigator.serviceWorker.ready);
+  await page.waitForFunction(()=>!!navigator.serviceWorker.controller, null, {timeout:7000});
+  const shell=await page.evaluate(async()=>{
+   const cache=await caches.open('jusoor-v3-preview-shell-v1');
+   return (await cache.keys()).map(request=>new URL(request.url).pathname);
+  });
+  assert.ok(shell.some(path=>path.endsWith('/index.html')), 'index.html was not cached in the preview shell');
+  assert.ok(shell.some(path=>path.endsWith('/manifest.json')), 'manifest was not cached in the preview shell');
+  await context.setOffline(true);
+  await page.reload({waitUntil:'domcontentloaded'});
+  await page.waitForSelector('#authBar');
+  assert.match(await page.locator('#authBar').innerText(),/زائر/);
+ }finally{
+  await context.setOffline(false);
+  await context.close();
+ }
+});
