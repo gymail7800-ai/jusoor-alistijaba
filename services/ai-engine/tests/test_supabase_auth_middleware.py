@@ -171,3 +171,126 @@ def test_non_protected_routes_do_not_require_identity():
     assert response.json() == {"ok": True}
     assert verifier.tokens == []
     assert resolver.calls == []
+
+
+class FakeCursor:
+    def __init__(self, row):
+        self.row = row
+        self.statements = []
+    def __enter__(self):
+        return self
+    def __exit__(self, *args):
+        return False
+    def execute(self, query, params=None):
+        self.statements.append((query, params))
+    def fetchone(self):
+        return self.row
+
+
+class FakeConnection:
+    def __init__(self, row):
+        self.fake_cursor = FakeCursor(row)
+    def __enter__(self):
+        return self
+    def __exit__(self, *args):
+        return False
+    def cursor(self):
+        return self.fake_cursor
+
+
+class FakeSessionRepository:
+    def __init__(self, session=None, error=None):
+        self.session = session or make_identity().session
+        self.error = error
+        self.calls = []
+    def authorize_and_touch(self, **kwargs):
+        self.calls.append(kwargs)
+        if self.error:
+            raise self.error
+        return self.session
+
+
+def test_postgres_resolver_requires_active_binding_and_membership_and_creates_session():
+    from jusoor_ai_engine.channel_sessions import SessionError
+    from jusoor_ai_engine.supabase_auth_middleware import (
+        PostgresTrustedIdentityResolver,
+    )
+
+    row = (SUBJECT, "synthetic-org", "active", "active", "field_agent")
+    connection = FakeConnection(row)
+    sessions = FakeSessionRepository()
+    resolver = PostgresTrustedIdentityResolver(
+        connection_factory=lambda: connection,
+        session_repository=sessions,
+    )
+    resolved = resolver.resolve(subject_ref=SUBJECT, channel=make_channel())
+    assert resolved.organization_ref == "synthetic-org"
+    assert resolved.membership_role == "field_agent"
+    assert resolved.session == sessions.session
+    assert connection.fake_cursor.statements[0][0] == "SET ROLE jusoor_channel_session"
+    assert sessions.calls[0]["platform"] == "http_bot"
+    assert sessions.calls[0]["actor_ref_hash"] == "a" * 64
+    assert sessions.calls[0]["upstream_session_hash"] == "b" * 64
+
+
+def test_postgres_resolver_denies_inactive_membership_or_revoked_binding():
+    from jusoor_ai_engine.supabase_auth_middleware import (
+        IdentityResolutionDenied, PostgresTrustedIdentityResolver,
+    )
+    for row in (
+        (SUBJECT, "synthetic-org", "active", "suspended", "field_agent"),
+        (SUBJECT, "synthetic-org", "revoked", "active", "field_agent"),
+    ):
+        sessions = FakeSessionRepository()
+        resolver = PostgresTrustedIdentityResolver(
+            connection_factory=lambda row=row: FakeConnection(row),
+            session_repository=sessions,
+        )
+        try:
+            resolver.resolve(subject_ref=SUBJECT, channel=make_channel())
+        except IdentityResolutionDenied:
+            pass
+        else:
+            raise AssertionError("inactive identity must be denied")
+        assert sessions.calls == []
+
+
+def test_postgres_resolver_denies_binding_owned_by_another_subject_and_unknown_role():
+    from jusoor_ai_engine.supabase_auth_middleware import (
+        IdentityResolutionDenied, PostgresTrustedIdentityResolver,
+    )
+    for row in (
+        (str(uuid4()), "synthetic-org", "active", "active", "field_agent"),
+        (SUBJECT, "synthetic-org", "active", "active", "super_admin"),
+    ):
+        sessions = FakeSessionRepository()
+        resolver = PostgresTrustedIdentityResolver(
+            connection_factory=lambda row=row: FakeConnection(row),
+            session_repository=sessions,
+        )
+        try:
+            resolver.resolve(subject_ref=SUBJECT, channel=make_channel())
+        except IdentityResolutionDenied:
+            pass
+        else:
+            raise AssertionError("mismatched or unknown identity must be denied")
+        assert sessions.calls == []
+
+
+def test_postgres_resolver_denies_session_repository_failures_closed():
+    from jusoor_ai_engine.channel_sessions import SessionError
+    from jusoor_ai_engine.supabase_auth_middleware import (
+        IdentityResolutionDenied, PostgresTrustedIdentityResolver,
+    )
+    row = (SUBJECT, "synthetic-org", "active", "active", "field_agent")
+    sessions = FakeSessionRepository(error=SessionError("private db detail"))
+    resolver = PostgresTrustedIdentityResolver(
+        connection_factory=lambda: FakeConnection(row),
+        session_repository=sessions,
+    )
+    try:
+        resolver.resolve(subject_ref=SUBJECT, channel=make_channel())
+    except IdentityResolutionDenied:
+        pass
+    else:
+        raise AssertionError("session denial must fail closed")
