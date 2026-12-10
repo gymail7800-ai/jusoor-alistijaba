@@ -519,7 +519,7 @@ function createGap(){ if(!isRep()){ toast('يجب تسجيل الدخول كمن
   const n={governorate, district, site, need, gps};
   const dup=checkDuplicate(n);
   if(dup){
-    document.getElementById('dupBox').innerHTML=`<div class="bg-red-50 border-2 border-red-300 rounded-xl p-3 text-red-800 text-sm mt-3">🚫 <b>تم منع الازدواجية:</b> توجد فجوة نشطة مسجلة مسبقاً برقم <b dir="ltr">${esc(dup.g.ref)}</b> (${esc(STATUS[dup.g.status].label)})<br>السبب: ${esc(dup.reason)}.<br>الموقع: ${esc(dup.g.site)} — ${esc(dup.g.need)} — ${dup.g.families} أسرة.</div>`;
+    document.getElementById('dupBox').innerHTML=`<div class="bg-red-50 border-2 border-red-300 rounded-xl p-3 text-red-800 text-sm mt-3">🚫 <b>تم منع الازدواجية:</b> توجد فجوة نشطة مسجلة مسبقاً برقم <b dir="ltr">${esc(dup.g.ref)}</b> (${esc(STATUS[dup.g.status].label)})<br>السبب: ${esc(dup.reason)}.<br>الموقع: ${esc(dup.g.site)} — ${esc(dup.g.need)} — ${esc(dup.g.families)} أسرة.</div>`;
     toast('فجوة مكررة — لم يتم الحفظ','err'); return;
   }
   localStorage.setItem('jusoor_v2_agent', agent);
