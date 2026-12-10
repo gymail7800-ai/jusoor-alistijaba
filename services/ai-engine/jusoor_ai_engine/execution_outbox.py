@@ -246,14 +246,24 @@ class PostgresExecutionOutboxWorker:
         """
         if not isinstance(job, ExecutionJob) or not isinstance(result, ExecutionReconciliationResult):
             raise TypeError("job and reconciliation result must be trusted values")
+        if not isinstance(result.outcome, str):
+            raise ValueError("reconciliation outcome must be a string")
         if result.outcome not in {"confirmed_succeeded", "confirmed_failed"}:
             return False
         if result.outcome == "confirmed_succeeded":
-            if not result.result_ref or result.error_code is not None:
-                raise ValueError("confirmed success requires result_ref only")
+            if (
+                not isinstance(result.result_ref, str)
+                or not 1 <= len(result.result_ref) <= 160
+                or result.error_code is not None
+            ):
+                raise ValueError("confirmed success requires a valid result_ref only")
             status = "succeeded"
         else:
-            if not result.error_code or not _SAFE_CODE.fullmatch(result.error_code) or result.result_ref is not None:
+            if (
+                not isinstance(result.error_code, str)
+                or not _SAFE_CODE.fullmatch(result.error_code)
+                or result.result_ref is not None
+            ):
                 raise ValueError("confirmed failure requires a safe error_code only")
             status = "failed"
         with self._connection_factory() as conn:
