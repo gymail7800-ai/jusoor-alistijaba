@@ -105,10 +105,12 @@ test('mobile viewport widths remain usable without horizontal page overflow',asy
      const controls=[...document.querySelectorAll('#app button:not([hidden]), #app input, #app select, #app textarea')]
       .filter(el=>{const r=el.getBoundingClientRect();return r.width>0&&r.height>0&&getComputedStyle(el).visibility!=='hidden';})
       .map(el=>({tag:el.tagName,height:el.getBoundingClientRect().height}));
-     return {viewport:innerWidth,document:document.documentElement.scrollWidth,body:document.body.scrollWidth,controls};
+     const overflowing=[...document.querySelectorAll('#app *')].map(el=>({tag:el.tagName,id:el.id,cls:typeof el.className==='string'?el.className:'',left:el.getBoundingClientRect().left,right:el.getBoundingClientRect().right})).filter(el=>el.right>innerWidth+1||el.left< -1).slice(0,12);
+     return {viewport:innerWidth,document:document.documentElement.scrollWidth,body:document.body.scrollWidth,controls,overflowing};
     });
     assert.ok(metrics.document<=width+1, 'document overflow at '+width+'px on '+tab+': '+JSON.stringify(metrics));
     assert.ok(metrics.body<=width+1, 'body overflow at '+width+'px on '+tab+': '+JSON.stringify(metrics));
+    assert.equal(metrics.overflowing.length,0,'element extends beyond mobile viewport at '+width+'px on '+tab+': '+JSON.stringify(metrics.overflowing));
     assert.ok(metrics.controls.every(c=>c.height>=44), 'touch target under 44px at '+width+'px on '+tab+': '+JSON.stringify(metrics.controls.filter(c=>c.height<44)));
    }
   }
@@ -124,6 +126,7 @@ test('isolated app shell is cached and the preview reloads offline',async()=>{
   });
   assert.ok(shell.some(path=>path.endsWith('/index.html')), 'index.html was not cached in the preview shell');
   assert.ok(shell.some(path=>path.endsWith('/manifest.json')), 'manifest was not cached in the preview shell');
+  assert.ok(shell.every(path=>/\\/(index\\.html|manifest\\.json|icon\\.svg)$/.test(path)), 'cache contains a non-shell resource: '+JSON.stringify(shell));
   await context.setOffline(true);
   await page.reload({waitUntil:'domcontentloaded'});
   await page.waitForSelector('#authBar');
