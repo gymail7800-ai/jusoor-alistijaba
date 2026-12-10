@@ -2,6 +2,16 @@ const CACHE_NAME = 'jusoor-v3-preview-shell-v1';
 const CACHE_PREFIX = 'jusoor-v3-preview-';
 const APP_SHELL = ['./', './index.html', './manifest.json', './icon.svg'];
 
+function isAppShellPath(pathname) {
+  const scopePath = new URL(self.registration.scope).pathname;
+  return new Set([
+    scopePath,
+    scopePath + 'index.html',
+    scopePath + 'manifest.json',
+    scopePath + 'icon.svg'
+  ]).has(pathname);
+}
+
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
@@ -25,7 +35,7 @@ self.addEventListener('fetch', event => {
   if (request.method !== 'GET') return;
 
   const url = new URL(request.url);
-  if (url.origin !== self.location.origin) return;
+  if (url.origin !== self.location.origin || !isAppShellPath(url.pathname)) return;
 
   if (request.mode === 'navigate') {
     event.respondWith((async () => {
