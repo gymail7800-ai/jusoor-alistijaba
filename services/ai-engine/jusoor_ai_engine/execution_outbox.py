@@ -132,17 +132,12 @@ class PostgresExecutionOutboxWorker:
                 row = cur.fetchone()
                 if row is None:
                     return False
-                reconciliation_event = (
-                    "reconciled_succeeded"
-                    if status == "succeeded" else "reconciled_failed"
-                )
                 cur.execute(
                     """INSERT INTO public.gateway_execution_events
                        (execution_id, organization_id, event_type,
                         occurred_at, attempt_number, error_code)
                        VALUES (%s, %s, %s, %s, %s, %s)""",
-                    (row[0], row[1], reconciliation_event, now, row[2],
-                     result.error_code),
+                    (row[0], row[1], status, now, row[2], result.error_code),
                 )
                 return True
 
@@ -276,12 +271,17 @@ class PostgresExecutionOutboxWorker:
                 row = cur.fetchone()
                 if row is None:
                     return False
+                reconciliation_event = (
+                    "reconciled_succeeded"
+                    if status == "succeeded" else "reconciled_failed"
+                )
                 cur.execute(
                     """INSERT INTO public.gateway_execution_events
                        (execution_id, organization_id, event_type,
                         occurred_at, attempt_number, error_code)
                        VALUES (%s, %s, %s, %s, %s, %s)""",
-                    (row[0], row[1], status, now, row[2], result.error_code),
+                    (row[0], row[1], reconciliation_event, now, row[2],
+                     result.error_code),
                 )
                 return True
 
