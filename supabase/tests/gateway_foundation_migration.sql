@@ -12,15 +12,15 @@ $roles$;
 
 CREATE SCHEMA auth;
 CREATE TABLE auth.users (id uuid PRIMARY KEY);
+CREATE OR REPLACE FUNCTION auth.uid()
+RETURNS uuid LANGUAGE sql STABLE
+AS $function$ SELECT NULLIF(current_setting('request.jwt.claim.sub', true), '')::uuid $function$;
+
 
 
 \ir ../migrations/20261210000100_jusoor_gateway_foundation.sql
 \ir ../migrations/20261210000200_narrow_identity_writer_privileges.sql
 \ir ../migrations/20261210000300_authenticated_identity_read_policies.sql
-
-CREATE OR REPLACE FUNCTION auth.uid()
-RETURNS uuid LANGUAGE sql STABLE
-AS $ SELECT NULLIF(current_setting('request.jwt.claim.sub', true), '')::uuid $;
 
 DO $assertions$
 DECLARE
