@@ -2,16 +2,33 @@
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { spawn } = require('node:child_process');
+const { once } = require('node:events');
 const { chromium } = require('playwright');
 const BASE_URL='http://127.0.0.1:4173';
 let server,browser;
 before(async()=>{
  server=spawn('python',['-m','http.server','4173','--bind','127.0.0.1'],{stdio:'ignore'});
  const start=Date.now();
- while(Date.now()-start<10000){try{if((await fetch(BASE_URL)).ok)break;}catch{} await new Promise(r=>setTimeout(r,150));}
+ let ready=false;
+ while(Date.now()-start<10000){
+  try{
+   const response=await fetch(BASE_URL,{signal:AbortSignal.timeout(500)});
+   if(response.ok){ready=true;break;}
+  }catch{}
+  await new Promise(resolve=>setTimeout(resolve,150));
+ }
+ if(!ready)throw new Error('preview HTTP server did not become ready');
  browser=await chromium.launch({headless:true});
 });
-after(async()=>{if(browser)await browser.close();if(server)server.kill();});
+after(async()=>{
+ if(browser){await browser.close();browser=undefined;}
+ if(server && server.exitCode===null && server.signalCode===null){
+  const exited=once(server,'exit');
+  server.kill('SIGTERM');
+  await exited;
+ }
+ server=undefined;
+});
 async function pageForTest(){
  const context=await browser.newContext();
  await context.route('**/*', route => { const u=new URL(route.request().url()); return u.hostname==='127.0.0.1' ? route.continue() : route.abort(); });
