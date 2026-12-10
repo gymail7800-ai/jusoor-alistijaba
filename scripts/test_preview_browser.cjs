@@ -29,7 +29,7 @@ test('guest sees read-only UI',async()=>{
   assert.match(await page.locator('#authBar').innerText(),/زائر/);
   await page.locator('[data-tab="field"]').click();
   assert.equal(await page.locator('#view-field button[onclick^="createGap"]').isDisabled(),true);
-  assert.equal(await page.locator('#tabAdminBtn').isVisible(),false);
+  assert.equal(await page.locator('#tabAdminBtn').evaluate(el=>el.classList.contains('hidden')),true);
   assert.equal(await page.locator('#view-donor button[onclick^="adopt("]').first().isDisabled(),true);
  }finally{await context.close();}
 });
@@ -57,7 +57,7 @@ test('field representative UI role controls',async()=>{
 test('admin UI role controls',async()=>{
  const {context,page}=await pageForTest(); try{
   await login(page,'admin','2026');
-  assert.equal(await page.locator('#tabAdminBtn').isVisible(),true);
+  assert.equal(await page.locator('#tabAdminBtn').evaluate(el=>el.classList.contains('hidden')),false);
   await page.locator('#tabAdminBtn').click();
   assert.match(await page.locator('#view-admin').innerText(),/إدارة حسابات/);
  }finally{await context.close();}
