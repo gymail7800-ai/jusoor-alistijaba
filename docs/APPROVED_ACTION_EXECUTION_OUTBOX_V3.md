@@ -93,6 +93,14 @@ and human-approval drafts. The current development branch now includes:
   concurrent worker claims, stale tokens, authorization denial, worker
   failures, unknown outcomes, and requester-scoped status reads.
 
+The AI Engine now provides `idempotent_effect_adapter.py`, a strict port
+contract requiring downstream adapters to implement `execute_once` and
+receive the stable outbox idempotency key. Its synthetic conformance tests
+verify key propagation, retry reuse, and fail-closed behavior for missing or
+invalid adapters. This is an adapter contract and fake test only: it does not
+prove that any external provider honors idempotency, and no provider is
+connected.
+
 The remaining production blockers are downstream adapters that enforce the
 stable idempotency key at the actual external-effect boundary, reconciliation
 against each downstream system for unknown outcomes, deployment/runtime
