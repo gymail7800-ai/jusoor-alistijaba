@@ -281,13 +281,6 @@ class PostgresExecutionOutboxWorker:
                 return True
 
 
-@dataclass(frozen=True)
-class ExecutionReconciliationResult:
-    """Provider lookup evidence; 'not_found' never authorizes redispatch."""
-    outcome: str
-    result_ref: str | None = None
-    error_code: str | None = None
-
     def _mark_unknown(self, job: ExecutionJob, *, now: datetime) -> bool:
         with self._connection_factory() as conn:
             with conn.cursor() as cur:
@@ -314,3 +307,11 @@ class ExecutionReconciliationResult:
                     (row[0], row[1], now, row[2]),
                 )
                 return True
+
+
+@dataclass(frozen=True)
+class ExecutionReconciliationResult:
+    """Provider lookup evidence; 'not_found' never authorizes redispatch."""
+    outcome: str
+    result_ref: str | None = None
+    error_code: str | None = None
