@@ -1,0 +1,48 @@
+name: Validate Legacy Function Hardening Draft on Disposable PostgreSQL
+
+on:
+  push:
+    branches: [jusoor-v3-development]
+    paths:
+      - "supabase/drafts/20261209_harden_legacy_functions.sql"
+      - "supabase/drafts/verify_legacy_function_hardening.sql"
+      - "supabase/tests/legacy_function_hardening_fixture.sql"
+      - ".github/workflows/validate-legacy-function-hardening-postgres.yml"
+  pull_request:
+    branches: [jusoor-v3-development]
+    paths:
+      - "supabase/drafts/20261209_harden_legacy_functions.sql"
+      - "supabase/drafts/verify_legacy_function_hardening.sql"
+      - "supabase/tests/legacy_function_hardening_fixture.sql"
+      - ".github/workflows/validate-legacy-function-hardening-postgres.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  legacy-function-hardening:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: jusoor_function_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d jusoor_function_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Execute synthetic function hardening fixture and verification
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -X -h localhost -U postgres -d jusoor_function_test -v ON_ERROR_STOP=1 \
+            -f supabase/tests/legacy_function_hardening_fixture.sql

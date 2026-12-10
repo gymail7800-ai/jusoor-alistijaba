@@ -1,0 +1,29 @@
+name: Validate Beneficiary Similarity Input Contract
+
+on:
+  push:
+    branches: [jusoor-v3-development]
+    paths:
+      - "supabase/functions/beneficiary-similarity/**"
+      - ".github/workflows/validate-beneficiary-similarity-deno.yml"
+  pull_request:
+    branches: [jusoor-v3-development]
+    paths:
+      - "supabase/functions/beneficiary-similarity/**"
+      - ".github/workflows/validate-beneficiary-similarity-deno.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Run synthetic input validation tests only
+        run: deno test supabase/functions/beneficiary-similarity/validation_test.ts supabase/functions/beneficiary-similarity/cors_test.ts

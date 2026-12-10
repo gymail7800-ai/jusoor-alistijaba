@@ -1,0 +1,44 @@
+name: Validate Synthetic Tenant Isolation RLS
+
+on:
+  push:
+    branches: [jusoor-v3-development]
+    paths:
+      - "supabase/tests/tenant_isolation_rls_fixture.sql"
+      - ".github/workflows/validate-tenant-isolation-postgres.yml"
+  pull_request:
+    branches: [jusoor-v3-development]
+    paths:
+      - "supabase/tests/tenant_isolation_rls_fixture.sql"
+      - ".github/workflows/validate-tenant-isolation-postgres.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tenant-isolation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: jusoor_tenant_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d jusoor_tenant_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run synthetic RLS isolation assertions
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -X -h localhost -U postgres -d jusoor_tenant_test -v ON_ERROR_STOP=1 \
+            -f supabase/tests/tenant_isolation_rls_fixture.sql
