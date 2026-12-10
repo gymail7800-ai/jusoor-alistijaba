@@ -89,7 +89,7 @@ def test_algorithm_confusion_and_hmac_are_rejected(keypair):
     hmac_token = jwt.encode(
         {"sub": "user-123", "iss": ISSUER, "aud": AUDIENCE,
          "iat": int(time.time()), "exp": int(time.time()) + 300},
-        "attacker-controlled-secret", algorithm="HS256",
+        "attacker-controlled-secret-material-32bytes", algorithm="HS256",
         headers={"kid": "test-key-1"},
     )
     assert verifier(jwk).verify(hmac_token) is None
