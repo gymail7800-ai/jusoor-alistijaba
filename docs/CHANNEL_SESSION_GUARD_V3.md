@@ -48,7 +48,7 @@ operations. No CrewAI dispatch has been added.
 
 ## Database boundary
 
-- Draft: `supabase/drafts/20261209_channel_sessions_schema.sql`.
+- Tracked migration: `supabase/migrations/20261210000400_channel_sessions.sql` (applied to the isolated `jusoor-dev` project). The earlier draft remains as design history.
 - Dedicated `jusoor_channel_session` role is NOLOGIN and BYPASSRLS.
 - It can SELECT membership/binding rows and session rows, INSERT/UPDATE session
   rows, and INSERT metadata-only audit events.
@@ -82,7 +82,5 @@ operations. No CrewAI dispatch has been added.
 
 ## Non-actions
 
-No live Supabase schema, Auth settings, secrets, production data, LangBot
-deployment, CrewAI runtime, production branch, merge, or deployment was
-changed or accessed. All PostgreSQL tests run against ephemeral synthetic CI
+Only the isolated `jusoor-dev` schema received the channel-session migration. No Supabase Auth settings, secrets, production data, LangBot deployment, CrewAI runtime, production branch, merge, or Render deployment was changed. All PostgreSQL tests run against ephemeral synthetic CI
 databases.
