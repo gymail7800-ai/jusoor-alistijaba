@@ -381,3 +381,30 @@ def test_role_bound_connection_factory_checks_effective_postgres_role():
     with pytest.raises(RuntimeError, match="role mismatch"):
         factory()
     assert rejected.closed is True
+
+
+def test_server_runtime_respects_jwks_provider_cache_limit():
+    from jusoor_ai_engine.server_runtime import (
+        ROLE_BY_FACTORY,
+        build_jusoor_server_runtime,
+    )
+
+    def make_unopened_factory():
+        def unopened():
+            raise AssertionError("factory must not be called")
+        return unopened
+
+    with pytest.raises(ValueError, match="30 and 600"):
+        build_jusoor_server_runtime(
+            issuer="https://synthetic.supabase.co/auth/v1",
+            fetch_jwks=lambda _issuer: {"keys": []},
+            connection_factories={
+                key: make_unopened_factory() for key in ROLE_BY_FACTORY
+            },
+            actor_hash_secret=b"a" * 32,
+            approval_digest_secret=b"b" * 32,
+            channel_proof_verifier=ProofVerifier(),
+            record_access=lambda _job: True,
+            clock=lambda: NOW,
+            jwks_cache_ttl_seconds=601,
+        )
