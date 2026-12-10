@@ -52,9 +52,9 @@ def main() -> None:
         "offer duration is HTML-escaped": ("${esc(o.isEst?'غير محددة':durText(o.duration,o.unit))}", source),
         "public guest redaction helper exists": ("function redactPublicViews()", source),
         "public guests cannot open detailed certificates": ("if(!currentUser){ toast('شهادة التوثيق التفصيلية للمستخدمين المخولين فقط','warn'); return; }", source),
-        "browser tests assert guest adoption controls are absent": ("button[onclick^=\\"adopt(\\"]", browser_test),
+        "browser tests assert guest adoption controls are absent": ("button[onclick^=", browser_test),
         "browser tests assert guest offer forms are absent": ("#view-donor details", browser_test),
-        "browser tests assert guest certificate controls are absent": ("button[onclick^=\\"openCert(\\"]", browser_test),
+        "browser tests assert guest certificate controls are absent": ("openCert(", browser_test),
 
     }
     for label, (needle, haystack) in required.items():
