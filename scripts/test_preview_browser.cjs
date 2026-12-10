@@ -3,19 +3,19 @@ const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { spawn } = require('node:child_process');
 const { chromium } = require('playwright');
-const URL='http://127.0.0.1:4173';
+const BASE_URL='http://127.0.0.1:4173';
 let server,browser;
 before(async()=>{
  server=spawn('python',['-m','http.server','4173','--bind','127.0.0.1'],{stdio:'ignore'});
  const start=Date.now();
- while(Date.now()-start<10000){try{if((await fetch(URL)).ok)break;}catch{} await new Promise(r=>setTimeout(r,150));}
+ while(Date.now()-start<10000){try{if((await fetch(BASE_URL)).ok)break;}catch{} await new Promise(r=>setTimeout(r,150));}
  browser=await chromium.launch({headless:true});
 });
 after(async()=>{if(browser)await browser.close();if(server)server.kill();});
 async function pageForTest(){
  const context=await browser.newContext();
  await context.route('**/*', route => { const u=new URL(route.request().url()); return u.hostname==='127.0.0.1' ? route.continue() : route.abort(); });
- const page=await context.newPage(); page.setDefaultTimeout(7000); page.setDefaultNavigationTimeout(7000); await page.goto(URL,{waitUntil:'domcontentloaded'}); await page.waitForSelector('#authBar');
+ const page=await context.newPage(); page.setDefaultTimeout(7000); page.setDefaultNavigationTimeout(7000); await page.goto(BASE_URL,{waitUntil:'domcontentloaded'}); await page.waitForSelector('#authBar');
  return {context,page};
 }
 async function login(page,user,pass){
