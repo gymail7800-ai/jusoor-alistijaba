@@ -126,7 +126,7 @@ test('isolated app shell is cached and the preview reloads offline',async()=>{
   });
   assert.ok(shell.some(path=>path.endsWith('/index.html')), 'index.html was not cached in the preview shell');
   assert.ok(shell.some(path=>path.endsWith('/manifest.json')), 'manifest was not cached in the preview shell');
-  assert.ok(shell.every(path=>/\\/(index\\.html|manifest\\.json|icon\\.svg)$/.test(path)), 'cache contains a non-shell resource: '+JSON.stringify(shell));
+  assert.ok(shell.every(path=>path.endsWith('/index.html')||path.endsWith('/manifest.json')||path.endsWith('/icon.svg')), 'cache contains a non-shell resource: '+JSON.stringify(shell));
   await context.setOffline(true);
   await page.reload({waitUntil:'domcontentloaded'});
   await page.waitForSelector('#authBar');
