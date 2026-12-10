@@ -107,7 +107,9 @@ def main() -> None:
     id_test = (
         id_line + "\n" + state_line + "\n"
         + "const valid = {gaps:[{id:'mju7abcde123',offers:[{id:'mju7abcde456'}],status:'verified'}]};\n"
-        + "if (!validPreviewId('mju7abcde123') || validPreviewId('bad id') || validPreviewId('<img>') || validPreviewId(\"x'\") || !validPreviewState(valid) || validPreviewState({...valid,gaps:[{...valid.gaps[0],id:\"x'\"}]})) process.exit(1);\n"
+        + "const validAccount = {id:'acc-admin'};\n"
+        + "const hostileAccount = {id:\"x' onclick='alert(1)\"};\n"
+        + "if (!validPreviewId('mju7abcde123') || validPreviewId('bad id') || validPreviewId('<img>') || validPreviewId(\"x'\") || !validPreviewState(valid) || validPreviewState({...valid,gaps:[{...valid.gaps[0],id:\"x'\"}]}) || !validPreviewState({...valid,accounts:[validAccount]}) || validPreviewState({...valid,accounts:[hostileAccount]})) process.exit(1);\n"
     )
     id_result = subprocess.run(["node", "-e", id_test], text=True, capture_output=True, check=False)
     if id_result.returncode:
