@@ -35,3 +35,5 @@ jobs:
           node-version: "22"
       - name: Validate V3 isolation and JavaScript syntax
         run: python scripts/validate_v3.py
+      - name: Run V3 preview safety acceptance tests
+        run: python scripts/test_v3_acceptance.py
