@@ -8,6 +8,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 HTML_FILE = ROOT / "index.html"
+SERVICE_WORKER = ROOT / "sw.js"
 source = HTML_FILE.read_text(encoding="utf-8")
 
 class StructureCheck(HTMLParser):
@@ -37,12 +38,16 @@ assert "qqblgfwujlvvngknaqow.supabase.co" not in source
 assert "sb_publishable_" not in source
 assert "jusoor_response_v2" not in source, "V3 must not reuse V2 local storage"
 
-script_blocks = re.findall(r"<script([^>]*)>([\s\S]*?)</script>", source, re.IGNORECASE)
-inline_scripts = [body for attrs, body in script_blocks if not re.search(r"\bsrc\s*=", attrs, re.IGNORECASE)]
-assert len(inline_scripts) == 1, f"Expected one inline script, found {len(inline_scripts)}"
-with tempfile.NamedTemporaryFile("w", suffix=".js", encoding="utf-8") as js_file:
-    js_file.write(inline_scripts[0])
-    js_file.flush()
-    subprocess.run(["node", "--check", js_file.name], check=True)
+script_blocks = re.findall(r"<script([^>]*)>([\\s\\S]*?)</script>", source, re.IGNORECASE)
+inline_scripts = [body for attrs, body in script_blocks if not re.search(r"\\bsrc\\s*=", attrs, re.IGNORECASE)]
+assert inline_scripts, "Expected at least one inline script"
+for index, script in enumerate(inline_scripts, start=1):
+    with tempfile.NamedTemporaryFile("w", suffix=f"-inline-{index}.js", encoding="utf-8") as js_file:
+        js_file.write(script)
+        js_file.flush()
+        subprocess.run(["node", "--check", js_file.name], check=True)
 
-print("V3 static checks passed.")
+assert SERVICE_WORKER.is_file(), "V3 service worker is missing"
+subprocess.run(["node", "--check", str(SERVICE_WORKER)], check=True)
+
+print(f"V3 static checks passed ({len(inline_scripts)} inline script block(s) and service worker).")
