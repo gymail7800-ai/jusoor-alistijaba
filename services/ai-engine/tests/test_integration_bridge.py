@@ -64,7 +64,7 @@ def test_triage_and_notify_mock_mode_enforces_safe_flags(monkeypatch):
         "settings",
         Settings(enabled=True, mode="mock", api_token="valid-token"),
     )
-    client = TestClient(main_module.app)
+    client = TestClient(main_module.create_app(main_module.settings))
     payload = {
         "case_reference": "CASE-002",
         "source_channel": "platform",
