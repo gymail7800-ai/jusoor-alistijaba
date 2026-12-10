@@ -29,6 +29,7 @@ def main() -> None:
     required = {
         "Arabic RTL document": ('<html lang="ar" dir="rtl">', source),
         "Android touch targets are at least 44px": ("min-height:44px", source),
+        "critical CDN and font origins use preconnect hints": ("href=\"https://fonts.gstatic.com\" crossorigin", source),
         "local preview discloses no cloud sync": ("لا توجد مزامنة سحابية في هذه المعاينة", source),
         "network status is explicitly device-reported, not server reachability": ("لا تثبت الوصول إلى الإنترنت أو الخادم", source),
         "online and offline transitions refresh the preview badge": ("window.addEventListener('online'", source),
