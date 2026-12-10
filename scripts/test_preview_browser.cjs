@@ -15,7 +15,7 @@ after(async()=>{if(browser)await browser.close();if(server)server.kill();});
 async function pageForTest(){
  const context=await browser.newContext();
  await context.route('**/*', route => { const u=new URL(route.request().url()); return u.hostname==='127.0.0.1' ? route.continue() : route.abort(); });
- const page=await context.newPage(); await page.goto(URL,{waitUntil:'domcontentloaded'}); await page.waitForSelector('#authBar');
+ const page=await context.newPage(); page.setDefaultTimeout(7000); page.setDefaultNavigationTimeout(7000); await page.goto(URL,{waitUntil:'domcontentloaded'}); await page.waitForSelector('#authBar');
  return {context,page};
 }
 async function login(page,user,pass){
