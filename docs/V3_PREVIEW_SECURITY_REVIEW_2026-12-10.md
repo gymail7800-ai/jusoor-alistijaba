@@ -70,6 +70,24 @@ CI evidence on commit `78f935dd4e939b0bf83e9766dc22b5516f928b8a`:
 
 The validation output still reports 16 `innerHTML` assignment occurrences across 12 source lines for continued context-by-context review. These tests are static/synthetic checks; they are not browser end-to-end tests, do not prove all HTML/attribute/URL contexts safe, and do not establish backend authorization. Client-side roles remain bypassable by a user controlling the browser.
 
+### 6. Browser-based regression tests — 2026-12-10
+
+Added Playwright/Chromium tests in `scripts/test_preview_browser.cjs`, executed in a separate CI job against the local preview only. The tests use synthetic records and do not contact Supabase or external services.
+
+Verified on commit `4056491b0ae4585c885fe352724a1fcb79b2bd3`:
+- Guest read-only controls: pass.
+- Donor UI controls: pass.
+- Field representative UI controls: pass.
+- Admin UI controls: pass.
+- Synthetic hostile stored text remains inert in rendered HTML: pass.
+- Direct `localStorage` role tampering exposes admin UI: test passes as an expected demonstration of the known demo-auth bypass, **not** as a security success.
+
+CI:
+- `Validate Jusoor V3 Preview` run `48511219181`: success; both preview safety and browser test jobs passed.
+- `Validate V3 preview` run `48511219154`: success.
+
+These browser tests cover the current preview's UI behavior only. They do not validate server-side authorization, because the preview has no trusted authorization backend. The localStorage bypass remains an explicit production blocker.
+
 ## Release decision
 
 **NO-GO for real users, beneficiary data, donor transactions, or production operations.**
