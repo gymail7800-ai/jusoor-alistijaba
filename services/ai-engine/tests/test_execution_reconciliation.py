@@ -3,6 +3,7 @@ from datetime import datetime, timezone
 from jusoor_ai_engine.execution_outbox import (
     ExecutionJob,
     ExecutionReconciliationResult,
+    PostgresExecutionOutboxWorker,
 )
 from jusoor_ai_engine.execution_reconciliation import reconcile_execution
 
@@ -95,3 +96,36 @@ def test_missing_execution_does_not_query_provider():
         execution_ref="missing", now=NOW,
     ) == "not_found"
     assert provider.keys == []
+
+
+
+def test_reconciliation_rejects_invalid_provider_result_reference_before_db():
+    worker = PostgresExecutionOutboxWorker(lambda: None)
+    job = sample_job()
+    try:
+        worker.reconcile_unknown(
+            job, now=NOW,
+            result=ExecutionReconciliationResult(
+                outcome="confirmed_succeeded", result_ref="x" * 161
+            ),
+        )
+    except ValueError as exc:
+        assert "result_ref" in str(exc)
+    else:
+        raise AssertionError("oversized provider result_ref must be rejected")
+
+
+def test_reconciliation_rejects_non_string_failure_code_before_db():
+    worker = PostgresExecutionOutboxWorker(lambda: None)
+    job = sample_job()
+    try:
+        worker.reconcile_unknown(
+            job, now=NOW,
+            result=ExecutionReconciliationResult(
+                outcome="confirmed_failed", error_code=123
+            ),
+        )
+    except ValueError as exc:
+        assert "error_code" in str(exc)
+    else:
+        raise AssertionError("non-string provider error_code must be rejected")
