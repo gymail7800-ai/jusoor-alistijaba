@@ -95,3 +95,22 @@ test('localStorage role tampering demonstrates the known demo-auth bypass',async
   assert.match(await page.locator('#authBar').innerText(),/Synthetic test only/);
  }finally{await context.close();}
 });
+test('mobile viewport widths remain usable without horizontal page overflow',async()=>{
+ const {context,page}=await pageForTest(); try{
+  for(const width of [360,390,412]){
+   await page.setViewportSize({width,height:800});
+   for(const tab of ['donor','field','log']){
+    await page.locator('[data-tab="'+tab+'"]').click();
+    const metrics=await page.evaluate(()=>{
+     const controls=[...document.querySelectorAll('#app button:not([hidden]), #app input, #app select, #app textarea')]
+      .filter(el=>{const r=el.getBoundingClientRect();return r.width>0&&r.height>0&&getComputedStyle(el).visibility!=='hidden';})
+      .map(el=>({tag:el.tagName,height:el.getBoundingClientRect().height}));
+     return {viewport:innerWidth,document:document.documentElement.scrollWidth,body:document.body.scrollWidth,controls};
+    });
+    assert.ok(metrics.document<=width+1, 'document overflow at '+width+'px on '+tab+': '+JSON.stringify(metrics));
+    assert.ok(metrics.body<=width+1, 'body overflow at '+width+'px on '+tab+': '+JSON.stringify(metrics));
+    assert.ok(metrics.controls.every(c=>c.height>=44), 'touch target under 44px at '+width+'px on '+tab+': '+JSON.stringify(metrics.controls.filter(c=>c.height<44)));
+   }
+  }
+ }finally{await context.close();}
+});
