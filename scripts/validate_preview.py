@@ -50,6 +50,11 @@ def main() -> None:
         "certificate table reference is HTML-escaped": ("'+esc(g.ref)+'", source),
         "dynamic family counts are HTML-escaped": ("${esc(g.families)}", source),
         "offer duration is HTML-escaped": ("${esc(o.isEst?'غير محددة':durText(o.duration,o.unit))}", source),
+        "public guest redaction helper exists": ("function redactPublicViews()", source),
+        "public guests cannot open detailed certificates": ("if(!currentUser){ toast('شهادة التوثيق التفصيلية للمستخدمين المخولين فقط','warn'); return; }", source),
+        "browser tests assert guest adoption controls are absent": ("button[onclick^=\\"adopt(\\"]", browser_test),
+        "browser tests assert guest offer forms are absent": ("#view-donor details", browser_test),
+        "browser tests assert guest certificate controls are absent": ("button[onclick^=\\"openCert(\\"]", browser_test),
 
     }
     for label, (needle, haystack) in required.items():
