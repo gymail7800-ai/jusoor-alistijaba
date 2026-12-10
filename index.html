@@ -158,7 +158,7 @@ function shake(id){ const el=document.getElementById(id); if(!el) return; el.cla
 // V3 SAFE PREVIEW: deliberately disconnected from the production Supabase project.
 const sb = null;
 let cloudTimer = null, lastPushed = '', pendingRender = false;
-function syncBadge(txt, cls){ const b=document.getElementById('syncBadge'); if(!b) return; b.textContent=txt; b.title='مصدر البيانات: بيانات تجريبية محفوظة على هذا الجهاز فقط. آخر تحديث محلي: '+(localStorage.getItem(STORAGE_KEY+'_updated')||'لم يُحفظ بعد'); b.className='fixed bottom-3 right-3 z-[55] max-w-[92vw] px-3 py-2 text-center text-[11px] font-bold shadow rounded-full '+cls; }
+function syncBadge(txt, cls){ const b=document.getElementById('syncBadge'); if(!b) return; const stamp=localStorage.getItem(STORAGE_KEY+'_updated'); const network=(navigator.onLine===false?'الجهاز غير متصل بالشبكة':'الجهاز متصل بالشبكة (لا يعني وجود مزامنة)'); b.textContent=txt+' | '+network+' | آخر حفظ محلي: '+(stamp||'لم يُحفظ بعد'); b.title='مصدر البيانات: بيانات تجريبية محلية فقط؛ لا توجد مزامنة سحابية في هذه المعاينة. حالة الاتصال تقديرية بحسب المتصفح ولا تثبت الوصول إلى الإنترنت أو الخادم. آخر حفظ محلي: '+(stamp||'لم يُحفظ بعد'); b.className='fixed bottom-3 right-3 z-[55] max-w-[92vw] px-3 py-2 text-center text-[11px] leading-5 font-bold shadow rounded-xl '+cls; }
 function pushCloud(){
   if(!sb) return;
   clearTimeout(cloudTimer);
@@ -190,6 +190,8 @@ async function initCloud(){
   }).subscribe();
   window.addEventListener('online', ()=>pushCloud());
 }
+window.addEventListener('online', ()=>syncBadge('معاينة محلية معزولة — لا مزامنة سحابية','bg-slate-200 text-slate-700'));
+window.addEventListener('offline', ()=>syncBadge('معاينة محلية معزولة — لا مزامنة سحابية','bg-amber-100 text-amber-800'));
 function save(){ try { const json=JSON.stringify(state); localStorage.setItem(STORAGE_KEY, json); const stamp=new Date().toISOString(); localStorage.setItem(STORAGE_KEY+'_updated',stamp); syncBadge('محفوظ محلياً ✓ — لا مزامنة سحابية','bg-slate-200 text-slate-700'); return true; } catch(e){ syncBadge('فشل الحفظ المحلي','bg-red-100 text-red-700'); toast('تعذّر تأكيد الحفظ على هذا الجهاز؛ لم تُعتمد العملية','err'); throw e; } }
 function load(){
   try { const raw=localStorage.getItem(STORAGE_KEY); if(raw){ const s=JSON.parse(raw); if(validPreviewState(s)) return s; } } catch(e){}
