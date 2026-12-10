@@ -15,6 +15,11 @@ CREATE TABLE auth.users (id uuid PRIMARY KEY);
 
 \ir ../migrations/20261210000100_jusoor_gateway_foundation.sql
 \ir ../migrations/20261210000200_narrow_identity_writer_privileges.sql
+\ir ../migrations/20261210000300_authenticated_identity_read_policies.sql
+
+CREATE OR REPLACE FUNCTION auth.uid()
+RETURNS uuid LANGUAGE sql STABLE
+AS $ SELECT NULLIF(current_setting('request.jwt.claim.sub', true), '')::uuid $;
 
 DO $assertions$
 DECLARE
@@ -156,4 +161,78 @@ BEGIN
 END
 $adapter_grants$;
 
-SELECT 'PASS: gateway foundation schema, RLS, and least-privilege grants' AS result;
+
+-- Synthetic authenticated-user RLS checks. No real identities or records.
+INSERT INTO auth.users(id) VALUES
+ ('00000000-0000-4000-8000-000000000001'),
+ ('00000000-0000-4000-8000-000000000002')
+ON CONFLICT DO NOTHING;
+INSERT INTO public.organizations(id,name) VALUES
+ ('10000000-0000-4000-8000-000000000001','Synthetic Alpha'),
+ ('20000000-0000-4000-8000-000000000002','Synthetic Beta')
+ON CONFLICT DO NOTHING;
+INSERT INTO public.organization_memberships
+ (organization_id,user_id,role,status,created_by,approved_by,approved_at)
+VALUES
+ ('10000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000001','field_agent','active','00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000001',now()),
+ ('20000000-0000-4000-8000-000000000002','00000000-0000-4000-8000-000000000001','donor','invited','00000000-0000-4000-8000-000000000001',NULL,NULL),
+ ('20000000-0000-4000-8000-000000000002','00000000-0000-4000-8000-000000000002','field_agent','active','00000000-0000-4000-8000-000000000002','00000000-0000-4000-8000-000000000002',now())
+ON CONFLICT (organization_id,user_id) DO NOTHING;
+
+GRANT USAGE ON SCHEMA auth TO authenticated;
+GRANT EXECUTE ON FUNCTION auth.uid() TO authenticated;
+
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false);
+DO $rls_checks$
+DECLARE n integer;
+BEGIN
+ SELECT count(*) INTO n FROM public.organization_memberships;
+ IF n <> 2 THEN RAISE EXCEPTION 'FAIL: user A must see exactly own 2 memberships; got %',n; END IF;
+ SELECT count(*) INTO n FROM public.organizations;
+ IF n <> 1 THEN RAISE EXCEPTION 'FAIL: user A must see only active organization Alpha; got %',n; END IF;
+ IF EXISTS (SELECT 1 FROM public.organizations WHERE id='20000000-0000-4000-8000-000000000002') THEN
+   RAISE EXCEPTION 'FAIL: user A can see organization Beta';
+ END IF;
+ IF has_table_privilege(current_user,'public.organizations','INSERT')
+    OR has_table_privilege(current_user,'public.organizations','UPDATE')
+    OR has_table_privilege(current_user,'public.organizations','DELETE')
+    OR has_table_privilege(current_user,'public.organization_memberships','INSERT')
+    OR has_table_privilege(current_user,'public.organization_memberships','UPDATE')
+    OR has_table_privilege(current_user,'public.organization_memberships','DELETE') THEN
+   RAISE EXCEPTION 'FAIL: authenticated has identity write privileges';
+ END IF;
+ IF has_table_privilege(current_user,'public.channel_bindings','SELECT')
+    OR has_table_privilege(current_user,'public.identity_lifecycle_audit','SELECT')
+    OR has_table_privilege(current_user,'public.gateway_approval_requests','SELECT')
+    OR has_table_privilege(current_user,'public.gateway_execution_outbox','SELECT') THEN
+   RAISE EXCEPTION 'FAIL: authenticated can read backend-only tables';
+ END IF;
+END
+$rls_checks$;
+RESET ROLE;
+
+SET ROLE anon;
+DO $anon_checks$
+BEGIN
+ IF has_table_privilege(current_user,'public.organizations','SELECT')
+    OR has_table_privilege(current_user,'public.organization_memberships','SELECT') THEN
+   RAISE EXCEPTION 'FAIL: anon can read identity tables';
+ END IF;
+END
+$anon_checks$;
+RESET ROLE;
+
+DO $policy_checks$
+DECLARE n integer;
+BEGIN
+ SELECT count(*) INTO n FROM pg_policies
+ WHERE schemaname='public' AND tablename IN
+ ('channel_bindings','identity_lifecycle_audit','gateway_approval_requests',
+  'gateway_approval_events','gateway_execution_outbox','gateway_execution_events');
+ IF n <> 0 THEN RAISE EXCEPTION 'FAIL: internal tables must remain policy-closed'; END IF;
+END
+$policy_checks$;
+
+
+SELECT 'PASS: gateway foundation, scoped identity RLS, deny-by-default backend tables, and least-privilege grants' AS result;
