@@ -136,3 +136,72 @@ test('isolated app shell is cached and the preview reloads offline',async()=>{
   await context.close();
  }
 });
+
+
+test('synthetic gap completes offer, funding and delivery workflow',async()=>{
+ const {context,page}=await pageForTest(); try{
+  const site='موقع اختبار آلي غير حقيقي E2E-01';
+  await login(page,'770112233','1234');
+  await page.locator('[data-tab="field"]').click();
+  await page.locator('#ng-agent').fill('مندوب اختبار آلي');
+  await page.locator('#ng-gov').selectOption('عدن');
+  await page.locator('#ng-district').fill('مديرية اختبار');
+  await page.locator('#ng-site').fill(site);
+  await page.locator('#ng-need').selectOption({label:'سلال غذائية'});
+  await page.locator('#ng-fam').fill('2');
+  await page.locator('#ng-cost').fill('100');
+  await page.locator('#ng-desc').fill('سيناريو اختبار آلي اصطناعي للتحقق من دورة الفجوة والعرض والتمويل والتسليم.');
+  await page.locator('#ng-manual').fill('موقع افتراضي للاختبار فقط');
+  await page.locator('#view-field button[onclick^="createGap"]').click();
+  let gap=await page.evaluate(()=>state.gaps.find(g=>g.site==='موقع اختبار آلي غير حقيقي E2E-01'));
+  assert.ok(gap,'new synthetic gap was not created');
+  assert.equal(gap.status,'verified');
+
+  await page.evaluate(()=>doLogout());
+  await login(page,'DONOR-01','1234');
+  let card=page.locator('article.card').filter({hasText:site});
+  await card.locator('details').locator('summary').click();
+  await card.locator('[id^="of-name-"]').fill('مورد اختبار آلي');
+  await card.locator('[id^="of-price-"]').fill('125');
+  await card.locator('[id^="of-dur-"]').fill('2');
+  await card.locator('button[onclick^="addOffer"]').click();
+  gap=await page.evaluate(()=>state.gaps.find(g=>g.site==='موقع اختبار آلي غير حقيقي E2E-01'));
+  assert.equal(gap.offers.length,1,'first supplier offer should be saved');
+  card=page.locator('article.card').filter({hasText:site});
+  await card.locator('details').locator('summary').click();
+  await card.locator('[id^="of-name-"]').fill('مورد اختبار آلي');
+  await card.locator('[id^="of-price-"]').fill('130');
+  await card.locator('[id^="of-dur-"]').fill('3');
+  await card.locator('button[onclick^="addOffer"]').click();
+  gap=await page.evaluate(()=>state.gaps.find(g=>g.site==='موقع اختبار آلي غير حقيقي E2E-01'));
+  assert.equal(gap.offers.length,1,'duplicate supplier offer must be rejected');
+
+  card=page.locator('article.card').filter({hasText:site});
+  await card.locator('[id^="donor-"]').fill('جهة مانحة اختبارية');
+  page.once('dialog',dialog=>dialog.accept());
+  await card.locator('button[onclick^="adopt("]').click();
+  gap=await page.evaluate(()=>state.gaps.find(g=>g.site==='موقع اختبار آلي غير حقيقي E2E-01'));
+  assert.equal(gap.status,'funded');
+  assert.equal(gap.funding.donor,'جهة مانحة اختبارية');
+
+  await page.evaluate(()=>doLogout());
+  await login(page,'770112233','1234');
+  await page.locator('[data-tab="field"]').click();
+  let delivery=page.locator('#view-field article.card').filter({hasText:site});
+  await delivery.locator('[id^="dl-fam-"]').fill('3');
+  await delivery.locator('[id^="dl-notes-"]').fill('اختبار توثيق التسليم الآلي ومراجعة العدد المسجل.');
+  await delivery.locator('[id^="dl-loc-"]').fill('موقع تسليم افتراضي للاختبار');
+  await delivery.locator('button[onclick^="deliver("]').click();
+  gap=await page.evaluate(()=>state.gaps.find(g=>g.site==='موقع اختبار آلي غير حقيقي E2E-01'));
+  assert.equal(gap.status,'funded','delivery above registered families must be rejected');
+  await delivery.locator('[id^="dl-fam-"]').fill('2');
+  page.once('dialog',dialog=>dialog.accept());
+  await delivery.locator('button[onclick^="deliver("]').click();
+  gap=await page.evaluate(()=>state.gaps.find(g=>g.site==='موقع اختبار آلي غير حقيقي E2E-01'));
+  assert.equal(gap.status,'delivered');
+  assert.equal(gap.delivery.recipients,2);
+  assert.equal(gap.delivery.manualLocation,'موقع تسليم افتراضي للاختبار');
+  await page.locator('[data-tab="log"]').click();
+  assert.ok(await page.locator('#view-log button[onclick^="openCert("]').count()>=1,'delivered workflow should expose a certificate action');
+ }finally{await context.close();}
+});
