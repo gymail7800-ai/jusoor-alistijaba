@@ -47,7 +47,7 @@ test('guest sees read-only UI',async()=>{
   await page.locator('[data-tab="field"]').click();
   assert.equal(await page.locator('#view-field button[onclick^="createGap"]').isDisabled(),true);
   assert.equal(await page.locator('#tabAdminBtn').evaluate(el=>el.classList.contains('hidden')),true);
-  assert.equal(await page.locator('#view-donor button[onclick^="adopt("]').first().isDisabled(),true);
+  assert.equal(await page.locator('#view-donor button[onclick^="adopt("]').count(),0);
  }finally{await context.close();}
 });
 test('donor UI role controls',async()=>{
