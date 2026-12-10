@@ -74,13 +74,29 @@ data.
 
 ## Tests and remaining work
 
-The SQL draft must be applied only in ephemeral PostgreSQL CI after the
-identity and human-approval drafts. Next implementation work is the transactional
-approval-consume-plus-enqueue repository method, lease-based worker adapter,
-stale-lease-to-unknown reconciliation, and tests for rollback, concurrent
-claiming, stale tokens, duplicate enqueue, and worker crash windows.
+The SQL draft is exercised only in ephemeral PostgreSQL CI after the identity
+and human-approval drafts. The current development branch now includes:
 
-The gateway must fail closed for consequential actions until it uses this
-transactional method and returns a queued execution reference instead of
-calling the dispatcher inline. No current code change authorizes live
-execution, production rollout, or migration of the live Supabase project.
+- A transactional approval-consume-plus-enqueue repository method. Approval
+  consumption, audit event, unique outbox row, and queued event commit or roll
+  back together.
+- Idempotent enqueue retries that return the same execution reference,
+  idempotency key, and current persisted status (including processing,
+  succeeded, failed, or unknown).
+- A lease-based worker using FOR UPDATE SKIP LOCKED, attempt counters,
+  token-bound completion, and append-only execution events.
+- Fresh authorization checks for the consumed approval and both active
+  memberships before a handler may run.
+- Expired leases and ambiguous handler outcomes transition to unknown;
+  they are never automatically re-dispatched.
+- Ephemeral PostgreSQL tests for rollback, duplicate and concurrent enqueue,
+  concurrent worker claims, stale tokens, authorization denial, worker
+  failures, unknown outcomes, and requester-scoped status reads.
+
+The remaining production blockers are downstream adapters that enforce the
+stable idempotency key at the actual external-effect boundary, reconciliation
+against each downstream system for unknown outcomes, deployment/runtime
+wiring, key provisioning/rotation, and a real isolated Supabase target with
+reviewed schema, Auth, RLS, grants, and acceptance tests. Until those gates
+are completed, no real external dispatch, production rollout, or migration
+of the live Supabase project is authorized.
