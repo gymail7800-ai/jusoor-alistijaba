@@ -350,6 +350,18 @@
         <div id="reliefUpdatesList" class="grid grid-cols-1 md:grid-cols-2 gap-2.5 text-xs"></div>
       </div>
     </section>
+      <section id="jusoor-ai-monitor" class="max-w-6xl mx-auto px-4 pb-8" dir="rtl">
+<div class="card p-5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-extrabold text-slate-900">سجل مراقبة الوكيل السحابي</h2>
+            <p class="text-xs text-slate-500">متابعة المهام المنفذة تلقائياً وزمن التنفيذ والملخص من الهاتف</p>
+          </div>
+          <span class="px-3 py-1 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">CrewAI + Gemini</span>
+        </div>
+        <div id="aiAuditMonitorList" class="space-y-2 text-xs"></div>
+      </div>
+      </section>
   </main>
 
   <footer class="bg-white border-t border-slate-200 py-4 px-4 text-center text-xs text-slate-500">
@@ -1215,6 +1227,41 @@ function applyTheme(theme) { const isDark = theme === 'dark'; document.documentE
     navigator.serviceWorker.register('sw.js').catch(() => {});
   });
     }
+    (function initAiAuditMonitor() {
+    document.addEventListener('DOMContentLoaded', async () => {
+      const box = document.getElementById('aiAuditMonitorList');
+      if (!box) return;
+      try {
+        const res = await fetch('docs/AI_AUDIT_LOG.md', { cache: 'no-store' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const md = await res.text();
+        const blocks = md.split(/^## /m).slice(1).reverse().slice(0, 5);
+        box.replaceChildren();
+        if (!blocks.length) {
+          const empty = document.createElement('div');
+          empty.className = 'text-slate-500 p-2';
+          empty.textContent = 'لا توجد مهام مسجلة بعد في سجل التدقيق.';
+          box.appendChild(empty);
+          return;
+        }
+        blocks.forEach(b => {
+          const lines = b.trim().split('\n').map(l => l.trim()).filter(Boolean);
+          const card = document.createElement('div');
+          card.className = 'p-3 rounded-xl border border-slate-200 bg-white space-y-1';
+          const title = document.createElement('div');
+          title.className = 'font-extrabold text-slate-900';
+          title.textContent = lines[0] || 'مهمة آلية';
+          const details = document.createElement('div');
+          details.className = 'text-slate-600';
+          details.textContent = lines.slice(1).join(' | ').replace(/\*\*/g, '');
+          card.append(title, details);
+          box.appendChild(card);
+        });
+      } catch (_) {
+        box.textContent = 'السجل السحابي جاهز وسيظهر هنا فور تنفيذ أول مهمة AI_APPROVED جديدة.';
+      }
+    });
+  })();
   </script>
 </body>
 </html>
