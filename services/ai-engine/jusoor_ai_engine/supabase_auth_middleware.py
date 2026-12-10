@@ -19,7 +19,11 @@ from fastapi import Request
 from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
 from starlette.responses import JSONResponse, Response
 
-from .channel_sessions import (\n    AuthorizedChannelSession,\n    PostgresChannelSessionRepository,\n    SessionError,\n)
+from .channel_sessions import (
+    AuthorizedChannelSession,
+    PostgresChannelSessionRepository,
+    SessionError,
+)
 
 
 Platform = Literal["telegram", "web", "http_bot"]
