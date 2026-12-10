@@ -505,6 +505,18 @@ def test_worker_claims_and_completes_once_and_rejects_stale_lease(approval_servi
         ).fetchone()
     assert row == ("succeeded", "synthetic-result-01", 1)
 
+    # A lost HTTP response followed by a retry must return the persisted state,
+    # not falsely report that an already completed execution is still queued.
+    retried = service.enqueue_approved_execution(
+        requester=principal, organization_ref=ORG,
+        action="submit_for_verification", record_ref="case-outbox-01",
+        message_text=message,
+    )
+    assert retried is not None
+    assert retried.execution_ref == receipt.execution_ref
+    assert retried.idempotency_key == receipt.idempotency_key
+    assert retried.status == "succeeded"
+
 
 def test_expired_worker_lease_becomes_unknown_and_is_not_requeued(approval_service):
     service, _, _ = approval_service
