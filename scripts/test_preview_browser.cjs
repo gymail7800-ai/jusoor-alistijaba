@@ -7,7 +7,7 @@ const { chromium } = require('playwright');
 const BASE_URL='http://127.0.0.1:4173';
 let server,browser;
 before(async()=>{
- server=spawn('python',['-m','http.server','4173','--bind','127.0.0.1'],{stdio:'ignore'});
+ server=spawn('python',['-m','http.server','4173','--bind','127.0.0.1'],{stdio:'ignore'}); server.unref();
  const start=Date.now();
  let ready=false;
  while(Date.now()-start<10000){
@@ -23,9 +23,7 @@ before(async()=>{
 after(async()=>{
  if(browser){await browser.close();browser=undefined;}
  if(server && server.exitCode===null && server.signalCode===null){
-  const exited=once(server,'exit');
   server.kill('SIGTERM');
-  await exited;
  }
  server=undefined;
 });
@@ -48,6 +46,8 @@ test('guest sees read-only UI',async()=>{
   assert.equal(await page.locator('#view-field button[onclick^="createGap"]').isDisabled(),true);
   assert.equal(await page.locator('#tabAdminBtn').evaluate(el=>el.classList.contains('hidden')),true);
   assert.equal(await page.locator('#view-donor button[onclick^="adopt("]').count(),0);
+  assert.equal(await page.locator('#view-donor details').count(),0);
+  assert.equal(await page.locator('#view-log button[onclick^="openCert("]').count(),0);
  }finally{await context.close();}
 });
 test('donor UI role controls',async()=>{
