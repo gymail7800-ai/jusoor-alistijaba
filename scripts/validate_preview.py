@@ -37,6 +37,8 @@ def main() -> None:
         "offline worker ignores all non-shell same-origin paths": ("!isAppShellPath(url.pathname)", (ROOT / "sw.js").read_text(encoding="utf-8")),
         "offline worker preserves unrelated caches": ("key.startsWith(CACHE_PREFIX)", (ROOT / "sw.js").read_text(encoding="utf-8")),
         "browser tests verify offline shell reload": ("isolated app shell is cached", browser_test),
+        "browser tests assert shell cache contains no non-shell assets": ("cache contains a non-shell resource", browser_test),
+        "browser tests detect elements outside mobile viewport": ("element extends beyond mobile viewport", browser_test),
         "local preview discloses no cloud sync": ("لا توجد مزامنة سحابية في هذه المعاينة", source),
         "network status is explicitly device-reported, not server reachability": ("لا تثبت الوصول إلى الإنترنت أو الخادم", source),
         "online and offline transitions refresh the preview badge": ("window.addEventListener('online'", source),
