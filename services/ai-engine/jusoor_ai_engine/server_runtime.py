@@ -77,6 +77,22 @@ class JusoorServerRuntime:
     execution_status: PostgresExecutionStatusRepository
     token_verifier: SupabaseJWTVerifier
 
+    def process_one_authorized(
+        self, handler, *, now: datetime, lease_seconds: int = 60,
+    ) -> str:
+        """Process one outbox item with the runtime's mandatory fresh guard.
+
+        The caller cannot replace or omit the authorization callback through
+        this convenience method. The handler must still enforce provider-side
+        idempotency at the external effect boundary.
+        """
+        return self.execution_worker.process_one(
+            handler,
+            authorize=self.execution_authorizer,
+            now=now,
+            lease_seconds=lease_seconds,
+        )
+
     def create_internal_api_app(self):
         """Explicit opt-in: construct the private approval/status ASGI app.
 
