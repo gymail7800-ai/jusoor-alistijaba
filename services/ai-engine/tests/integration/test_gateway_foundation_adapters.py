@@ -19,7 +19,6 @@ from jusoor_ai_engine.execution_outbox import (
     PostgresExecutionOutboxWorker,
 )
 from jusoor_ai_engine.execution_status_repository import PostgresExecutionStatusRepository
-from jusoor_ai_engine.gateway_policy import TrustedPrincipal
 from jusoor_ai_engine.identity_lifecycle import (
     HmacActorHasher,
     IdentityLifecycleService,
@@ -137,7 +136,8 @@ def test_real_migration_roles_drive_identity_approval_and_execution():
         item.subject_ref == target
         for item in reader.list_for_subject(target)
     )
-    assert reader.list_bindings_for_organization(org, member) == []
+    listed_links = reader.list_bindings_for_organization(org, member)
+    assert len(listed_links) == 1 and listed_links[0].status == "revoked"
 
     # Approval service: request, independent approval, atomic consume + outbox.
     approval_repo = PostgresApprovalRepository(
@@ -225,6 +225,9 @@ def test_identity_write_and_audit_are_one_transaction():
     writer = PostgresIdentityLifecycleRepository(
         role_connection("jusoor_identity_writer")
     )
+    rollback_subject = str(uuid4())
+    with connect() as conn:
+        conn.execute("INSERT INTO auth.users(id) VALUES (%s)", (rollback_subject,))
     event = LifecycleAuditEvent(
         event_ref=f"evt-{uuid4()}",
         action="membership_invited",
@@ -236,7 +239,7 @@ def test_identity_write_and_audit_are_one_transaction():
     )
     with pytest.raises(psycopg.errors.ForeignKeyViolation):
         writer.create_invited_membership(
-            org, str(uuid4()), "field_agent", admin, event
+            org, rollback_subject, "field_agent", admin, event
         )
     with connect() as conn:
         count = conn.execute(
