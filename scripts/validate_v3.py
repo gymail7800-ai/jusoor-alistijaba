@@ -7,7 +7,8 @@ import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
-HTML_FILE = ROOT / "index.html"
+PREVIEW_FILE = ROOT / "v3-preview.html"
+HTML_FILE = PREVIEW_FILE if PREVIEW_FILE.exists() else ROOT / "index.html"
 source = HTML_FILE.read_text(encoding="utf-8")
 
 class StructureCheck(HTMLParser):
