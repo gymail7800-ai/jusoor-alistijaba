@@ -211,6 +211,83 @@ class PostgresExecutionOutboxWorker:
             return "unknown"
         return ("succeeded" if result.succeeded else "failed") if completed else "stale"
 
+
+    def load_unknown(self, *, execution_ref: str) -> ExecutionJob | None:
+        """Load minimal metadata for provider-side reconciliation only."""
+        with self._connection_factory() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """SELECT id, approval_id, organization_id,
+                              requester_user_id, action, record_ref,
+                              intent_digest, idempotency_key, attempt_count
+                       FROM public.gateway_execution_outbox
+                       WHERE id = %s AND status = 'unknown'""",
+                    (execution_ref,),
+                )
+                row = cur.fetchone()
+                if row is None:
+                    return None
+                return ExecutionJob(
+                    execution_ref=str(row[0]), approval_ref=str(row[1]),
+                    organization_ref=str(row[2]), requester_ref=str(row[3]),
+                    action=row[4], record_ref=row[5], intent_digest=row[6],
+                    idempotency_key=row[7], lease_token="reconciliation",
+                    attempt_count=row[8],
+                )
+
+    def reconcile_unknown(
+        self, job: ExecutionJob, *, now: datetime,
+        result: "ExecutionReconciliationResult",
+    ) -> bool:
+        """Resolve only provider-confirmed outcomes; never re-dispatch work.
+
+        A provider's definitive absence is deliberately not enough to retry:
+        the row remains unknown for explicit human review.
+        """
+        if not isinstance(job, ExecutionJob) or not isinstance(result, ExecutionReconciliationResult):
+            raise TypeError("job and reconciliation result must be trusted values")
+        if result.outcome not in {"confirmed_succeeded", "confirmed_failed"}:
+            return False
+        if result.outcome == "confirmed_succeeded":
+            if not result.result_ref or result.error_code is not None:
+                raise ValueError("confirmed success requires result_ref only")
+            status = "succeeded"
+        else:
+            if not result.error_code or not _SAFE_CODE.fullmatch(result.error_code) or result.result_ref is not None:
+                raise ValueError("confirmed failure requires a safe error_code only")
+            status = "failed"
+        with self._connection_factory() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """UPDATE public.gateway_execution_outbox
+                       SET status = %s, result_ref = %s, error_code = %s,
+                           updated_at = %s, finished_at = %s
+                       WHERE id = %s AND status = 'unknown'
+                         AND idempotency_key = %s
+                       RETURNING id, organization_id, attempt_count""",
+                    (status, result.result_ref, result.error_code, now, now,
+                     job.execution_ref, job.idempotency_key),
+                )
+                row = cur.fetchone()
+                if row is None:
+                    return False
+                cur.execute(
+                    """INSERT INTO public.gateway_execution_events
+                       (execution_id, organization_id, event_type,
+                        occurred_at, attempt_number, error_code)
+                       VALUES (%s, %s, %s, %s, %s, %s)""",
+                    (row[0], row[1], status, now, row[2], result.error_code),
+                )
+                return True
+
+
+@dataclass(frozen=True)
+class ExecutionReconciliationResult:
+    """Provider lookup evidence; 'not_found' never authorizes redispatch."""
+    outcome: str
+    result_ref: str | None = None
+    error_code: str | None = None
+
     def _mark_unknown(self, job: ExecutionJob, *, now: datetime) -> bool:
         with self._connection_factory() as conn:
             with conn.cursor() as cur:
