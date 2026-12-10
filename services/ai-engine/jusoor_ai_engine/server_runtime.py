@@ -140,8 +140,8 @@ def build_jusoor_server_runtime(
         raise TypeError("a trusted record-access authorization callback is required")
     if clock is not None and not callable(clock):
         raise TypeError("clock must be callable")
-    if not 30 <= jwks_cache_ttl_seconds <= 3600:
-        raise ValueError("JWKS cache TTL must be between 30 and 3600 seconds")
+    if not 30 <= jwks_cache_ttl_seconds <= 600:
+        raise ValueError("JWKS cache TTL must be between 30 and 600 seconds")
 
     bound = {
         key: RoleBoundConnectionFactory(connection_factories[key], role)
