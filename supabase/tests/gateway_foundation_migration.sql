@@ -42,9 +42,16 @@ BEGIN
       RAISE EXCEPTION 'RLS not enabled and forced on %', table_name;
     END IF;
     IF has_table_privilege('anon','public.' || table_name,'SELECT')
-       OR has_table_privilege('authenticated','public.' || table_name,'SELECT')
-       OR has_table_privilege('service_role','public.' || table_name,'SELECT') THEN
-      RAISE EXCEPTION 'Browser/service role unexpectedly has SELECT on %', table_name;
+       OR has_table_privilege('service_role','public.' || table_name,'SELECT')
+       OR (
+         table_name IN ('organizations','organization_memberships')
+         AND NOT has_table_privilege('authenticated','public.' || table_name,'SELECT')
+       )
+       OR (
+         table_name NOT IN ('organizations','organization_memberships')
+         AND has_table_privilege('authenticated','public.' || table_name,'SELECT')
+       ) THEN
+      RAISE EXCEPTION 'Unexpected browser/service SELECT privilege on %', table_name;
     END IF;
   END LOOP;
 
