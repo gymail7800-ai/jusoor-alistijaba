@@ -31,6 +31,9 @@ def main() -> None:
         "production database disabled": ("const sb = null;", source),
         "preview-specific local storage": ("jusoor_response_v3_preview", source),
         "README marks prototype status": ("V3 Preview / Prototype", readme),
+        "GPS error message is HTML-escaped": ("${esc(msg)}", source),
+        "duplicate warning values are HTML-escaped": ("${esc(dup.g.ref)}", source),
+        "certificate SVG reference is HTML-escaped": (">${esc(g.ref)}</text>", source),
     }
     for label, (needle, haystack) in required.items():
         if needle not in haystack:
