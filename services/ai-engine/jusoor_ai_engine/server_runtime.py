@@ -21,7 +21,6 @@ from .execution_status_repository import PostgresExecutionStatusRepository
 from .gateway_identity_runtime import GatewayIdentityRuntime
 from .identity_lifecycle import HmacActorHasher, IdentityLifecycleService
 from .postgres_approval_repository import HmacApprovalDigest, PostgresApprovalRepository
-from .postgres_execution_status_repository import PostgresExecutionStatusRepository as _Unused
 from .postgres_identity_lifecycle_repository import PostgresIdentityLifecycleRepository
 from .postgres_identity_repository import PostgresIdentityRepository
 from .supabase_jwt import SupabaseJWTVerifier
