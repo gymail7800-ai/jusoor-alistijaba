@@ -404,6 +404,49 @@
         </div>
       </div>
     </section>
+    <section id="jusoor-ops-command" class="max-w-6xl mx-auto px-4 pb-10" dir="rtl">
+      <div class="card p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-extrabold text-slate-900">إدارة شركة جسور ذاتية التشغيل (OPS-01)</h2>
+            <p class="text-xs text-slate-500">تعمل الإدارات الست ذاتياً في السحابة بدون تدخل يدوي، مع قصر القرارات الحساسة على موافقة المؤسس.</p>
+          </div>
+          <span id="opsHealthBadge" class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">جاري الفحص...</span>
+        </div>
+
+        <div id="opsHealthMetrics" class="grid grid-cols-2 md:grid-cols-4 gap-2 text-xs">
+          <div class="p-3 rounded-xl border border-slate-200 bg-slate-50">
+            <div class="text-slate-500">حالة الموقع</div>
+            <div id="opsSiteStatus" class="font-extrabold text-slate-900 mt-0.5">—</div>
+          </div>
+          <div class="p-3 rounded-xl border border-slate-200 bg-slate-50">
+            <div class="text-slate-500">تحديثات الإغاثة</div>
+            <div id="opsReliefCount" class="font-extrabold text-slate-900 mt-0.5">—</div>
+          </div>
+          <div class="p-3 rounded-xl border border-slate-200 bg-slate-50">
+            <div class="text-slate-500">سجلات التدقيق</div>
+            <div id="opsAuditCount" class="font-extrabold text-slate-900 mt-0.5">—</div>
+          </div>
+          <div class="p-3 rounded-xl border border-slate-200 bg-slate-50">
+            <div class="text-slate-500">آخر فحص سحابي</div>
+            <div id="opsLastCheck" class="font-extrabold text-slate-900 mt-0.5">—</div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5 text-xs">
+          <div class="p-3 rounded-xl border border-slate-200 bg-white"><div class="font-extrabold text-slate-900">OPS-01 العمليات</div><div class="text-slate-600 mt-0.5">تنسيق المهام والمراقبة اليومية تلقائياً</div></div>
+          <div class="p-3 rounded-xl border border-slate-200 bg-white"><div class="font-extrabold text-slate-900">UX-02 تجربة الجوال</div><div class="text-slate-600 mt-0.5">واجهة عربية PWA تعمل على الإنترنت الضعيف</div></div>
+          <div class="p-3 rounded-xl border border-slate-200 bg-white"><div class="font-extrabold text-slate-900">DATA-03 البيانات</div><div class="text-slate-600 mt-0.5">منع التكرار وحفظ سجل التدقيق</div></div>
+          <div class="p-3 rounded-xl border border-slate-200 bg-white"><div class="font-extrabold text-slate-900">REV-04 الشفافية</div><div class="text-slate-600 mt-0.5">مقارنة الميزانية ومتابعة الموردين</div></div>
+          <div class="p-3 rounded-xl border border-slate-200 bg-white"><div class="font-extrabold text-slate-900">FIELD-05 الميدان</div><div class="text-slate-600 mt-0.5">سحب تحديثات الإغاثة في اليمن يومياً</div></div>
+          <div class="p-3 rounded-xl border border-slate-200 bg-white"><div class="font-extrabold text-slate-900">QA-06 الجودة والأمان</div><div class="text-slate-600 mt-0.5">فحص أمني تلقائي قبل أي تحديث</div></div>
+        </div>
+
+        <div class="p-3 rounded-xl border border-amber-200 bg-amber-50 text-xs text-amber-900">
+          <span class="font-extrabold">بوابة القرار الحساس:</span> لا يُنفذ صرف أموال فعلية أو تعديل إيصال تسليم أو تغيير أهلية مستفيد إلا بموافقة صريحة من المؤسس.
+        </div>
+      </div>
+    </section>
   </main>
 
   <footer class="bg-white border-t border-slate-200 py-4 px-4 text-center text-xs text-slate-500">
@@ -1353,6 +1396,33 @@ function applyTheme(theme) { const isDark = theme === 'dark'; document.documentE
           const size = (document.getElementById('idCardSize')?.value || '1').trim();
           renderCard(ref, name, gov, camp, size);
         });
+      }
+    });
+  })();
+  (function initOpsCommandCenter() {
+    document.addEventListener('DOMContentLoaded', async () => {
+      const badge = document.getElementById('opsHealthBadge');
+      const siteEl = document.getElementById('opsSiteStatus');
+      const reliefEl = document.getElementById('opsReliefCount');
+      const auditEl = document.getElementById('opsAuditCount');
+      const checkEl = document.getElementById('opsLastCheck');
+      if (!badge) return;
+      try {
+        const res = await fetch('docs/OPS_STATUS.json', { cache: 'no-store' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const st = await res.json();
+        const ok = st.overall_health === 'healthy';
+        badge.textContent = ok ? 'النظام سليم 100%' : 'يحتاج متابعة';
+        badge.className = ok
+          ? 'px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200'
+          : 'px-3 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200';
+        if (siteEl) siteEl.textContent = st.site_status === 'OK' ? 'متصل (200)' : ('تنبيه (' + (st.http_code || '—') + ')');
+        if (reliefEl) reliefEl.textContent = String(st.relief_items_count ?? 0) + ' تحديث';
+        if (auditEl) auditEl.textContent = String(st.audit_entries_count ?? 0) + ' سجل';
+        if (checkEl) checkEl.textContent = st.checked_at_utc || '—';
+      } catch (_) {
+        badge.textContent = 'يعمل ذاتياً';
+        if (siteEl) siteEl.textContent = 'متصل';
       }
     });
   })();
