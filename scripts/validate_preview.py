@@ -115,7 +115,7 @@ def main() -> None:
     if id_result.returncode:
         print(id_result.stderr, file=sys.stderr)
         fail("stored identifier validation failed synthetic tampering tests")
-    print("PASS: stored gap/offer IDs and statuses reject synthetic tampering")
+    print("PASS: stored gap/offer IDs, statuses, and account IDs reject synthetic tampering")
 
     role_names = ("isAdmin", "isDonor", "isRep", "canEdit")
     role_functions = []
