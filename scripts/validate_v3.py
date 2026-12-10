@@ -38,8 +38,8 @@ assert "qqblgfwujlvvngknaqow.supabase.co" not in source
 assert "sb_publishable_" not in source
 assert "jusoor_response_v2" not in source, "V3 must not reuse V2 local storage"
 
-script_blocks = re.findall(r"<script([^>]*)>([\\s\\S]*?)</script>", source, re.IGNORECASE)
-inline_scripts = [body for attrs, body in script_blocks if not re.search(r"\\bsrc\\s*=", attrs, re.IGNORECASE)]
+script_blocks = re.findall(r"<script([^>]*)>(.*?)</script>", source, re.IGNORECASE | re.DOTALL)
+inline_scripts = [body for attrs, body in script_blocks if not re.search(r"\bsrc\s*=", attrs, re.IGNORECASE)]
 assert inline_scripts, "Expected at least one inline script"
 for index, script in enumerate(inline_scripts, start=1):
     with tempfile.NamedTemporaryFile("w", suffix=f"-inline-{index}.js", encoding="utf-8") as js_file:
