@@ -1,0 +1,68 @@
+name: Validate Read-only Launch Preflight SQL
+
+on:
+  push:
+    branches: [jusoor-v3-development]
+    paths:
+      - "supabase/drafts/20261210_readonly_launch_preflight.sql"
+      - "supabase/tests/launch_preflight_fixture.sql"
+      - ".github/workflows/validate-launch-preflight-postgres.yml"
+  pull_request:
+    branches: [jusoor-v3-development]
+    paths:
+      - "supabase/drafts/20261210_readonly_launch_preflight.sql"
+      - "supabase/tests/launch_preflight_fixture.sql"
+      - ".github/workflows/validate-launch-preflight-postgres.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  read-only-preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: jusoor_preflight_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d jusoor_preflight_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Create synthetic catalog fixture
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -X -h localhost -U postgres -d jusoor_preflight_test -v ON_ERROR_STOP=1 \
+            -f supabase/tests/launch_preflight_fixture.sql
+      - name: Execute read-only launch preflight
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -X -A -t -F '|' -h localhost -U postgres -d jusoor_preflight_test -v ON_ERROR_STOP=1 \
+            -f supabase/drafts/20261210_readonly_launch_preflight.sql \
+            > launch-preflight-output.txt
+          grep -Fq "launch_fixture" launch-preflight-output.txt
+          grep -Fq "launch_fixture_anon_read" launch-preflight-output.txt
+          grep -Fq "launch_fixture_definer" launch-preflight-output.txt
+          grep -Fq "launch_fixture_trigger" launch-preflight-output.txt
+          grep -Fq "synthetic-fixture" launch-preflight-output.txt
+          echo "PASS: preflight SQL executed and surfaced all synthetic risk markers."
+      - name: Upload synthetic test output
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: launch-preflight-synthetic-output
+          path: launch-preflight-output.txt
+          if-no-files-found: ignore
+          retention-days: 3

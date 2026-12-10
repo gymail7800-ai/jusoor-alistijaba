@@ -1,0 +1,891 @@
+"""Transactional approval integration tests against ephemeral PostgreSQL only."""
+from __future__ import annotations
+
+import os
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timedelta, timezone
+
+import psycopg
+import pytest
+
+from jusoor_ai_engine.approval_workflow import (
+    ApprovalActor,
+    ApprovalError,
+    HumanApprovalService,
+)
+from jusoor_ai_engine.postgres_approval_repository import (
+    HmacApprovalDigest,
+    PostgresApprovalRepository,
+)
+from jusoor_ai_engine.gateway_policy import TrustedPrincipal
+from jusoor_ai_engine.execution_status_repository import PostgresExecutionStatusRepository
+from jusoor_ai_engine.execution_authorization import PostgresExecutionAuthorizationGuard
+from jusoor_ai_engine.execution_outbox import (
+    ExecutionHandlerResult, ExecutionReconciliationResult,
+    PostgresExecutionOutboxWorker,
+)
+
+pytestmark = pytest.mark.skipif(
+    not os.getenv("JUSOOR_TEST_DSN"),
+    reason="requires isolated PostgreSQL CI service",
+)
+
+ORG = "10000000-0000-4000-8000-000000000001"
+REQUESTER = "00000000-0000-4000-8000-000000000001"
+LEGACY_USER = "00000000-0000-4000-8000-000000000002"
+REVIEWER = "00000000-0000-4000-8000-000000000003"
+DONOR = "00000000-0000-4000-8000-000000000004"
+OTHER_ORG = "10000000-0000-4000-8000-000000000002"
+NOW = datetime.now(timezone.utc)
+
+
+def connect():
+    return psycopg.connect(os.environ["JUSOOR_TEST_DSN"])
+
+
+def approval_connection():
+    conn = connect()
+    conn.execute("SET ROLE jusoor_approval_service")
+    return conn
+
+
+def actor(subject, role, organization=ORG):
+    return ApprovalActor(
+        subject_ref=subject, organization_ref=organization,
+        role=role, membership_active=True,
+    )
+
+
+def gateway_actor(subject, role, organization=ORG):
+    return TrustedPrincipal(
+        subject_ref=subject, organization_ref=organization, role=role,
+        authentication_method="supabase_jwt", membership_active=True,
+        channel_binding_verified=True,
+    )
+
+
+@pytest.fixture()
+def approval_service():
+    with connect() as conn:
+        # Keep each test isolated: older queued rows must not be claimed by a
+        # later worker test in this same disposable PostgreSQL database.
+        conn.execute("TRUNCATE TABLE public.gateway_execution_events, public.gateway_execution_outbox, public.gateway_approval_events, public.gateway_approval_requests")
+        conn.execute(
+            "INSERT INTO auth.users(id) VALUES (%s), (%s), (%s) ON CONFLICT DO NOTHING",
+            (REVIEWER, DONOR, "00000000-0000-4000-8000-000000000005"),
+        )
+        conn.execute(
+            "INSERT INTO public.organizations(id) VALUES (%s) ON CONFLICT DO NOTHING",
+            (OTHER_ORG,),
+        )
+        conn.execute(
+            """INSERT INTO public.organization_memberships
+               (organization_id, user_id, role, status, created_by, approved_by, approved_at)
+               VALUES
+               (%s, %s, 'reviewer', 'active', %s, %s, %s),
+               (%s, %s, 'donor', 'active', %s, %s, %s),
+               (%s, %s, 'system_admin', 'active', %s, %s, %s),
+               (%s, %s, 'reviewer', 'active', %s, %s, %s)
+               ON CONFLICT (organization_id, user_id) DO UPDATE
+                 SET role = EXCLUDED.role, status = 'active',
+                     approved_by = EXCLUDED.approved_by,
+                     approved_at = EXCLUDED.approved_at""",
+            (ORG, REVIEWER, LEGACY_USER, LEGACY_USER, NOW,
+             ORG, DONOR, LEGACY_USER, LEGACY_USER, NOW,
+             ORG, "00000000-0000-4000-8000-000000000005", LEGACY_USER, LEGACY_USER, NOW,
+             OTHER_ORG, REVIEWER, LEGACY_USER, LEGACY_USER, NOW),
+        )
+    repo = PostgresApprovalRepository(approval_connection)
+    digest = HmacApprovalDigest(b"integration-approval-key-material-32bytes")
+    service = HumanApprovalService(repo, digest, clock=lambda: NOW)
+    return service, repo, digest
+
+
+def test_request_approval_and_one_time_consumption_is_atomic(approval_service):
+    service, repo, digest = approval_service
+    requester = actor(REQUESTER, "field_agent")
+    reviewer = actor(REVIEWER, "reviewer")
+
+    pending = service.request(
+        requester, "submit_for_verification", "case-100",
+        "Submit case 100 for independent review",
+    )
+    assert pending.status == "pending"
+    approved = service.approve(pending.approval_ref, reviewer)
+    assert approved.status == "approved"
+    assert approved.approver_ref == REVIEWER
+
+    assert service.consume_approval(
+        requester=gateway_actor(REQUESTER, "field_agent"), organization_ref=ORG, action="submit_for_verification",
+        record_ref="case-100", message_text="Submit case 100 for independent review",
+    ) is True
+    assert service.consume_approval(
+        requester=gateway_actor(REQUESTER, "field_agent"), organization_ref=ORG, action="submit_for_verification",
+        record_ref="case-100", message_text="Submit case 100 for independent review",
+    ) is False
+
+    with connect() as conn:
+        row = conn.execute(
+            """SELECT status, requester_user_id, approver_user_id, consumed_at
+               FROM public.gateway_approval_requests WHERE id = %s""",
+            (pending.approval_ref,),
+        ).fetchone()
+        events = conn.execute(
+            """SELECT event_type FROM public.gateway_approval_events
+               WHERE approval_id = %s ORDER BY occurred_at, id""",
+            (pending.approval_ref,),
+        ).fetchall()
+    assert row[0] == "consumed"
+    assert str(row[1]) == REQUESTER
+    assert str(row[2]) == REVIEWER
+    assert row[3] is not None
+    assert len(events) == 3
+    assert {item[0] for item in events} == {"requested", "approved", "consumed"}
+
+
+def test_wrong_message_or_record_cannot_consume_approval(approval_service):
+    service, _, _ = approval_service
+    requester = actor(REQUESTER, "field_agent")
+    pending = service.request(
+        requester, "submit_for_verification", "case-101", "Submit exact payload A"
+    )
+    service.approve(pending.approval_ref, actor(REVIEWER, "reviewer"))
+    assert service.consume_approval(
+        requester=gateway_actor(REQUESTER, "field_agent"), organization_ref=ORG, action="submit_for_verification",
+        record_ref="case-101", message_text="Submit altered payload B",
+    ) is False
+    assert service.consume_approval(
+        requester=gateway_actor(REQUESTER, "field_agent"), organization_ref=ORG, action="submit_for_verification",
+        record_ref="case-102", message_text="Submit exact payload A",
+    ) is False
+
+
+def test_self_approval_and_ineligible_approver_are_denied(approval_service):
+    service, _, _ = approval_service
+    requester = actor(REQUESTER, "field_agent")
+    pending = service.request(
+        requester, "submit_for_verification", "case-102", "Submit"
+    )
+    with pytest.raises(ApprovalError, match="requester cannot approve"):
+        service.approve(pending.approval_ref, requester)
+    with pytest.raises(ApprovalError, match="independent eligible approver"):
+        service.approve(pending.approval_ref, actor(DONOR, "donor"))
+
+
+def test_expired_approval_cannot_be_approved_or_consumed(approval_service):
+    service, repo, _ = approval_service
+    requester = actor(REQUESTER, "field_agent")
+    pending = service.request(
+        requester, "submit_for_verification", "case-103", "Submit"
+    )
+    # Move the test clock past the request's fixed expiry by using repository
+    # methods with an explicit later timestamp.
+    later = NOW + timedelta(minutes=11)
+    expired = repo.approve_request(
+        approval_ref=pending.approval_ref,
+        approver=actor(REVIEWER, "reviewer"), now=later,
+    )
+    assert expired.status == "expired"
+    assert service.consume_approval(
+        requester=gateway_actor(REQUESTER, "field_agent"), organization_ref=ORG, action="submit_for_verification",
+        record_ref="case-103", message_text="Submit",
+    ) is False
+
+
+def test_rejected_approval_is_terminal(approval_service):
+    service, _, _ = approval_service
+    requester = actor(REQUESTER, "field_agent")
+    pending = service.request(
+        requester, "submit_for_verification", "case-104", "Submit"
+    )
+    rejected = service.reject(pending.approval_ref, actor(REVIEWER, "reviewer"))
+    assert rejected.status == "rejected"
+    with pytest.raises(ApprovalError, match="no longer pending"):
+        service.approve(pending.approval_ref, actor(REVIEWER, "reviewer"))
+    assert service.consume_approval(
+        requester=gateway_actor(REQUESTER, "field_agent"), organization_ref=ORG, action="submit_for_verification",
+        record_ref="case-104", message_text="Submit",
+    ) is False
+
+
+def test_cross_organization_approver_cannot_approve_request(approval_service):
+    service, _, _ = approval_service
+    pending = service.request(
+        actor(REQUESTER, "field_agent"), "submit_for_verification",
+        "case-105", "Submit",
+    )
+    with pytest.raises(ApprovalError, match="approval request unavailable"):
+        service.approve(
+            pending.approval_ref,
+            actor(REVIEWER, "reviewer", organization=OTHER_ORG),
+        )
+
+
+def test_approval_role_and_membership_are_rechecked_at_decision_time(approval_service):
+    service, _, _ = approval_service
+    pending = service.request(
+        actor(REQUESTER, "field_agent"), "submit_for_verification",
+        "case-106", "Submit",
+    )
+    with connect() as conn:
+        conn.execute(
+            """UPDATE public.organization_memberships SET role = 'donor'
+               WHERE organization_id = %s AND user_id = %s""",
+            (ORG, REVIEWER),
+        )
+    with pytest.raises(ApprovalError, match="independent eligible approver"):
+        service.approve(pending.approval_ref, actor(REVIEWER, "reviewer"))
+
+
+def test_approval_role_has_narrow_privileges_and_browser_roles_have_none():
+    with connect() as conn:
+        assert conn.execute(
+            "SELECT rolcanlogin, rolbypassrls FROM pg_roles WHERE rolname = 'jusoor_approval_service'"
+        ).fetchone() == (False, True)
+        for browser_role in ("anon", "authenticated", "service_role"):
+            assert conn.execute(
+                "SELECT has_table_privilege(%s, 'public.gateway_approval_requests', 'SELECT')",
+                (browser_role,),
+            ).fetchone()[0] is False
+            assert conn.execute(
+                "SELECT has_table_privilege(%s, 'public.gateway_approval_events', 'INSERT')",
+                (browser_role,),
+            ).fetchone()[0] is False
+        assert conn.execute(
+            "SELECT has_column_privilege('jusoor_approval_service', 'public.gateway_approval_requests', 'intent_digest', 'SELECT')"
+        ).fetchone()[0] is True
+        assert conn.execute(
+            "SELECT has_column_privilege('jusoor_approval_service', 'public.organization_memberships', 'status', 'SELECT')"
+        ).fetchone()[0] is True
+        assert conn.execute(
+            "SELECT has_column_privilege('jusoor_approval_service', 'public.organization_memberships', 'created_by', 'SELECT')"
+        ).fetchone()[0] is False
+        assert conn.execute(
+            "SELECT has_table_privilege('jusoor_approval_service', 'public.gateway_approval_events', 'UPDATE')"
+        ).fetchone()[0] is False
+        assert conn.execute(
+            "SELECT has_table_privilege('jusoor_approval_service', 'public.gateway_approval_events', 'DELETE')"
+        ).fetchone()[0] is False
+        assert conn.execute(
+            """SELECT c.relrowsecurity, c.relforcerowsecurity
+               FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+               WHERE n.nspname = 'public' AND c.relname = 'gateway_approval_requests'"""
+        ).fetchone() == (True, True)
+        assert conn.execute(
+            """SELECT c.relrowsecurity, c.relforcerowsecurity
+               FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+               WHERE n.nspname = 'public' AND c.relname = 'gateway_approval_events'"""
+        ).fetchone() == (True, True)
+        assert conn.execute(
+            "SELECT has_column_privilege('jusoor_approval_service', 'public.organization_memberships', 'status', 'UPDATE')"
+        ).fetchone()[0] is False
+
+
+def test_concurrent_consumers_can_consume_only_once(approval_service):
+    service, _, _ = approval_service
+    requester = actor(REQUESTER, "field_agent")
+    pending = service.request(
+        requester, "submit_for_verification", "case-race", "Submit race case"
+    )
+    service.approve(pending.approval_ref, actor(REVIEWER, "reviewer"))
+
+    def consume():
+        return service.consume_approval(
+            requester=gateway_actor(REQUESTER, "field_agent"), organization_ref=ORG, action="submit_for_verification",
+            record_ref="case-race", message_text="Submit race case",
+        )
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        results = list(pool.map(lambda _: consume(), range(2)))
+    assert sorted(results) == [False, True]
+
+
+def test_expiry_after_approval_prevents_consumption(approval_service):
+    service, repo, digest = approval_service
+    requester = actor(REQUESTER, "field_agent")
+    message = "Submit but approval expires"
+    pending = service.request(
+        requester, "submit_for_verification", "case-expire-approved", message
+    )
+    service.approve(pending.approval_ref, actor(REVIEWER, "reviewer"))
+    later = NOW + timedelta(minutes=11)
+    intent_digest = digest.digest(
+        requester=requester, action="submit_for_verification",
+        record_ref="case-expire-approved", message_text=message,
+    )
+    consumed = repo.consume_approval(
+        requester=requester, action="submit_for_verification",
+        record_ref="case-expire-approved", intent_digest=intent_digest,
+        now=later,
+    )
+    assert consumed is False
+    with connect() as conn:
+        status = conn.execute(
+            "SELECT status FROM public.gateway_approval_requests WHERE id = %s",
+            (pending.approval_ref,),
+        ).fetchone()[0]
+    assert status == "expired"
+
+
+def test_approved_request_is_revoked_if_approver_membership_changes(approval_service):
+    service, _, _ = approval_service
+    requester = actor(REQUESTER, "field_agent")
+    pending = service.request(
+        requester, "submit_for_verification", "case-revoked", "Submit revoke case"
+    )
+    service.approve(pending.approval_ref, actor(REVIEWER, "reviewer"))
+    with connect() as conn:
+        conn.execute(
+            """UPDATE public.organization_memberships SET status = 'suspended'
+               WHERE organization_id = %s AND user_id = %s""",
+            (ORG, REVIEWER),
+        )
+    assert service.consume_approval(
+        requester=gateway_actor(REQUESTER, "field_agent"), organization_ref=ORG,
+        action="submit_for_verification", record_ref="case-revoked",
+        message_text="Submit revoke case",
+    ) is False
+    with connect() as conn:
+        row = conn.execute(
+            "SELECT status FROM public.gateway_approval_requests WHERE id = %s",
+            (pending.approval_ref,),
+        ).fetchone()
+        events = conn.execute(
+            """SELECT event_type FROM public.gateway_approval_events
+               WHERE approval_id = %s ORDER BY occurred_at, id""",
+            (pending.approval_ref,),
+        ).fetchall()
+    assert row[0] == "revoked"
+    assert len(events) == 3
+    assert {event[0] for event in events} == {"requested", "approved", "revoked"}
+
+
+
+def worker_connection():
+    conn = connect()
+    conn.execute("SET ROLE jusoor_execution_worker")
+    return conn
+
+
+def status_reader_connection():
+    conn = connect()
+    conn.execute("SET ROLE jusoor_execution_reader")
+    return conn
+
+
+def authorization_connection():
+    conn = connect()
+    conn.execute("SET ROLE jusoor_execution_authorizer")
+    return conn
+
+
+def enqueue_fixture_approval(service):
+    requester = actor(REQUESTER, "field_agent")
+    message = "Submit an approved synthetic case"
+    pending = service.request(
+        requester, "submit_for_verification", "case-outbox-01", message
+    )
+    service.approve(pending.approval_ref, actor(REVIEWER, "reviewer"))
+    principal = gateway_actor(REQUESTER, "field_agent")
+    return pending, principal, message
+
+
+def test_approval_consumption_and_outbox_insert_are_atomic_and_idempotent(approval_service):
+    service, _, _ = approval_service
+    pending, principal, message = enqueue_fixture_approval(service)
+
+    first = service.enqueue_approved_execution(
+        requester=principal, organization_ref=ORG,
+        action="submit_for_verification", record_ref="case-outbox-01",
+        message_text=message,
+    )
+    second = service.enqueue_approved_execution(
+        requester=principal, organization_ref=ORG,
+        action="submit_for_verification", record_ref="case-outbox-01",
+        message_text=message,
+    )
+    assert first is not None and second is not None
+    assert first.execution_ref == second.execution_ref
+    assert first.idempotency_key == second.idempotency_key
+    assert first.status == second.status == "queued"
+
+    with connect() as conn:
+        approval = conn.execute(
+            "SELECT status FROM public.gateway_approval_requests WHERE id = %s",
+            (pending.approval_ref,),
+        ).fetchone()[0]
+        rows = conn.execute(
+            """SELECT id, idempotency_key, status
+               FROM public.gateway_execution_outbox WHERE approval_id = %s""",
+            (pending.approval_ref,),
+        ).fetchall()
+        events = conn.execute(
+            """SELECT event_type FROM public.gateway_approval_events
+               WHERE approval_id = %s ORDER BY occurred_at, id""",
+            (pending.approval_ref,),
+        ).fetchall()
+    assert approval == "consumed"
+    assert len(rows) == 1
+    assert str(rows[0][0]) == first.execution_ref
+    assert rows[0][1] == first.idempotency_key
+    assert rows[0][2] == "queued"
+    assert [item[0] for item in events].count("consumed") == 1
+
+
+def test_outbox_insert_failure_rolls_back_approval_consumption(approval_service):
+    service, _, _ = approval_service
+    pending, principal, message = enqueue_fixture_approval(service)
+    with connect() as conn:
+        conn.execute("""
+            CREATE OR REPLACE FUNCTION public.test_reject_execution_outbox()
+            RETURNS trigger LANGUAGE plpgsql AS $$
+            BEGIN
+              RAISE EXCEPTION 'synthetic outbox insert failure';
+            END $$;
+        """)
+        conn.execute("""
+            CREATE TRIGGER test_reject_execution_outbox
+            BEFORE INSERT ON public.gateway_execution_outbox
+            FOR EACH ROW EXECUTE FUNCTION public.test_reject_execution_outbox();
+        """)
+    try:
+        with pytest.raises(psycopg.Error):
+            service.enqueue_approved_execution(
+                requester=principal, organization_ref=ORG,
+                action="submit_for_verification", record_ref="case-outbox-01",
+                message_text=message,
+            )
+    finally:
+        with connect() as conn:
+            conn.execute("DROP TRIGGER IF EXISTS test_reject_execution_outbox ON public.gateway_execution_outbox")
+            conn.execute("DROP FUNCTION IF EXISTS public.test_reject_execution_outbox()")
+    with connect() as conn:
+        status = conn.execute(
+            "SELECT status FROM public.gateway_approval_requests WHERE id = %s",
+            (pending.approval_ref,),
+        ).fetchone()[0]
+        count = conn.execute(
+            "SELECT count(*) FROM public.gateway_execution_outbox WHERE approval_id = %s",
+            (pending.approval_ref,),
+        ).fetchone()[0]
+    assert status == "approved"
+    assert count == 0
+
+
+def test_worker_claims_and_completes_once_and_rejects_stale_lease(approval_service):
+    service, _, _ = approval_service
+    pending, principal, message = enqueue_fixture_approval(service)
+    receipt = service.enqueue_approved_execution(
+        requester=principal, organization_ref=ORG,
+        action="submit_for_verification", record_ref="case-outbox-01",
+        message_text=message,
+    )
+    worker = PostgresExecutionOutboxWorker(worker_connection)
+    job = worker.claim_next(now=NOW, lease_seconds=30)
+    assert job is not None
+    assert job.execution_ref == receipt.execution_ref
+    assert job.idempotency_key == receipt.idempotency_key
+    from dataclasses import replace
+    assert worker.complete(
+        replace(job, lease_token="00000000-0000-4000-8000-000000000099"),
+        now=NOW + timedelta(seconds=1),
+        result=ExecutionHandlerResult(succeeded=True, result_ref="synthetic-result-01"),
+    ) is False
+    assert worker.complete(
+        job, now=NOW + timedelta(seconds=2),
+        result=ExecutionHandlerResult(succeeded=True, result_ref="synthetic-result-01"),
+    ) is True
+    assert worker.complete(
+        job, now=NOW + timedelta(seconds=3),
+        result=ExecutionHandlerResult(succeeded=True, result_ref="synthetic-result-01"),
+    ) is False
+    with connect() as conn:
+        row = conn.execute(
+            "SELECT status, result_ref, attempt_count FROM public.gateway_execution_outbox WHERE id = %s",
+            (receipt.execution_ref,),
+        ).fetchone()
+    assert row == ("succeeded", "synthetic-result-01", 1)
+
+    # A lost HTTP response followed by a retry must return the persisted state,
+    # not falsely report that an already completed execution is still queued.
+    retried = service.enqueue_approved_execution(
+        requester=principal, organization_ref=ORG,
+        action="submit_for_verification", record_ref="case-outbox-01",
+        message_text=message,
+    )
+    assert retried is not None
+    assert retried.execution_ref == receipt.execution_ref
+    assert retried.idempotency_key == receipt.idempotency_key
+    assert retried.status == "succeeded"
+
+
+def test_expired_worker_lease_becomes_unknown_and_is_not_requeued(approval_service):
+    service, _, _ = approval_service
+    _, principal, message = enqueue_fixture_approval(service)
+    receipt = service.enqueue_approved_execution(
+        requester=principal, organization_ref=ORG,
+        action="submit_for_verification", record_ref="case-outbox-01",
+        message_text=message,
+    )
+    worker = PostgresExecutionOutboxWorker(worker_connection)
+    job = worker.claim_next(now=NOW, lease_seconds=5)
+    assert job is not None and job.execution_ref == receipt.execution_ref
+    changed = worker.mark_expired_leases_unknown(now=NOW + timedelta(seconds=6))
+    assert changed == 1
+    assert worker.claim_next(now=NOW + timedelta(seconds=7)) is None
+    with connect() as conn:
+        row = conn.execute(
+            "SELECT status, error_code FROM public.gateway_execution_outbox WHERE id = %s",
+            (receipt.execution_ref,),
+        ).fetchone()
+    assert row == ("unknown", "lease_expired_outcome_unknown")
+
+
+def test_ambiguous_handler_exception_is_recorded_unknown(approval_service):
+    service, _, _ = approval_service
+    _, principal, message = enqueue_fixture_approval(service)
+    service.enqueue_approved_execution(
+        requester=principal, organization_ref=ORG,
+        action="submit_for_verification", record_ref="case-outbox-01",
+        message_text=message,
+    )
+    worker = PostgresExecutionOutboxWorker(worker_connection)
+    result = worker.process_one(
+        lambda _job: (_ for _ in ()).throw(TimeoutError("synthetic timeout")),
+        authorize=lambda _job: True, now=NOW,
+    )
+    assert result == "unknown"
+    with connect() as conn:
+        row = conn.execute(
+            """SELECT status, error_code FROM public.gateway_execution_outbox
+               WHERE action = 'submit_for_verification'
+                 AND record_ref = 'case-outbox-01'
+               ORDER BY created_at DESC LIMIT 1"""
+        ).fetchone()
+    assert row == ("unknown", "handler_outcome_unknown")
+
+
+
+
+def test_unknown_execution_reconciles_only_on_provider_confirmed_success(approval_service):
+    service, _, _ = approval_service
+    _, principal, message = enqueue_fixture_approval(service)
+    receipt = service.enqueue_approved_execution(
+        requester=principal, organization_ref=ORG,
+        action="submit_for_verification", record_ref="case-outbox-01",
+        message_text=message,
+    )
+    worker = PostgresExecutionOutboxWorker(worker_connection)
+    job = worker.claim_next(now=NOW, lease_seconds=5)
+    assert job is not None
+    assert worker.mark_expired_leases_unknown(now=NOW + timedelta(seconds=6)) == 1
+
+    unknown = worker.load_unknown(execution_ref=receipt.execution_ref)
+    assert unknown is not None
+    assert unknown.idempotency_key == receipt.idempotency_key
+    assert worker.reconcile_unknown(
+        unknown, now=NOW + timedelta(seconds=7),
+        result=ExecutionReconciliationResult(
+            outcome="confirmed_succeeded", result_ref="provider-effect-synthetic-01"
+        ),
+    ) is True
+    assert worker.reconcile_unknown(
+        unknown, now=NOW + timedelta(seconds=8),
+        result=ExecutionReconciliationResult(
+            outcome="confirmed_succeeded", result_ref="provider-effect-synthetic-01"
+        ),
+    ) is False
+    with connect() as conn:
+        row = conn.execute(
+            "SELECT status, result_ref FROM public.gateway_execution_outbox WHERE id = %s",
+            (receipt.execution_ref,),
+        ).fetchone()
+        events = conn.execute(
+            """SELECT event_type FROM public.gateway_execution_events
+               WHERE execution_id = %s ORDER BY occurred_at, id""",
+            (receipt.execution_ref,),
+        ).fetchall()
+    assert row == ("succeeded", "provider-effect-synthetic-01")
+    assert {item[0] for item in events} == {"queued", "claimed", "unknown", "reconciled_succeeded"}
+    assert len(events) == 4
+
+
+def test_provider_not_found_leaves_unknown_and_never_requeues(approval_service):
+    service, _, _ = approval_service
+    _, principal, message = enqueue_fixture_approval(service)
+    receipt = service.enqueue_approved_execution(
+        requester=principal, organization_ref=ORG,
+        action="submit_for_verification", record_ref="case-outbox-01",
+        message_text=message,
+    )
+    worker = PostgresExecutionOutboxWorker(worker_connection)
+    job = worker.claim_next(now=NOW, lease_seconds=5)
+    assert job is not None
+    assert worker.mark_expired_leases_unknown(now=NOW + timedelta(seconds=6)) == 1
+    unknown = worker.load_unknown(execution_ref=receipt.execution_ref)
+    assert unknown is not None
+    assert worker.reconcile_unknown(
+        unknown, now=NOW + timedelta(seconds=7),
+        result=ExecutionReconciliationResult(outcome="not_found"),
+    ) is False
+    assert worker.claim_next(now=NOW + timedelta(seconds=8)) is None
+    with connect() as conn:
+        row = conn.execute(
+            "SELECT status, error_code FROM public.gateway_execution_outbox WHERE id = %s",
+            (receipt.execution_ref,),
+        ).fetchone()
+    assert row == ("unknown", "lease_expired_outcome_unknown")
+
+
+def test_unknown_execution_reconciles_provider_confirmed_failure(approval_service):
+    service, _, _ = approval_service
+    _, principal, message = enqueue_fixture_approval(service)
+    receipt = service.enqueue_approved_execution(
+        requester=principal, organization_ref=ORG,
+        action="submit_for_verification", record_ref="case-outbox-01",
+        message_text=message,
+    )
+    worker = PostgresExecutionOutboxWorker(worker_connection)
+    job = worker.claim_next(now=NOW, lease_seconds=5)
+    assert job is not None
+    assert worker.mark_expired_leases_unknown(now=NOW + timedelta(seconds=6)) == 1
+    unknown = worker.load_unknown(execution_ref=receipt.execution_ref)
+    assert unknown is not None
+    assert worker.reconcile_unknown(
+        unknown, now=NOW + timedelta(seconds=7),
+        result=ExecutionReconciliationResult(
+            outcome="confirmed_failed", error_code="provider_rejected"
+        ),
+    ) is True
+    with connect() as conn:
+        row = conn.execute(
+            "SELECT status, error_code FROM public.gateway_execution_outbox WHERE id = %s",
+            (receipt.execution_ref,),
+        ).fetchone()
+    assert row == ("failed", "provider_rejected")
+
+def test_execution_status_repository_is_scoped_to_requester_and_organization(approval_service):
+    service, _, _ = approval_service
+    pending, principal, message = enqueue_fixture_approval(service)
+    receipt = service.enqueue_approved_execution(
+        requester=principal, organization_ref=ORG,
+        action="submit_for_verification", record_ref="case-outbox-01",
+        message_text=message,
+    )
+    repository = PostgresExecutionStatusRepository(status_reader_connection)
+    own = repository.get_for_requester(
+        execution_ref=receipt.execution_ref,
+        organization_ref=ORG,
+        requester_ref=REQUESTER,
+    )
+    assert own is not None
+    assert own.execution_ref == receipt.execution_ref
+    assert own.status == "queued"
+    assert repository.get_for_requester(
+        execution_ref=receipt.execution_ref,
+        organization_ref=OTHER_ORG,
+        requester_ref=REQUESTER,
+    ) is None
+    assert repository.get_for_requester(
+        execution_ref=receipt.execution_ref,
+        organization_ref=ORG,
+        requester_ref=REVIEWER,
+    ) is None
+
+
+def test_concurrent_approval_enqueue_returns_one_stable_execution(approval_service):
+    service, _, _ = approval_service
+    pending, principal, message = enqueue_fixture_approval(service)
+
+    def enqueue():
+        return service.enqueue_approved_execution(
+            requester=principal, organization_ref=ORG,
+            action="submit_for_verification", record_ref="case-outbox-01",
+            message_text=message,
+        )
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        receipts = list(pool.map(lambda _n: enqueue(), range(2)))
+    assert all(item is not None for item in receipts)
+    assert receipts[0].execution_ref == receipts[1].execution_ref
+    assert receipts[0].idempotency_key == receipts[1].idempotency_key
+    with connect() as conn:
+        count = conn.execute(
+            "SELECT count(*) FROM public.gateway_execution_outbox WHERE approval_id = %s",
+            (pending.approval_ref,),
+        ).fetchone()[0]
+    assert count == 1
+
+
+def test_concurrent_workers_claim_distinct_outbox_rows(approval_service):
+    service, _, _ = approval_service
+    first, principal, message = enqueue_fixture_approval(service)
+    first_receipt = service.enqueue_approved_execution(
+        requester=principal, organization_ref=ORG,
+        action="submit_for_verification", record_ref="case-outbox-01",
+        message_text=message,
+    )
+    second_pending = service.request(
+        actor(REQUESTER, "field_agent"), "submit_for_verification",
+        "case-outbox-02", "Submit a second synthetic approved case",
+    )
+    service.approve(second_pending.approval_ref, actor(REVIEWER, "reviewer"))
+    second_receipt = service.enqueue_approved_execution(
+        requester=principal, organization_ref=ORG,
+        action="submit_for_verification", record_ref="case-outbox-02",
+        message_text="Submit a second synthetic approved case",
+    )
+    worker = PostgresExecutionOutboxWorker(worker_connection)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        jobs = list(pool.map(
+            lambda _n: worker.claim_next(now=NOW, lease_seconds=30),
+            range(2),
+        ))
+    assert all(job is not None for job in jobs)
+    claimed = {job.execution_ref for job in jobs}
+    assert claimed == {first_receipt.execution_ref, second_receipt.execution_ref}
+    assert len(claimed) == 2
+
+
+def test_definitive_worker_failure_is_terminal_and_audited(approval_service):
+    service, _, _ = approval_service
+    _, principal, message = enqueue_fixture_approval(service)
+    receipt = service.enqueue_approved_execution(
+        requester=principal, organization_ref=ORG,
+        action="submit_for_verification", record_ref="case-outbox-01",
+        message_text=message,
+    )
+    worker = PostgresExecutionOutboxWorker(worker_connection)
+    job = worker.claim_next(now=NOW + timedelta(seconds=1), lease_seconds=30)
+    assert job is not None and job.execution_ref == receipt.execution_ref
+    assert worker.complete(
+        job, now=NOW + timedelta(seconds=2),
+        result=ExecutionHandlerResult(succeeded=False, error_code="policy_rejected"),
+    ) is True
+    assert worker.claim_next(now=NOW + timedelta(seconds=3)) is None
+    with connect() as conn:
+        status = conn.execute(
+            "SELECT status FROM public.gateway_execution_outbox WHERE id = %s",
+            (receipt.execution_ref,),
+        ).fetchone()[0]
+        events = conn.execute(
+            """SELECT event_type FROM public.gateway_execution_events
+               WHERE execution_id = %s ORDER BY occurred_at, id""",
+            (receipt.execution_ref,),
+        ).fetchall()
+    assert status == "failed"
+    assert [row[0] for row in events] == ["queued", "claimed", "failed"]
+
+
+def test_new_identical_intent_uses_new_approved_request_not_old_consumed_receipt(approval_service):
+    service, repository, _ = approval_service
+    requester = actor(REQUESTER, "field_agent")
+    principal = gateway_actor(REQUESTER, "field_agent")
+    message = "Submit identical synthetic case"
+    first = service.request(
+        requester, "submit_for_verification", "case-identical", message
+    )
+    service.approve(first.approval_ref, actor(REVIEWER, "reviewer"))
+    first_receipt = service.enqueue_approved_execution(
+        requester=principal, organization_ref=ORG,
+        action="submit_for_verification", record_ref="case-identical",
+        message_text=message,
+    )
+    second = service.request(
+        requester, "submit_for_verification", "case-identical", message
+    )
+    repository.approve_request(
+        approval_ref=second.approval_ref,
+        approver=actor(REVIEWER, "reviewer"),
+        now=NOW + timedelta(seconds=1),
+    )
+    second_receipt = service.enqueue_approved_execution(
+        requester=principal, organization_ref=ORG,
+        action="submit_for_verification", record_ref="case-identical",
+        message_text=message,
+    )
+    assert first_receipt is not None and second_receipt is not None
+    assert first_receipt.execution_ref != second_receipt.execution_ref
+    with connect() as conn:
+        count = conn.execute(
+            """SELECT count(*) FROM public.gateway_execution_outbox
+               WHERE approval_id IN (%s, %s)""",
+            (first.approval_ref, second.approval_ref),
+        ).fetchone()[0]
+    assert count == 2
+
+
+def test_success_without_durable_result_reference_is_unknown_not_succeeded(approval_service):
+    service, _, _ = approval_service
+    _, principal, message = enqueue_fixture_approval(service)
+    receipt = service.enqueue_approved_execution(
+        requester=principal, organization_ref=ORG,
+        action="submit_for_verification", record_ref="case-outbox-01",
+        message_text=message,
+    )
+    worker = PostgresExecutionOutboxWorker(worker_connection)
+    result = worker.process_one(
+        lambda _job: ExecutionHandlerResult(succeeded=True, result_ref=None),
+        authorize=lambda _job: True, now=NOW,
+    )
+    assert result == "unknown"
+    with connect() as conn:
+        row = conn.execute(
+            "SELECT status, error_code FROM public.gateway_execution_outbox WHERE id = %s",
+            (receipt.execution_ref,),
+        ).fetchone()
+    assert row == ("unknown", "handler_outcome_unknown")
+
+
+
+def test_execution_authorization_guard_rechecks_requester_and_approver_membership(approval_service):
+    service, _, _ = approval_service
+    _, principal, message = enqueue_fixture_approval(service)
+    receipt = service.enqueue_approved_execution(
+        requester=principal, organization_ref=ORG,
+        action="submit_for_verification", record_ref="case-outbox-01",
+        message_text=message,
+    )
+    worker = PostgresExecutionOutboxWorker(worker_connection)
+    job = worker.claim_next(now=NOW, lease_seconds=30)
+    assert job is not None and job.execution_ref == receipt.execution_ref
+    assert job.intent_digest and len(job.intent_digest) == 64
+    guard = PostgresExecutionAuthorizationGuard(authorization_connection, record_access=lambda _job: True)
+    assert guard(job) is True
+    assert PostgresExecutionAuthorizationGuard(authorization_connection)(job) is False
+    assert PostgresExecutionAuthorizationGuard(
+        authorization_connection, record_access=lambda _job: False
+    )(job) is False
+
+    with connect() as conn:
+        conn.execute(
+            """UPDATE public.organization_memberships SET status = 'suspended'
+               WHERE organization_id = %s AND user_id = %s""",
+            (ORG, REVIEWER),
+        )
+    assert guard(job) is False
+
+
+def test_worker_does_not_call_handler_when_fresh_authorization_denies(approval_service):
+    service, _, _ = approval_service
+    _, principal, message = enqueue_fixture_approval(service)
+    receipt = service.enqueue_approved_execution(
+        requester=principal, organization_ref=ORG,
+        action="submit_for_verification", record_ref="case-outbox-01",
+        message_text=message,
+    )
+    worker = PostgresExecutionOutboxWorker(worker_connection)
+    calls = []
+    result = worker.process_one(
+        lambda job: calls.append(job),
+        authorize=lambda _job: False,
+        now=NOW,
+    )
+    assert result == "failed"
+    assert calls == []
+    with connect() as conn:
+        row = conn.execute(
+            "SELECT status, error_code FROM public.gateway_execution_outbox WHERE id = %s",
+            (receipt.execution_ref,),
+        ).fetchone()
+    assert row == ("failed", "authorization_denied")

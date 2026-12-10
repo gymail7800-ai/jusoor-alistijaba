@@ -1,0 +1,30 @@
+name: Validate Jusoor V3 Preview
+
+on:
+  push:
+    branches:
+      - jusoor-v3-development
+  pull_request:
+    branches:
+      - jusoor-v3-development
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  preview-safety:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Validate isolated preview
+        run: python scripts/validate_preview.py

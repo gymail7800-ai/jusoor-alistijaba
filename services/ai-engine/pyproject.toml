@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "jusoor-ai-engine"
+version = "0.1.0"
+description = "Isolated multi-agent orchestration service for Jusoor"
+requires-python = ">=3.10,<3.14"
+dependencies = [
+  "fastapi>=0.115,<1",
+  "uvicorn[standard]>=0.30,<1",
+  "pydantic>=2.8,<3",
+  "PyJWT[crypto]>=2.10,<3",
+]
+
+[project.optional-dependencies]
+crewai = ["crewai[google-genai]>=0.80,<2"]
+test = ["httpx>=0.27,<1", "pytest>=8,<9", "psycopg[binary]>=3.2,<4"]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["jusoor_ai_engine*"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
