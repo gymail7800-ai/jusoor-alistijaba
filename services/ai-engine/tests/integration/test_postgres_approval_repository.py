@@ -889,3 +889,155 @@ def test_worker_does_not_call_handler_when_fresh_authorization_denies(approval_s
             (receipt.execution_ref,),
         ).fetchone()
     assert row == ("failed", "authorization_denied")
+
+
+def _build_postgres_composed_api(service):
+    from types import SimpleNamespace
+
+    from fastapi.testclient import TestClient
+
+    from jusoor_ai_engine.internal_api_app import create_jusoor_internal_api_app
+
+    class SyntheticVerifier:
+        def verify(self, token):
+            subjects = {
+                "field-token": REQUESTER,
+                "reviewer-token": REVIEWER,
+                "admin-token": "00000000-0000-4000-8000-000000000005",
+                "other-org-token": REVIEWER,
+            }
+            subject = subjects.get(token)
+            return SimpleNamespace(subject_ref=subject) if subject else None
+
+    class PostgresMemberships:
+        def list_for_subject(self, subject_ref):
+            conn = connect()
+            try:
+                conn.execute("SET ROLE jusoor_identity_reader")
+                rows = conn.execute(
+                    """SELECT user_id, organization_id, role, status
+                       FROM public.organization_memberships
+                       WHERE user_id = %s ORDER BY organization_id""",
+                    (subject_ref,),
+                ).fetchall()
+            finally:
+                conn.close()
+            return [
+                SimpleNamespace(
+                    subject_ref=str(row[0]),
+                    organization_ref=str(row[1]),
+                    role=row[2],
+                    active=row[3] == "active",
+                )
+                for row in rows
+            ]
+
+    def status_connection():
+        conn = connect()
+        conn.execute("SET ROLE jusoor_execution_reader")
+        return conn
+
+    app = create_jusoor_internal_api_app(
+        token_verifier=SyntheticVerifier(),
+        memberships=PostgresMemberships(),
+        approval_service=service,
+        status_repository=PostgresExecutionStatusRepository(status_connection),
+    )
+    return TestClient(app)
+
+
+def test_composed_api_creates_and_approves_request_using_postgres_memberships(approval_service):
+    service, _, _ = approval_service
+    client = _build_postgres_composed_api(service)
+    payload = {
+        "organization_ref": ORG,
+        "action": "submit_for_verification",
+        "record_ref": "api-synthetic-case",
+        "message_text": "Synthetic API integration request",
+    }
+
+    created = client.post(
+        "/internal/approvals", headers={"Authorization": "Bearer field-token"},
+        json=payload,
+    )
+    assert created.status_code == 201
+    assert created.json()["status"] == "pending"
+
+    approved = client.post(
+        f"/internal/approvals/{created.json()['approval_ref']}/approve",
+        headers={"Authorization": "Bearer reviewer-token"},
+        json={"organization_ref": ORG},
+    )
+    assert approved.status_code == 200
+    assert approved.json()["status"] == "approved"
+
+
+def test_composed_api_status_route_reads_postgres_only_for_requester(approval_service):
+    service, _, _ = approval_service
+    client = _build_postgres_composed_api(service)
+    message = "Synthetic API execution status"
+    pending = service.request(
+        actor(REQUESTER, "field_agent"),
+        "submit_for_verification",
+        "api-status-case",
+        message,
+    )
+    service.approve(pending.approval_ref, actor(REVIEWER, "reviewer"))
+    receipt = service.enqueue_approved_execution(
+        requester=gateway_actor(REQUESTER, "field_agent"),
+        organization_ref=ORG,
+        action="submit_for_verification",
+        record_ref="api-status-case",
+        message_text=message,
+    )
+    assert receipt is not None and receipt.status == "queued"
+
+    own = client.get(
+        f"/internal/executions/{receipt.execution_ref}",
+        params={"organization_ref": ORG},
+        headers={"Authorization": "Bearer field-token"},
+    )
+    other = client.get(
+        f"/internal/executions/{receipt.execution_ref}",
+        params={"organization_ref": ORG},
+        headers={"Authorization": "Bearer admin-token"},
+    )
+
+    assert own.status_code == 200
+    assert own.json()["status"] == "queued"
+    assert other.status_code == 404
+
+
+def test_composed_api_rejects_invalid_token_and_cross_organization_status(approval_service):
+    service, _, _ = approval_service
+    client = _build_postgres_composed_api(service)
+    message = "Synthetic API tenant boundary"
+    pending = service.request(
+        actor(REQUESTER, "field_agent"),
+        "submit_for_verification",
+        "api-tenant-case",
+        message,
+    )
+    service.approve(pending.approval_ref, actor(REVIEWER, "reviewer"))
+    receipt = service.enqueue_approved_execution(
+        requester=gateway_actor(REQUESTER, "field_agent"),
+        organization_ref=ORG,
+        action="submit_for_verification",
+        record_ref="api-tenant-case",
+        message_text=message,
+    )
+    assert receipt is not None
+
+    forged = client.get(
+        f"/internal/executions/{receipt.execution_ref}",
+        params={"organization_ref": ORG},
+        headers={"Authorization": "Bearer forged"},
+    )
+    cross_org = client.get(
+        f"/internal/executions/{receipt.execution_ref}",
+        params={"organization_ref": OTHER_ORG},
+        headers={"Authorization": "Bearer other-org-token"},
+    )
+
+    assert forged.status_code == 401
+    assert cross_org.status_code == 404
