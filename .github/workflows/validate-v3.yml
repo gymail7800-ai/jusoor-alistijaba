@@ -5,12 +5,20 @@ on:
     branches: [jusoor-v3-development]
     paths:
       - "index.html"
+      - "sw.js"
+      - "manifest.json"
+      - "icon.svg"
+      - "README.md"
       - "scripts/**"
       - ".github/workflows/validate-v3.yml"
   pull_request:
     branches: [main]
     paths:
       - "index.html"
+      - "sw.js"
+      - "manifest.json"
+      - "icon.svg"
+      - "README.md"
       - "scripts/**"
       - ".github/workflows/validate-v3.yml"
 
