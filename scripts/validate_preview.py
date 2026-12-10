@@ -55,6 +55,7 @@ def main() -> None:
         "browser tests assert guest adoption controls are absent": ('button[onclick^=', browser_test),
         "browser tests assert guest offer forms are absent": ("#view-donor details", browser_test),
         "browser tests assert guest certificate controls are absent": ('openCert(', browser_test),
+        "browser tests cover 360/390/412px mobile widths and 44px controls": ("mobile viewport widths remain usable", browser_test),
 
     }
     for label, (needle, haystack) in required.items():
