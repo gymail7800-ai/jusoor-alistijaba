@@ -36,9 +36,6 @@ def main() -> None:
         "humanitarian dashboard declares synthetic-only mode": ("بيانات اصطناعية فقط", humanitarian_source),
         "humanitarian dashboard includes case, needs, referral, assistance and workflow panels": ("panel-assistance", humanitarian_source),
         "humanitarian dashboard includes in-memory workflow simulation": ("advanceStage", humanitarian_source),
-        "humanitarian dashboard has no intake form": ("<form", ""),
-        "humanitarian dashboard makes no network requests": ("fetch(", ""),
-        "humanitarian dashboard does not use browser persistence": ("localStorage", ""),
         "Arabic RTL document": ('<html lang="ar" dir="rtl">', source),
         "Android touch targets are at least 44px": ("min-height:44px", source),
         "critical CDN and font origins use preconnect hints": ("href=\"https://fonts.gstatic.com\" crossorigin", source),
@@ -106,6 +103,14 @@ def main() -> None:
         if re.search(pattern, source + humanitarian_source, re.IGNORECASE):
             fail(f"forbidden executable HTML pattern found: {label}")
     print("PASS: no eval, Function constructor, or document.write")
+
+    if "<form" in humanitarian_source or 'type="file"' in humanitarian_source or 'type="tel"' in humanitarian_source:
+        fail("humanitarian dashboard must not collect or submit user data")
+    if "fetch(" in humanitarian_source or "XMLHttpRequest" in humanitarian_source or "WebSocket" in humanitarian_source:
+        fail("humanitarian dashboard must not make network calls")
+    if "localStorage" in humanitarian_source or "sessionStorage" in humanitarian_source or "indexedDB" in humanitarian_source:
+        fail("humanitarian dashboard must not persist browser data")
+    print("PASS: humanitarian dashboard has no intake form, network calls, or browser persistence")
 
     esc_match = re.search(r"function\s+esc\s*\(s\)\s*\{.*?\n\}", source, re.DOTALL)
     if not esc_match:
@@ -190,7 +195,7 @@ def main() -> None:
         flags=re.IGNORECASE | re.DOTALL,
     )
     humanitarian_scripts = re.findall(
-        r"<script(?![^>]*\\bsrc\\s*=)[^>]*>(.*?)</script\\s*>",
+        r"<script(?![^>]*\bsrc\s*=)[^>]*>(.*?)</script\s*>",
         humanitarian_source,
         flags=re.IGNORECASE | re.DOTALL,
     )
