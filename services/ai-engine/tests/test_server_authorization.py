@@ -3,10 +3,14 @@ import pytest
 from jusoor_ai_engine.humanitarian_governance import Action, Role
 from jusoor_ai_engine.server_authorization import (
     DenialCode,
+    Membership,
     Principal,
     authorize_case_action,
     resolve_principal,
 )
+
+
+SUBJECT = "00000000-0000-4000-8000-000000000001"
 
 
 class StubVerifier:
@@ -20,32 +24,63 @@ class StubVerifier:
         return self.claims
 
 
+class StubDirectory:
+    def __init__(self, membership=None, error=False):
+        self.membership = membership
+        self.error = error
+        self.lookups = []
+
+    def get_active_membership(self, subject):
+        self.lookups.append(subject)
+        if self.error:
+            raise RuntimeError("private database error")
+        return self.membership
+
+
 def test_missing_or_invalid_credentials_fail_closed():
-    claims = {"sub": "u", "tenant_id": "t", "role": "reviewer"}
-    assert resolve_principal(None, StubVerifier(claims)) is None
-    assert resolve_principal("bad", StubVerifier(error=True)) is None
-    assert resolve_principal("token", StubVerifier({"sub": "u", "role": "reviewer"})) is None
+    directory = StubDirectory(Membership("tenant-a", Role.REVIEWER))
+    assert resolve_principal(None, StubVerifier({"sub": SUBJECT}), directory) is None
+    assert resolve_principal("bad", StubVerifier(error=True), directory) is None
+    assert resolve_principal("token", StubVerifier({"sub": "not-a-uuid"}), directory) is None
 
 
-@pytest.mark.parametrize("claims", [
-    {"sub": "", "tenant_id": "tenant-a", "role": "reviewer"},
-    {"sub": "user-1", "tenant_id": "", "role": "reviewer"},
-    {"sub": "user-1", "tenant_id": "tenant-a", "role": "root"},
-])
-def test_malformed_or_unknown_identity_claims_are_rejected(claims):
-    assert resolve_principal("verified-token", StubVerifier(claims)) is None
-
-
-def test_identity_is_resolved_only_from_verifier_output():
+def test_membership_is_loaded_from_server_directory_not_jwt_claims():
+    directory = StubDirectory(Membership("tenant-server", Role.REVIEWER))
     principal = resolve_principal(
-        "opaque-token",
-        StubVerifier({"sub": "user-1", "tenant_id": "tenant-a", "role": "reviewer"}),
+        "verified-token",
+        StubVerifier({
+            "sub": SUBJECT,
+            "tenant_id": "tenant-attacker",
+            "role": "supervisor",
+            "user_metadata": {"role": "supervisor"},
+        }),
+        directory,
     )
-    assert principal == Principal("user-1", "tenant-a", Role.REVIEWER)
+    assert principal == Principal(SUBJECT, "tenant-server", Role.REVIEWER)
+    assert directory.lookups == [SUBJECT]
+
+
+def test_unknown_or_inactive_membership_fails_closed():
+    assert resolve_principal(
+        "verified-token", StubVerifier({"sub": SUBJECT}), StubDirectory(None)
+    ) is None
+    assert resolve_principal(
+        "verified-token",
+        StubVerifier({"sub": SUBJECT}),
+        StubDirectory(Membership("tenant-a", Role.REVIEWER, active=False)),
+    ) is None
+
+
+def test_directory_failure_fails_closed():
+    assert resolve_principal(
+        "verified-token",
+        StubVerifier({"sub": SUBJECT}),
+        StubDirectory(error=True),
+    ) is None
 
 
 def test_tenant_mismatch_blocks_object_access_even_when_role_allows_action():
-    principal = Principal("user-1", "tenant-a", Role.REVIEWER)
+    principal = Principal(SUBJECT, "tenant-a", Role.REVIEWER)
     decision = authorize_case_action(
         principal, action=Action.VIEW_CASE, resource_tenant_id="tenant-b"
     )
@@ -54,7 +89,7 @@ def test_tenant_mismatch_blocks_object_access_even_when_role_allows_action():
 
 
 def test_missing_resource_tenant_fails_closed():
-    principal = Principal("user-1", "tenant-a", Role.REVIEWER)
+    principal = Principal(SUBJECT, "tenant-a", Role.REVIEWER)
     decision = authorize_case_action(
         principal, action=Action.VIEW_CASE, resource_tenant_id=None
     )
@@ -63,7 +98,7 @@ def test_missing_resource_tenant_fails_closed():
 
 
 def test_role_policy_is_enforced_after_tenant_match():
-    worker = Principal("user-1", "tenant-a", Role.CASE_WORKER)
+    worker = Principal(SUBJECT, "tenant-a", Role.CASE_WORKER)
     denied = authorize_case_action(
         worker, action=Action.REVIEW_CASE, resource_tenant_id="tenant-a"
     )
@@ -73,7 +108,7 @@ def test_role_policy_is_enforced_after_tenant_match():
 
 @pytest.mark.parametrize("role", list(Role))
 def test_high_impact_actions_remain_denied_for_every_role(role):
-    principal = Principal("user-1", "tenant-a", role)
+    principal = Principal(SUBJECT, "tenant-a", role)
     for action in (
         Action.SEND_REFERRAL,
         Action.APPROVE_OR_REJECT_ELIGIBILITY,
@@ -88,7 +123,7 @@ def test_high_impact_actions_remain_denied_for_every_role(role):
 
 
 def test_auditor_remains_metadata_only():
-    auditor = Principal("auditor-1", "tenant-a", Role.AUDITOR)
+    auditor = Principal(SUBJECT, "tenant-a", Role.AUDITOR)
     assert authorize_case_action(
         auditor, action=Action.VIEW_AUDIT_METADATA, resource_tenant_id="tenant-a"
     ).allowed
