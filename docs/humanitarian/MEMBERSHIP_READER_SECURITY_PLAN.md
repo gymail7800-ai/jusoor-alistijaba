@@ -77,3 +77,92 @@ Also inspect effective privileges and role membership from PostgreSQL catalogs a
 - [ ] Keep the separate `jusoor` project, Render production, and production branch untouched.
 
 No database change, user creation, membership provisioning, secret creation, route activation, deployment, or paid resource is authorized by this document.
+
+
+## Live schema audit reconciliation — 2026-12-11
+
+A read-only catalog audit of the approved development project `jusoor-dev`
+(project ref `mvwngbgdjwwhfobfiudl`) found that the earlier proposed role name
+and privilege assumptions do not match the deployed schema. This section
+supersedes any conflicting role-name or privilege assumption above.
+
+### Observed state (read-only; no database changes made)
+
+- `public.organization_memberships` and `public.channel_bindings` both have
+  RLS enabled and FORCE RLS enabled.
+- `jusoor_identity_reader` exists as `NOLOGIN BYPASSRLS`.
+- It has effective SELECT on both `organization_memberships` and
+  `channel_bindings`; it has no write privileges on those tables.
+- The existing gateway identity runtime documentation explicitly reserves this
+  role for the combined membership/channel-binding resolver. It is therefore
+  broader than the membership-only adapter in this plan.
+- `jusoor_identity_reader` has no application LOGIN member. Catalog membership
+  inspection showed only the administrative `postgres` role as its member.
+  No dedicated application login/connection identity is configured.
+- The only membership RLS policy currently present is for
+  `authenticated` users reading their own membership. There is no policy for a
+  backend membership-only role.
+- `anon` has no effective SELECT on these identity tables. The
+  `authenticated` role has SELECT on memberships, constrained by its
+  self-membership policy.
+- The existing `auth.uid()` implementation reads the transaction/session JWT
+  subject setting. That setting is not, by itself, proof that the caller's JWT
+  was verified.
+
+### Corrected future design
+
+Do **not** alter or repurpose `jusoor_identity_reader` as part of this
+membership-directory integration. Doing so could break the separate gateway
+identity resolver and would silently change an established database boundary.
+
+If the humanitarian membership adapter is approved for a future live
+connection, design a separate role, provisionally named
+`jusoor_membership_reader`, with these properties:
+
+1. `NOLOGIN NOBYPASSRLS`; it must not own the table or inherit writer,
+   execution, channel-session, or gateway roles.
+2. `USAGE` on schema `public` and SELECT only on
+   `public.organization_memberships`; no access to `channel_bindings` or
+   other tables.
+3. A dedicated SELECT policy for that role with predicate
+   `user_id = auth.uid()`, while keeping RLS enabled and forced.
+4. A separately reviewed server LOGIN identity that can assume only this
+   membership-reader role. It must not use `postgres`, `service_role`, or the
+   existing gateway identity reader as its login.
+5. The adapter/connection factory must explicitly enter the intended role
+   transaction-locally, set the subject from the already-verified JWT, run the
+   SELECT in that same transaction, and commit/rollback before returning a
+   pooled connection.
+
+The database currently has no dedicated application LOGIN identity for this
+path. Do not create one, add a password, or store a secret until the user
+separately approves the exact credential and secret-management approach.
+
+### Code integration gap
+
+`ReadOnlyMembershipDirectory` is unit-tested with fake DB-API connections only.
+It sets the transaction-local subject and runs a parameterized SELECT, but it
+does not issue a role switch. No production connection factory is implemented
+or injected. Therefore the adapter is not ready to connect to the live
+`jusoor-dev` database, and the passing CI checks do not establish live
+authorization.
+
+The separate `PostgresIdentityRepository` used by the gateway resolver also
+relies on an injected connection factory. Its documentation requires a
+dedicated identity reader, but no production connection factory is present.
+
+### Required next checks before any activation
+
+- Design and review a separate membership-only role and policy; do not reuse
+  the existing gateway role.
+- Add DB-API integration tests against an ephemeral PostgreSQL service using
+  the actual `NOBYPASSRLS` role and verify own-user/other-user isolation,
+  denial of writes, denial of unrelated-table reads, and role reset on pool
+  reuse.
+- Test connection commit/rollback and close behavior with the actual driver,
+  not only fake context managers.
+- Keep all live database changes, login creation, secret provisioning,
+  application wiring, and deployment behind separate explicit approvals.
+
+This audit amendment is documentation only. It does not change Supabase,
+Render, Auth users, credentials, policies, grants, or deployments.
