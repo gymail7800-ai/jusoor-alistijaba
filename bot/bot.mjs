@@ -11,6 +11,7 @@ import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
 const TOKEN = process.env.TELEGRAM_BOT_TOKEN;
 const SB_URL = process.env.JUSOOR_SB_URL || "https://qqblgfwujlvvngknaqow.supabase.co";
 const SB_KEY = process.env.JUSOOR_SB_KEY || "sb_publishable_DX-RX0_67fsD6Il4KBC_w_oZ2hHjuM";
+const SB_SERVICE_KEY = process.env.JUSOOR_SB_SERVICE_KEY || "";
 const SITE = "https://gymail7800-ai.github.io/jusoor-alistijaba/";
 const STATE_PATH = "bot/state.json";
 const API = `https://api.telegram.org/bot${TOKEN}`;
@@ -43,28 +44,16 @@ const MAIN_KEYBOARD = {
 };
 
 /* ---------------- الحالة ---------------- */
-function loadState() {
-  if (!existsSync(STATE_PATH)) {
-    return { lastUpdateId: 0, subscribers: [], seenGaps: [], seenFunded: [], bootstrapped: false };
-  }
-  try {
-    const s = JSON.parse(readFileSync(STATE_PATH, "utf8"));
-    return {
-      lastUpdateId: s.lastUpdateId || 0,
-      subscribers: Array.isArray(s.subscribers) ? s.subscribers : [],
-      seenGaps: Array.isArray(s.seenGaps) ? s.seenGaps : [],
-      seenFunded: Array.isArray(s.seenFunded) ? s.seenFunded : [],
-      bootstrapped: !!s.bootstrapped,
-    };
-  } catch {
-    return { lastUpdateId: 0, subscribers: [], seenGaps: [], seenFunded: [], bootstrapped: false };
-  }
-}
+const defaultState = () => ({ lastUpdateId: 0, subscribers: [], seenGaps: [], seenFunded: [], bootstrapped: false });
+const normalizeState = (s) => ({ lastUpdateId: s?.lastUpdateId || 0, subscribers: Array.isArray(s?.subscribers) ? s.subscribers : [], seenGaps: Array.isArray(s?.seenGaps) ? s.seenGaps : [], seenFunded: Array.isArray(s?.seenFunded) ? s.seenFunded : [], bootstrapped: !!s?.bootstrapped });
+async function loadState() { if (SB_SERVICE_KEY) { try { const res = await fetch(`${SB_URL}/rest/v1/bot_state?id=eq.main&select=data`, { headers: { apikey: SB_SERVICE_KEY, Authorization: "Bearer " + SB_SERVICE_KEY } }); if (!res.ok) throw new Error(`HTTP ${res.status}`); const rows = await res.json(); return Array.isArray(rows) && rows[0]?.data ? normalizeState(rows[0].data) : defaultState(); } catch { return defaultState(); } } if (!existsSync(STATE_PATH)) return defaultState(); try { return normalizeState(JSON.parse(readFileSync(STATE_PATH, "utf8"))); } catch { return defaultState(); } }
 
-function saveState(st) {
+
+async function saveState(st) {
   // سقف الذاكرة حتى لا يتضخم الملف
   st.seenGaps = st.seenGaps.slice(-400);
   st.seenFunded = st.seenFunded.slice(-400);
+  if (SB_SERVICE_KEY) { const res = await fetch(`${SB_URL}/rest/v1/bot_state`, { method: "POST", headers: { apikey: SB_SERVICE_KEY, Authorization: "Bearer " + SB_SERVICE_KEY, "Content-Type": "application/json", Prefer: "resolution=merge-duplicates" }, body: JSON.stringify({ id: "main", data: st, updated_at: new Date().toISOString() }) }); if (!res.ok) throw new Error(`Supabase bot_state upsert failed: HTTP ${res.status}`); return; }
   mkdirSync("bot", { recursive: true });
   writeFileSync(STATE_PATH, JSON.stringify(st, null, 2) + "\n", "utf8");
 }
@@ -325,7 +314,7 @@ async function detectAndAnnounce(st) {
 
 /* ---------------- التشغيل ---------------- */
 async function main() {
-  const st = loadState();
+  const st =await  loadState();
 
   const updates = await tg("getUpdates", {
     offset: st.lastUpdateId + 1,
@@ -347,7 +336,7 @@ async function main() {
   }
 
   await detectAndAnnounce(st);
-  saveState(st);
+  await saveState(st);
 }
 
 main().catch((e) => {
