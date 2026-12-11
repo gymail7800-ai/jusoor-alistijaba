@@ -10,7 +10,7 @@ on:
       - "bot/bot.mjs"
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: telegram-bot
@@ -32,16 +32,6 @@ jobs:
       - name: تشغيل دورة البوت
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          JUSOOR_SB_SERVICE_KEY: ${{ secrets.JUSOOR_SB_SERVICE_KEY }}
+          JUSOOR_SB_KEY: ${{ secrets.JUSOOR_SB_KEY }}
         run: node bot/bot.mjs
-
-      - name: حفظ حالة البوت في المستودع
-        run: |
-          git config user.name "jusoor-bot"
-          git config user.email "bot@users.noreply.github.com"
-          if [ -n "$(git status --porcelain bot/state.json)" ]; then
-            git add bot/state.json
-            git commit -m "bot: تحديث حالة البوت [skip ci]"
-            git push
-          else
-            echo "لا تغيير"
-          fi
