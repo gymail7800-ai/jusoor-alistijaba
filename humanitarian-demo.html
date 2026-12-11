@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b4f52">
+<title>جسور | لوحة الاستجابة الإنسانية التجريبية</title>
+<style>
+:root{--ink:#173b3d;--muted:#617779;--brand:#0b6261;--brand2:#0e8177;--bg:#f2f6f4;--line:#dce8e3;--white:#fff;--amber:#a65b0b;--red:#a83d3d;--blue:#27658a;--green:#28734f;--shadow:0 8px 24px rgba(20,60,52,.07)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Tahoma,Arial,sans-serif;line-height:1.65}button,input,select{font:inherit}button{cursor:pointer}.wrap{max-width:1180px;margin:auto;padding:18px}.hero{background:linear-gradient(120deg,#0a454c,#0d716b);color:#fff;border-radius:22px;padding:22px;box-shadow:var(--shadow)}.hero-top{display:flex;justify-content:space-between;gap:16px;align-items:flex-start}.eyebrow{font-size:12px;opacity:.8}.hero h1{margin:4px 0;font-size:clamp(23px,4vw,32px)}.hero p{margin:5px 0 0;color:#d9efea;font-size:14px}.demo{background:#fff2d9;color:#75470d;border:1px solid #f0d49e;border-radius:999px;padding:6px 12px;font-size:12px;font-weight:bold;white-space:nowrap}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:20px}.stat{background:#ffffff17;border:1px solid #ffffff24;border-radius:14px;padding:12px}.stat b{display:block;font-size:25px}.stat span{font-size:12px;color:#d8ece7}.notice{margin:14px 0;background:#fff8e9;border:1px solid #f0d69e;color:#744b13;border-radius:14px;padding:12px 15px;font-size:13px}.notice strong{display:block}.nav{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}.nav button,.btn{border:1px solid var(--line);background:#fff;color:var(--ink);padding:10px 14px;border-radius:11px;font-weight:bold}.nav button.active,.btn.primary{background:var(--brand);border-color:var(--brand);color:#fff}.btn.soft{background:#e8f3ef;color:#165a50;border-color:#cfe4da}.btn:disabled{opacity:.45;cursor:not-allowed}.panel{display:none}.panel.active{display:block}.card{background:var(--white);border:1px solid var(--line);border-radius:17px;padding:16px;box-shadow:var(--shadow)}.section-head{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:13px}.section-head h2{font-size:18px;margin:0}.sub{color:var(--muted);font-size:12px}.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:13px}.filters input,.filters select{background:#fff;border:1px solid var(--line);border-radius:10px;padding:9px 11px;min-width:150px;color:var(--ink)}.case-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.case{border:1px solid var(--line);border-radius:15px;padding:14px;background:#fff}.case-top{display:flex;justify-content:space-between;gap:8px;align-items:center}.case h3{font-size:16px;margin:8px 0 2px}.id{font:12px monospace;color:var(--muted);direction:ltr;text-align:right}.pill{font-size:11px;padding:4px 9px;border-radius:99px;background:#edf3f1;color:#47615d;white-space:nowrap}.pill.amber{background:#fff0d6;color:#89510c}.pill.blue{background:#e3f1fa;color:#245e7d}.pill.green{background:#e2f3e8;color:#246742}.meta{display:grid;grid-template-columns:repeat(2,1fr);gap:7px;margin:12px 0}.meta div{background:#f5f8f6;padding:8px;border-radius:9px}.meta small{display:block;color:var(--muted);font-size:11px}.meta b{font-size:13px}.tags{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 12px}.tag{font-size:11px;background:#edf5f1;color:#285a4b;border-radius:8px;padding:4px 8px}.actions{display:flex;gap:8px;flex-wrap:wrap}.actions .btn{font-size:12px;padding:7px 10px}.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:620px}th,td{text-align:right;padding:11px 9px;border-bottom:1px solid var(--line);font-size:13px}th{color:var(--muted);font-size:12px;background:#f6f9f7}.empty{padding:25px;text-align:center;color:var(--muted)}.workflow{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0}.step{padding:10px;border-radius:11px;background:#f1f5f3;border:1px solid var(--line);font-size:12px}.step.done{background:#e2f3e8;border-color:#b8ddc5;color:#246742}.step.current{background:#fff2d9;border-color:#efce8d;color:#82500f;font-weight:bold}.detail{display:none;margin-top:12px;border-top:1px solid var(--line);padding-top:12px}.detail.open{display:block}.detail-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.detail-box{background:#f6f9f7;padding:10px;border-radius:10px}.detail-box h4{margin:0 0 6px;font-size:13px}.detail-box p{margin:0;font-size:12px;color:var(--muted)}.footer{text-align:center;color:var(--muted);font-size:11px;padding:24px 8px}.counter{font-weight:bold}.readonly{font-size:11px;color:var(--muted);margin-top:8px}.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#163f3e;color:#fff;padding:10px 16px;border-radius:12px;box-shadow:var(--shadow);display:none;z-index:20;font-size:13px}
+@media(max-width:760px){.wrap{padding:11px}.hero{padding:17px}.hero-top{display:block}.demo{display:inline-block;margin-top:10px}.stats{grid-template-columns:repeat(2,1fr)}.case-grid{grid-template-columns:1fr}.workflow{grid-template-columns:repeat(2,1fr)}.detail-grid{grid-template-columns:1fr}.filters input,.filters select{flex:1;min-width:130px}.section-head{align-items:flex-start;flex-direction:column}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="hero">
+ <div class="hero-top"><div><div class="eyebrow">JUSOOR • HUMANITARIAN RESPONSE</div><h1>جسور | إدارة الاستجابة الإنسانية</h1><p>لوحة تجريبية لمتابعة التسجيل الأولي والحالات والاحتياجات والإحالات والمساعدات.</p></div><span class="demo">بيئة تجريبية • بيانات اصطناعية فقط</span></div>
+ <div class="stats" id="stats"></div>
+</header>
+<div class="notice" role="note"><strong>تنبيه حماية وخصوصية</strong>هذه الواجهة للعرض والاختبار فقط. لا تدخل بيانات حقيقية. لا يوجد حفظ أو اتصال بخادم أو إرسال إحالات أو توزيع مساعدات. كل الإجراءات هنا محاكاة مؤقتة داخل الصفحة.</div>
+<nav class="nav" aria-label="أقسام لوحة التحكم">
+ <button class="active" data-panel="cases">ملفات الحالات</button><button data-panel="needs">تقييم الاحتياجات</button><button data-panel="referrals">الإحالات</button><button data-panel="assistance">متابعة المساعدات</button><button data-panel="workflow">رحلة الحالة</button>
+ <a href="./remote-registration-preview.html" class="btn soft" style="text-decoration:none">بوابة التسجيل عن بُعد (معاينة)</a>
+ <a href="./remote-registration-staff-preview.html" class="btn soft" style="text-decoration:none">صندوق مراجعة الموظف (معاينة)</a>
+</nav>
+<main>
+<section class="panel active" id="panel-cases">
+ <div class="section-head"><div><h2>ملفات الحالات التجريبية</h2><div class="sub">سجلات ثابتة للشرح، وليست طلبات تسجيل فعلية.</div></div><span class="pill">قراءة فقط</span></div>
+ <div class="filters"><input id="caseSearch" type="search" placeholder="ابحث بالمعرّف التجريبي"><select id="statusFilter"><option value="all">كل الحالات</option><option value="under_review">قيد المراجعة</option><option value="awaiting_documents">بانتظار استكمال</option><option value="assessment">تقييم الاحتياجات</option></select></div>
+ <div class="case-grid" id="caseGrid"></div>
+</section>
+<section class="panel" id="panel-needs">
+ <div class="section-head"><div><h2>تقييم الاحتياجات</h2><div class="sub">مؤشرات أولية غير متحققة؛ لا تستخدم لترتيب الأسر أو تحديد الاستحقاق.</div></div><span class="pill amber">تحتاج مراجعة بشرية</span></div>
+ <div class="card table-wrap"><table><thead><tr><th>الحالة</th><th>نوع الاحتياج</th><th>المستوى المبدئي</th><th>التحقق</th><th>الإجراء</th></tr></thead><tbody id="needsRows"></tbody></table></div>
+</section>
+<section class="panel" id="panel-referrals">
+ <div class="section-head"><div><h2>الإحالات الإنسانية</h2><div class="sub">تظهر الإحالات كمسودات فقط؛ لا يوجد إرسال إلى جهات خارجية.</div></div><span class="pill amber">غير مرسلة</span></div>
+ <div class="card table-wrap"><table><thead><tr><th>مرجع الإحالة</th><th>الحالة</th><th>الخدمة المقترحة</th><th>الحالة الحالية</th><th>الإرسال</th></tr></thead><tbody id="referralRows"></tbody></table></div>
+</section>
+<section class="panel" id="panel-assistance">
+ <div class="section-head"><div><h2>متابعة المساعدات</h2><div class="sub">عناصر مقترحة أو قيد المراجعة؛ لا تمثل وعودًا أو عمليات تسليم.</div></div><span class="pill blue">لا يوجد توزيع</span></div>
+ <div class="card table-wrap"><table><thead><tr><th>الحالة</th><th>المساعدة المقترحة</th><th>الحالة</th><th>تم التسليم</th></tr></thead><tbody id="assistanceRows"></tbody></table></div>
+</section>
+<section class="panel" id="panel-workflow">
+ <div class="section-head"><div><h2>محاكاة رحلة الحالة</h2><div class="sub">تقدم تجريبي داخل الذاكرة فقط، ويعود للوضع الأصلي عند تحديث الصفحة.</div></div><span class="pill">لا يوجد حفظ</span></div>
+ <div class="card">
+  <label class="sub" for="workflowCase">اختر الحالة التجريبية</label>
+  <select id="workflowCase" class="filters" style="margin:8px 0 12px;padding:9px;border:1px solid var(--line);border-radius:10px;width:100%;background:#fff"></select>
+  <div id="workflowContent"></div>
+ </div>
+</section>
+</main>
+<footer class="footer">جسور • نموذج أولي غير تشغيلي — لا يمثل تسجيلًا رسميًا لدى أي جهة، ولا يضمن الحصول على المساعدة.</footer>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+const originalCases=[
+ {case_id:"DEMO-ADN-0001",status:"under_review",area:{governorate:"عدن",district:"منطقة تجريبية"},household:{size:5,children:2,older_people:1,persons_with_disability:0},needs:[{category:"shelter",level:"high",verified:false},{category:"food",level:"medium",verified:false},{category:"water",level:"high",verified:false}],assessment:"pending_human_review",referrals:[{referral_id:"DREF-001",service:"shelter_support",status:"draft",sent:false}],assistance:[{item:"emergency_shelter_kit",status:"proposed",delivered:false}],stage:2},
+ {case_id:"DEMO-IBB-0002",status:"awaiting_documents",area:{governorate:"إب",district:"منطقة تجريبية"},household:{size:3,children:1,older_people:0,persons_with_disability:1},needs:[{category:"health_access",level:"high",verified:false},{category:"food",level:"low",verified:false}],assessment:"incomplete",referrals:[{referral_id:"DREF-002",service:"health_information",status:"draft",sent:false}],assistance:[{item:"food_support",status:"pending_review",delivered:false}],stage:1}
+];
+let cases=JSON.parse(JSON.stringify(originalCases));
+const steps=["التسجيل الأولي","التحقق البشري","تقييم الاحتياجات","مراجعة الحالة","مسودة الإحالة","متابعة المساعدة","مراجعة الإغلاق"];
+const labels={under_review:"قيد المراجعة",awaiting_documents:"بانتظار الاستكمال",assessment:"تقييم الاحتياجات"};
+const needNames={shelter:"الإيواء",food:"الغذاء",water:"المياه",health_access:"الوصول للخدمات الصحية"};
+const levelNames={high:"مرتفع مبدئيًا",medium:"متوسط مبدئيًا",low:"منخفض مبدئيًا"};
+const serviceNames={shelter_support:"دعم الإيواء",health_information:"معلومات الوصول للخدمات الصحية"};
+const assistanceNames={emergency_shelter_kit:"حقيبة إيواء طارئة",food_support:"دعم غذائي"};
+const $=id=>document.getElementById(id);
+function toast(msg){const t=$("toast");t.textContent=msg;t.style.display="block";clearTimeout(window.__toast);window.__toast=setTimeout(()=>t.style.display="none",2600)}
+function renderStats(){const needs=cases.reduce((n,c)=>n+c.needs.length,0);$("stats").innerHTML=[["الحالات التجريبية",cases.length],["مؤشرات الاحتياج",needs],["مسودات الإحالة",cases.reduce((n,c)=>n+c.referrals.length,0)],["مساعدات مقترحة",cases.reduce((n,c)=>n+c.assistance.length,0)]].map(([l,v])=>'<div class="stat"><b>'+v+'</b><span>'+l+'</span></div>').join("")}
+function renderCases(){const q=$("caseSearch").value.trim().toLowerCase(),status=$("statusFilter").value;const list=cases.filter(c=>(status==="all"||c.status===status)&&c.case_id.toLowerCase().includes(q));$("caseGrid").innerHTML=list.length?list.map(c=>'<article class="case"><div class="case-top"><span class="id">'+c.case_id+'</span><span class="pill '+(c.status==="under_review"?"amber":"blue")+'">'+labels[c.status]+'</span></div><h3>أسرة تجريبية • '+c.area.governorate+'</h3><div class="sub">منطقة وصفية افتراضية — '+c.area.district+'</div><div class="meta"><div><small>حجم الأسرة</small><b>'+c.household.size+' أفراد</b></div><div><small>الأطفال</small><b>'+c.household.children+'</b></div><div><small>كبار السن</small><b>'+c.household.older_people+'</b></div><div><small>أشخاص ذوو إعاقة</small><b>'+c.household.persons_with_disability+'</b></div></div><div class="tags">'+c.needs.map(n=>'<span class="tag">'+needNames[n.category]+' • '+levelNames[n.level]+'</span>').join("")+'</div><div class="actions"><button class="btn soft" onclick="showCase(\''+c.case_id+'\')">تفاصيل الحالة</button><button class="btn" onclick="goWorkflow(\''+c.case_id+'\')">رحلة الحالة</button></div><div class="detail" id="detail-'+c.case_id+'"><div class="detail-grid"><div class="detail-box"><h4>التقييم</h4><p>'+c.assessment+' — بانتظار المراجعة البشرية.</p></div><div class="detail-box"><h4>الضوابط</h4><p>لا قرار آلي، لا إرسال إحالة، لا صرف مساعدة، ولا حفظ بيانات.</p></div></div></div></article>').join(""):'<div class="empty">لا توجد نتائج مطابقة.</div>'}
+function showCase(id){const el=$("detail-"+id);if(el)el.classList.toggle("open")}
+function renderNeeds(){$("needsRows").innerHTML=cases.flatMap(c=>c.needs.map(n=>'<tr><td class="id">'+c.case_id+'</td><td>'+needNames[n.category]+'</td><td><span class="pill amber">'+levelNames[n.level]+'</span></td><td>غير متحقق</td><td>مراجعة بشرية مطلوبة</td></tr>')).join("")}
+function renderReferrals(){$("referralRows").innerHTML=cases.flatMap(c=>c.referrals.map(r=>'<tr><td class="id">'+r.referral_id+'</td><td class="id">'+c.case_id+'</td><td>'+serviceNames[r.service]+'</td><td><span class="pill amber">مسودة</span></td><td>لم تُرسل</td></tr>')).join("")}
+function renderAssistance(){$("assistanceRows").innerHTML=cases.flatMap(c=>c.assistance.map(a=>'<tr><td class="id">'+c.case_id+'</td><td>'+assistanceNames[a.item]+'</td><td><span class="pill blue">'+(a.status==="proposed"?"مقترحة":"بانتظار المراجعة")+'</span></td><td>لا</td></tr>')).join("")}
+function renderWorkflowSelect(){const s=$("workflowCase");const current=s.value;s.innerHTML=cases.map(c=>'<option value="'+c.case_id+'">'+c.case_id+' — '+c.area.governorate+'</option>').join("");if(cases.some(c=>c.case_id===current))s.value=current;renderWorkflow()}
+function renderWorkflow(){const c=cases.find(x=>x.case_id===$("workflowCase").value)||cases[0];if(!c)return;$("workflowContent").innerHTML='<div class="id">'+c.case_id+'</div><div class="workflow">'+steps.map((s,i)=>'<div class="step '+(i<c.stage?"done":i===c.stage?"current":"")+'">'+(i<c.stage?"✓ ":i===c.stage?"● ":"○ ")+(i+1)+'. '+s+'</div>').join("")+'</div><p class="sub">المرحلة الحالية: <b>'+steps[c.stage]+'</b>. هذه محاكاة للشرح فقط.</p><div class="actions"><button class="btn primary" '+(c.stage>=steps.length-1?"disabled":"")+' onclick="advanceStage(\''+c.case_id+'\')">محاكاة الانتقال للمرحلة التالية</button><button class="btn" onclick="resetStage(\''+c.case_id+'\')">إعادة المحاكاة</button></div><p class="readonly">لن يتم تغيير سجل الحالة الأصلي أو إرسال أي شيء. التقدم يختفي عند تحديث الصفحة.</p>'}
+function advanceStage(id){const c=cases.find(x=>x.case_id===id);if(!c||c.stage>=steps.length-1)return;c.stage++;renderWorkflow();toast("تمت محاكاة الانتقال — دون حفظ أو تنفيذ خارجي")}
+function resetStage(id){const c=cases.find(x=>x.case_id===id);const o=originalCases.find(x=>x.case_id===id);if(c&&o)c.stage=o.stage;renderWorkflow();toast("أعيدت المحاكاة إلى المرحلة التجريبية")}
+function goWorkflow(id){document.querySelector('[data-panel="workflow"]').click();$("workflowCase").value=id;renderWorkflow()}
+document.querySelectorAll(".nav button").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".nav button").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll(".panel").forEach(p=>p.classList.toggle("active",p.id==="panel-"+b.dataset.panel));}));
+$("caseSearch").addEventListener("input",renderCases);$("statusFilter").addEventListener("change",renderCases);$("workflowCase").addEventListener("change",renderWorkflow);
+function renderAll(){renderStats();renderCases();renderNeeds();renderReferrals();renderAssistance();renderWorkflowSelect()}
+renderAll();
+</script>
+</body>
+</html>

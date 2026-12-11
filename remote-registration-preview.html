@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b6261">
+<title>جسور | معاينة التسجيل المبدئي</title>
+<style>
+:root{color-scheme:light;--ink:#173b3d;--muted:#617779;--brand:#0b6261;--line:#dce8e3;--bg:#f2f6f4;--warn:#fff5df}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 Tahoma,Arial,sans-serif}.wrap{max-width:820px;margin:auto;padding:16px}.hero{background:linear-gradient(120deg,#0a454c,#0d716b);color:#fff;padding:22px;border-radius:20px}.hero h1{margin:4px 0;font-size:clamp(23px,5vw,32px)}.hero p{margin:0;color:#d9efea}.tag{display:inline-block;background:#fff2d9;color:#75470d;border-radius:99px;padding:4px 11px;font-size:12px;font-weight:bold}.notice{background:var(--warn);border:1px solid #efd59a;color:#744b13;border-radius:14px;padding:13px;margin:14px 0;font-size:14px}.card{background:#fff;border:1px solid var(--line);border-radius:17px;padding:18px;margin:14px 0}.grid{display:grid;grid-template-columns:1fr 1fr;gap:13px}.field label,.group-title{display:block;font-weight:bold;font-size:14px;margin-bottom:5px}.field input,.field select{width:100%;min-height:48px;padding:10px;border:1px solid #cbd9d3;border-radius:10px;font:inherit;background:white;color:var(--ink)}.hint{font-size:12px;color:var(--muted);margin-top:3px}.checks{display:grid;grid-template-columns:1fr 1fr;gap:9px}.check{display:flex;gap:9px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:9px}.check input{width:20px;height:20px;accent-color:var(--brand)}button{min-height:48px;border:0;border-radius:11px;padding:10px 18px;background:var(--brand);color:white;font:inherit;font-weight:bold;cursor:pointer;width:100%}button:disabled{opacity:.5}.consent{display:flex;gap:10px;align-items:flex-start;font-size:13px}.consent input{width:20px;height:20px;margin-top:4px}.result{display:none;background:#e9f5ee;border:1px solid #b9ddc6;border-radius:13px;padding:14px;margin-top:14px}.result.show{display:block}.ref{font:700 19px monospace;direction:ltr;display:inline-block}.back{display:inline-block;color:#fff;margin-top:12px;text-decoration:underline}.footer{text-align:center;color:var(--muted);font-size:12px;padding:16px}.required{color:#a33}.sr{position:absolute;left:-9999px}@media(max-width:600px){.wrap{padding:10px}.hero{padding:17px}.grid,.checks{grid-template-columns:1fr}.card{padding:14px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="hero">
+ <span class="tag">نسخة معاينة • لا تستقبل طلبات حقيقية</span>
+ <h1>جسور | التسجيل المبدئي للنازحين</h1>
+ <p>تصميم أولي لتقديم معلومات أساسية عن الأسرة واحتياجاتها من الهاتف.</p>
+ <a class="back" href="./humanitarian-demo.html">العودة إلى لوحة العرض الإنسانية</a>
+ <a class="back" href="./remote-registration-tracking-preview.html">معاينة متابعة الطلب بالرقم المرجعي</a>
+</header>
+<div class="notice" role="alert"><strong>تنبيه مهم:</strong> هذه صفحة تجريبية للتصميم فقط. لا تدخل اسمك الحقيقي أو رقم هاتفك أو أي معلومات تخص أسرتك. البيانات التي تكتبها تبقى مؤقتًا داخل الصفحة، ولا تُرسل إلى خادم ولا تُحفظ، وتختفي عند تحديث الصفحة. لا يوجد تسجيل رسمي أو ضمان للحصول على مساعدة.</div>
+<form id="intakeForm" class="card" autocomplete="off">
+ <h2>1. معلومات أولية (استخدم بيانات وهمية)</h2>
+ <div class="grid">
+  <div class="field"><label for="displayName">اسم تجريبي أو رمز مستعار <span class="required">*</span></label><input id="displayName" name="displayName" maxlength="40" required placeholder="مثال: أسرة تجريبية 01"><div class="hint">لا تستخدم الاسم الحقيقي في هذه المعاينة.</div></div>
+  <div class="field"><label for="contact">وسيلة تواصل وهمية <span class="required">*</span></label><input id="contact" name="contact" maxlength="24" required placeholder="مثال: 700000000" inputmode="tel"><div class="hint">استخدم رقمًا غير حقيقي لأغراض الاختبار.</div></div>
+  <div class="field"><label for="governorate">المحافظة العامة <span class="required">*</span></label><select id="governorate" name="governorate" required><option value="">اختر محافظة تجريبية</option><option>عدن</option><option>أبين</option><option>تعز</option><option>إب</option><option>الحديدة</option><option>محافظة أخرى</option></select><div class="hint">لا نطلب عنوانًا تفصيليًا أو إحداثيات.</div></div>
+  <div class="field"><label for="household">عدد أفراد الأسرة <span class="required">*</span></label><select id="household" name="household" required><option value="">اختر العدد</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9+">9 أو أكثر</option></select></div>
+ </div>
+ <hr style="border:0;border-top:1px solid var(--line);margin:19px 0">
+ <h2>2. الاحتياجات المبدئية</h2>
+ <p class="hint">اختر ما ينطبق في البيانات الوهمية. هذا الاختيار لا يحدد الاستحقاق.</p>
+ <div class="checks">
+  <label class="check"><input type="checkbox" name="needs" value="الغذاء"> الغذاء</label>
+  <label class="check"><input type="checkbox" name="needs" value="السكن"> السكن والمأوى</label>
+  <label class="check"><input type="checkbox" name="needs" value="المياه"> المياه والنظافة</label>
+  <label class="check"><input type="checkbox" name="needs" value="الصحة"> الصحة</label>
+  <label class="check"><input type="checkbox" name="needs" value="التعليم"> التعليم</label>
+  <label class="check"><input type="checkbox" name="needs" value="الحماية"> الحماية والدعم</label>
+ </div>
+ <hr style="border:0;border-top:1px solid var(--line);margin:19px 0">
+ <label class="consent"><input id="demoConsent" type="checkbox" required><span>أفهم أن هذه معاينة غير تشغيلية، وسأستخدم بيانات وهمية فقط. هذا الإقرار ليس موافقة على جمع بيانات حقيقية أو مشاركتها.</span></label>
+ <p class="hint">في النسخة التشغيلية المستقبلية ستُعرض سياسة خصوصية واضحة، وشرح الغرض من كل معلومة، وخيارات بديلة آمنة قبل أي جمع حقيقي.</p>
+ <button type="submit">تجربة التسجيل الوهمي</button>
+ <div id="result" class="result" role="status" aria-live="polite"><strong>تم إنشاء مرجع تجريبي داخل الصفحة فقط.</strong><p>هذا ليس طلبًا مرسلًا أو مسجلًا لدى جهة. احتفظ بالمرجع للمعاينة فقط:</p><span id="reference" class="ref"></span><p id="summary" class="hint"></p><button type="button" id="resetForm" style="margin-top:10px;background:#315b57">مسح بيانات المعاينة</button></div>
+</form>
+<footer class="footer">جسور الإنسانية • نموذج تصميم أولي • لا يوجد اتصال بقاعدة بيانات أو تخزين محلي أو إرسال خارجي.</footer>
+</div>
+<script>
+(function(){
+ const form=document.getElementById('intakeForm'),result=document.getElementById('result');
+ let sequence=1;
+ form.addEventListener('submit',function(event){
+  event.preventDefault();
+  if(!form.reportValidity()) return;
+  const selected=[...form.querySelectorAll('input[name="needs"]:checked')].map(x=>x.value);
+  const ref='DEMO-REG-'+String(sequence++).padStart(4,'0');
+  document.getElementById('reference').textContent=ref;
+  document.getElementById('summary').textContent='عدد الاحتياجات المختارة: '+selected.length+' • لم يتم حفظ أي حقل أو إرساله.';
+  result.classList.add('show');
+  result.scrollIntoView({behavior:'smooth',block:'nearest'});
+ });
+ document.getElementById('resetForm').addEventListener('click',function(){
+  form.reset();result.classList.remove('show');document.getElementById('reference').textContent='';
+ });
+})();
+</script>
+</body>
+</html>

@@ -2,7 +2,7 @@ name: Validate Jusoor AI Engine
 
 on:
   push:
-    branches: [jusoor-v3-development, feat/ai-engine-ci-genai]
+    branches: [jusoor-v3-development, feat/ai-engine-ci-genai, feat/n8n-multi-agent-evaluation]
     paths:
       - "services/ai-engine/**"
       - ".github/workflows/validate-ai-engine.yml"
@@ -19,6 +19,25 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: jusoor_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d jusoor_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      AI_ENGINE_ENABLED: "false"
+      AI_ENGINE_MODE: "mock"
+      JUSOOR_TEST_ADMIN_DSN: postgresql://postgres:postgres@localhost:5432/jusoor_test
+      JUSOOR_TEST_READER_DSN: postgresql://jusoor_membership_test_login:ephemeral-ci-only@localhost:5432/jusoor_test
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -32,6 +51,3 @@ jobs:
       - name: Run tests
         working-directory: services/ai-engine
         run: python -m pytest -q tests/
-        env:
-          AI_ENGINE_ENABLED: "false"
-          AI_ENGINE_MODE: "mock"

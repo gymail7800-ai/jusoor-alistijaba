@@ -1,0 +1,25 @@
+-- SUPERSEDED / NON-EXECUTABLE NOTICE
+--
+-- Do not apply this file. The project already has the authoritative table:
+-- public.organization_memberships.
+--
+-- The membership adapter now reads that existing table directly:
+--   organization_id -> tenant identifier
+--   user_id         -> verified Supabase Auth subject
+--   role            -> explicitly mapped API role
+--   status='active' -> active membership
+--
+-- No parallel public.jusoor_memberships table should be created.
+-- No grants or RLS policies are changed by this file.
+--
+-- Explicit adapter role mapping:
+--   field_agent         -> case_worker
+--   reviewer            -> reviewer
+--   independent_auditor -> auditor
+--
+-- All other roles, including system_admin, are denied by the humanitarian
+-- API adapter until a separate, reviewed authorization design is approved.
+--
+-- Any future database role/grant/RLS changes must be prepared as a separate
+-- migration, reviewed against the actual jusoor-dev schema, and explicitly
+-- approved before application. Never grant browser access or BYPASSRLS.
