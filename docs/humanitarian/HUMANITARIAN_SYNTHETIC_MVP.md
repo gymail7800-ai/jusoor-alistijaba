@@ -71,3 +71,7 @@ The policy explicitly denies referral sending, eligibility approval/rejection, a
 An immutable, process-local audit-chain demonstration records synthetic actor IDs, role, action, synthetic case ID, reason code, timestamp, and a SHA-256 link to the preceding event. It is not durable, independently tamper-proof, or suitable as a production audit store. No route uses it and no data is persisted.
 
 Before connecting this policy to real users, implement verified identity claims, organization/tenant scoping, database-enforced authorization, independent security review, and durable audit retention. Keep referral dispatch and assistance delivery disabled until separate partner authorization and human approval workflows are implemented and audited.
+
+
+## Security review
+See [SECURITY_THREAT_MODEL.md](./SECURITY_THREAT_MODEL.md) for the prototype trust boundaries, STRIDE threats, authorization requirements, data-protection gates, and no-go criteria for real-person data. The current decision remains synthetic-only; client-side roles and the in-memory audit demonstration are not production security controls.
