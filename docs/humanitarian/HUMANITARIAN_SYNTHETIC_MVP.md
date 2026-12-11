@@ -45,3 +45,14 @@ Do not enable real intake until all of the following are completed and independe
 - Clear disclosure that Jusoor preliminary registration is not official displacement status and does not guarantee aid.
 
 Never use real names, phone numbers, exact addresses, identity documents, health narratives, or precise household locations in development fixtures, screenshots, or tests.
+
+## Arabic dashboard preview
+
+Open `humanitarian-demo.html` from the repository preview. The existing V3 landing page links to it. The responsive Arabic RTL dashboard provides:
+- Search/filter for the two fixed synthetic cases.
+- Read-only case detail cards and household-level synthetic summaries.
+- Needs, referral-draft, and proposed-assistance tables.
+- An in-memory workflow walkthrough from preliminary registration through closure review.
+- No intake form, arbitrary data entry, browser storage, API calls, database writes, outbound messages, referral dispatch, or assistance delivery.
+
+The workflow walkthrough changes only the page's temporary JavaScript state and resets on refresh. This page is a UI demonstration, not an operational case-management system.
