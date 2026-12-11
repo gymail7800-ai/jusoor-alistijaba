@@ -6,6 +6,7 @@ import re
 ROOT = Path(__file__).resolve().parents[1]
 page = (ROOT / "remote-registration-preview.html").read_text(encoding="utf-8")
 dashboard = (ROOT / "humanitarian-demo.html").read_text(encoding="utf-8")
+tracking = (ROOT / "remote-registration-tracking-preview.html").read_text(encoding="utf-8")
 checks = {
     "Arabic RTL mobile page": '<html lang="ar" dir="rtl">' in page and 'name="viewport"' in page,
     "explicit synthetic-only warning": "لا تدخل اسمك الحقيقي" in page and "بيانات وهمية فقط" in page,
@@ -19,6 +20,11 @@ checks = {
     "no external script or stylesheet": not re.search(r'<(?:script|link)[^>]+https?://', page, re.I),
     "demo reference is clearly non-operational": "DEMO-REG-" in page and "ليس طلبًا مرسلًا" in page,
     "dashboard links to registration preview": './remote-registration-preview.html' in dashboard,
+    "tracking page is Arabic RTL and mobile-ready": '<html lang="ar" dir="rtl">' in tracking and 'name="viewport"' in tracking,
+    "tracking accepts only fixed synthetic references": "DEMO-REG-0001" in tracking and "DEMO-REG-0002" in tracking,
+    "tracking page has no network or persistence": all(token not in tracking for token in ("fetch(", "XMLHttpRequest", "WebSocket", "sendBeacon", "localStorage", "sessionStorage", "indexedDB")),
+    "tracking page has explicit demo warning": "لا توجد طلبات حقيقية" in tracking and "لا تعكس طلبًا حقيقيًا" in tracking,
+    "registration links to tracking preview": "./remote-registration-tracking-preview.html" in page,
 }
 failed = [name for name, ok in checks.items() if not ok]
 for name, ok in checks.items():
