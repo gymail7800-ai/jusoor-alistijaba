@@ -12,6 +12,7 @@ from .contracts import (
 )
 from .crew_runtime import run_crewai, run_mock
 from .digital_company import CompanyPlanRequest, CompanyPlanResult, build_company_plan
+from .humanitarian_demo import get_demo_case, get_demo_overview
 from .gateway_bootstrap import (
     GatewayRuntimeDependencies,
     load_gateway_runtime,
@@ -74,6 +75,42 @@ def create_app(
                 detail="Digital company planner is restricted to deterministic mock mode",
             )
         return build_company_plan(request)
+
+    @application.get("/v1/humanitarian/demo/overview")
+    def humanitarian_demo_overview(
+        authorization: str | None = Header(default=None),
+    ):
+        """Read-only dashboard backed exclusively by fictional in-memory fixtures."""
+        if not configured.api_token:
+            raise HTTPException(status_code=503, detail="Task API is not configured with a private token")
+        expected = f"Bearer {configured.api_token}"
+        if not authorization or not hmac.compare_digest(authorization, expected):
+            raise HTTPException(status_code=401, detail="Unauthorized")
+        if not configured.enabled:
+            raise HTTPException(status_code=423, detail="AI engine is disabled")
+        if configured.mode != "mock":
+            raise HTTPException(status_code=409, detail="Humanitarian demo is restricted to deterministic mock mode")
+        return get_demo_overview()
+
+    @application.get("/v1/humanitarian/demo/cases/{case_id}")
+    def humanitarian_demo_case(
+        case_id: str,
+        authorization: str | None = Header(default=None),
+    ):
+        """Look up one of the fixed synthetic cases; no user-submitted case data."""
+        if not configured.api_token:
+            raise HTTPException(status_code=503, detail="Task API is not configured with a private token")
+        expected = f"Bearer {configured.api_token}"
+        if not authorization or not hmac.compare_digest(authorization, expected):
+            raise HTTPException(status_code=401, detail="Unauthorized")
+        if not configured.enabled:
+            raise HTTPException(status_code=423, detail="AI engine is disabled")
+        if configured.mode != "mock":
+            raise HTTPException(status_code=409, detail="Humanitarian demo is restricted to deterministic mock mode")
+        result = get_demo_case(case_id)
+        if result is None:
+            raise HTTPException(status_code=404, detail="Synthetic demo case not found")
+        return result
 
     @application.post("/v1/tasks", response_model=TaskResult)
     def create_task(
