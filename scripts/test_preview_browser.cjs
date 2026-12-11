@@ -1,30 +1,33 @@
 'use strict';
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
-const { spawn } = require('node:child_process');
+const http = require('node:http');
+const fs = require('node:fs');
+const path = require('node:path');
 const { chromium } = require('playwright');
 const BASE_URL='http://127.0.0.1:4173';
 let server,browser;
 before(async()=>{
- server=spawn('python',['-m','http.server','4173','--bind','127.0.0.1'],{stdio:'ignore'}); server.unref();
- const start=Date.now();
- let ready=false;
- while(Date.now()-start<10000){
-  try{
-   const response=await fetch(BASE_URL,{signal:AbortSignal.timeout(500)});
-   if(response.ok){ready=true;break;}
-  }catch{}
-  await new Promise(resolve=>setTimeout(resolve,150));
- }
- if(!ready)throw new Error('preview HTTP server did not become ready');
+ const root=path.resolve(__dirname,'..');
+ const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.svg':'image/svg+xml'};
+ server=http.createServer((req,res)=>{
+  let pathname;
+  try{pathname=decodeURIComponent(new URL(req.url,BASE_URL).pathname);}catch{res.writeHead(400);res.end('Bad request');return;}
+  if(pathname==='/')pathname='/index.html';
+  const target=path.resolve(root,'.'+pathname);
+  if(target!==root&&!target.startsWith(root+path.sep)){res.writeHead(403);res.end('Forbidden');return;}
+  fs.readFile(target,(err,data)=>{
+   if(err){res.writeHead(err.code==='ENOENT'?404:500);res.end('Not found');return;}
+   res.writeHead(200,{'Content-Type':mime[path.extname(target)]||'application/octet-stream','Cache-Control':'no-store'});
+   res.end(data);
+  });
+ });
+ await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(4173,'127.0.0.1',resolve);});
  browser=await chromium.launch({headless:true});
 });
 after(async()=>{
  if(browser){await browser.close();browser=undefined;}
- if(server && server.exitCode===null && server.signalCode===null){
-  server.kill('SIGTERM');
- }
- server=undefined;
+ if(server){await new Promise((resolve,reject)=>server.close(err=>err?reject(err):resolve()));server=undefined;}
 });
 async function pageForTest(){
  const context=await browser.newContext();
