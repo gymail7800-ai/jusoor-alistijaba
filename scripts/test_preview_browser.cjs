@@ -243,12 +243,12 @@ test('humanitarian dashboard shows only synthetic read-only cases and simulates 
   assert.ok((await page.locator('#referralRows').innerText()).includes('لم تُرسل'));
   assert.ok((await page.locator('#assistanceRows').innerText()).includes('لا'));
   await page.locator('[data-panel="workflow"]').click();
-  assert.match(await page.locator('#workflowContent .step.current').innerText(),/3\\. تقييم الاحتياجات/);
+  assert.match(await page.locator('#workflowContent .step.current').innerText(),/3[.] تقييم الاحتياجات/);
   await page.locator('#workflowContent button[onclick^="advanceStage("]').click();
-  assert.match(await page.locator('#workflowContent .step.current').innerText(),/4\\. مراجعة الحالة/);
+  assert.match(await page.locator('#workflowContent .step.current').innerText(),/4[.] مراجعة الحالة/);
   await page.reload({waitUntil:'domcontentloaded'});
   await page.waitForSelector('#workflowContent .step.current');
-  assert.match(await page.locator('#workflowContent .step.current').innerText(),/3\\. تقييم الاحتياجات/);
+  assert.match(await page.locator('#workflowContent .step.current').innerText(),/3[.] تقييم الاحتياجات/);
   await page.locator('#caseSearch').fill('DOES-NOT-EXIST');
   await page.locator('[data-panel="cases"]').click();
   assert.match(await page.locator('#caseGrid').innerText(),/لا توجد نتائج/);
