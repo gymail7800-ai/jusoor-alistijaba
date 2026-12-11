@@ -10,7 +10,6 @@ import json
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from enum import Enum
-from typing import Iterable
 
 
 class Role(str, Enum):
@@ -111,8 +110,8 @@ class InMemoryAuditChain:
         reason_code: str,
         occurred_at: datetime | None = None,
     ) -> AuditEvent:
-        if not actor_id or len(actor_id) > 64:
-            raise ValueError("actor_id must be a non-empty synthetic identifier")
+        if not actor_id.startswith("TEST-") or len(actor_id) > 64:
+            raise ValueError("actor_id must use the TEST- synthetic identifier prefix")
         if not synthetic_case_id.startswith("SYN-"):
             raise ValueError("audit events accept synthetic case IDs only")
         if not reason_code or len(reason_code) > 80:
