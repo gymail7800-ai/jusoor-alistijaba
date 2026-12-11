@@ -81,8 +81,8 @@ as $$
     select 1
     from public.app_users u
     where u.id = auth.uid()
-      and coalesce(u.is_verified, false) = true
-      and u.role in ('admin', 'reviewer')
+      and coalesce((to_jsonb(u)->>'verified')::boolean, (to_jsonb(u)->>'is_verified')::boolean, false) = true
+      and coalesce(to_jsonb(u)->>'role', '') in ('admin', 'reviewer')
   );
 $$;
 
@@ -206,6 +206,41 @@ begin
   );
 end;
 $$;
+create or replace function public.reply_displaced_request(
+  p_tracking_code text,
+  p_pin text,
+  p_message text
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, extensions
+as $$
+declare
+  v_req public.registration_requests%rowtype;
+begin
+  if p_message is null or length(trim(p_message)) = 0 then
+    raise exception 'Message cannot be empty';
+  end if;
+
+  select * into v_req
+  from public.registration_requests
+  where tracking_code = upper(trim(p_tracking_code));
+
+  if not found or v_req.tracking_pin_hash <> crypt(trim(p_pin), v_req.tracking_pin_hash) then
+    return jsonb_build_object('ok', false, 'error', 'Invalid tracking code or PIN');
+  end if;
+
+  insert into public.request_messages (request_id, sender_role, message_text)
+  values (v_req.id, 'applicant', trim(p_message));
+
+  update public.registration_requests
+  set updated_at = now()
+  where id = v_req.id;
+
+  return jsonb_build_object('ok', true);
+end;
+$$;
 
 create or replace function public.staff_review_displaced_request(
   p_request_id uuid,
@@ -250,6 +285,8 @@ grant execute on function public.submit_displaced_request(text,text,text,text,te
 
 revoke all on function public.track_displaced_request(text,text) from public;
 grant execute on function public.track_displaced_request(text,text) to anon, authenticated;
+revoke all on function public.reply_displaced_request(text,text,text) from public;
+grant execute on function public.reply_displaced_request(text,text,text) to anon, authenticated;
 
 revoke all on function public.staff_review_displaced_request(uuid,text,text) from public;
 grant execute on function public.staff_review_displaced_request(uuid,text,text) to authenticated;
