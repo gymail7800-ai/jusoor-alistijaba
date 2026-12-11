@@ -56,3 +56,18 @@ Open `humanitarian-demo.html` from the repository preview. The existing V3 landi
 - No intake form, arbitrary data entry, browser storage, API calls, database writes, outbound messages, referral dispatch, or assistance delivery.
 
 The workflow walkthrough changes only the page's temporary JavaScript state and resets on refresh. This page is a UI demonstration, not an operational case-management system.
+
+
+## Next-phase governance policy (design-only)
+
+The AI Engine package now contains a pure, testable access-policy specification:
+- `case_worker`: prepares preliminary records, needs assessments, referral drafts, and assistance proposals.
+- `reviewer`: verifies and reviews cases, referrals, and assistance proposals; cannot dispatch or deliver.
+- `supervisor`: currently has the same bounded review permissions; no implicit user-administration power.
+- `auditor`: can inspect audit metadata only, not case contents.
+
+The policy explicitly denies referral sending, eligibility approval/rejection, aid delivery, case closure, and user administration to all four roles. This is a policy model only; it is not yet authentication, tenant isolation, or server-side authorization.
+
+An immutable, process-local audit-chain demonstration records synthetic actor IDs, role, action, synthetic case ID, reason code, timestamp, and a SHA-256 link to the preceding event. It is not durable, independently tamper-proof, or suitable as a production audit store. No route uses it and no data is persisted.
+
+Before connecting this policy to real users, implement verified identity claims, organization/tenant scoping, database-enforced authorization, independent security review, and durable audit retention. Keep referral dispatch and assistance delivery disabled until separate partner authorization and human approval workflows are implemented and audited.
