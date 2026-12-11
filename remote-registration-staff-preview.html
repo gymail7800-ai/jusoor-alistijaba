@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0b6261">
+<title>جسور | معاينة صندوق مراجعة الموظف</title>
+<style>
+:root{--ink:#173b3d;--muted:#617779;--brand:#0b6261;--line:#dce8e3;--bg:#f2f6f4}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 Tahoma,Arial,sans-serif}.wrap{max-width:920px;margin:auto;padding:14px}.hero{background:linear-gradient(120deg,#0a454c,#0d716b);color:#fff;padding:20px;border-radius:18px}.hero h1{margin:5px 0}.hero p{margin:0;color:#d9efea}.tag{display:inline-block;background:#fff2d9;color:#75470d;border-radius:99px;padding:4px 11px;font-size:12px;font-weight:bold}.notice{background:#fff5df;border:1px solid #efd59a;color:#744b13;border-radius:12px;padding:12px;margin:14px 0;font-size:14px}.layout{display:grid;grid-template-columns:280px 1fr;gap:14px;margin-top:14px}.card{background:#fff;border:1px solid var(--line);border-radius:15px;padding:15px}.item{width:100%;text-align:right;background:#f7faf8;border:1px solid var(--line);border-radius:11px;padding:11px;margin:5px 0;color:var(--ink);font:inherit;cursor:pointer}.item.active{border-color:var(--brand);background:#e9f4ef}.item small{display:block;color:var(--muted)}.pill{display:inline-block;background:#e9f4ef;color:#245b4d;padding:3px 9px;border-radius:99px;font-size:12px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}.fact{background:#f5f8f6;border-radius:10px;padding:10px}.fact small{display:block;color:var(--muted)}.actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:14px}button.action{border:0;border-radius:10px;min-height:46px;padding:9px;background:var(--brand);color:#fff;font:inherit;font-weight:bold;cursor:pointer}button.secondary{background:#e8f1ee;color:#245b4d}.log{margin-top:12px;border-top:1px solid var(--line);padding-top:10px;color:var(--muted);font-size:13px}.back{display:inline-block;color:#fff;margin-top:10px}.footer{text-align:center;color:var(--muted);font-size:12px;padding:15px}@media(max-width:680px){.layout{grid-template-columns:1fr}.grid,.actions{grid-template-columns:1fr}.wrap{padding:10px}}
+</style></head>
+<body><main class="wrap">
+<header class="hero"><span class="tag">بيانات اصطناعية فقط • معاينة</span><h1>صندوق مراجعة الموظف</h1><p>تصور لكيفية وصول الطلبات الأولية إلى فريق المراجعة البشرية.</p><a class="back" href="./humanitarian-demo.html">العودة إلى لوحة جسور</a></header>
+<div class="notice"><strong>تنبيه:</strong> هذه واجهة تدريبية ببيانات مصطنعة ثابتة. لا توجد طلبات حقيقية أو حسابات موظفين أو صلاحيات فعلية. الإجراءات أدناه تغيّر العرض داخل الصفحة فقط ولا تحفظ أو ترسل شيئًا.</div>
+<div class="layout">
+<aside class="card"><h2 style="margin-top:0;font-size:18px">قائمة المراجعة</h2><div id="queue"></div><p class="log">الأولوية لا تعني الاستحقاق. لا توجد قرارات آلية أو ترتيب آلي للأسر.</p></aside>
+<section class="card" aria-live="polite"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap"><h2 style="margin:0;font-size:19px" id="caseTitle">اختر طلبًا تجريبيًا</h2><span class="pill" id="caseStatus">بانتظار الاختيار</span></div>
+<p class="log" id="caseRef"></p><div class="grid" id="facts"></div>
+<h3 style="font-size:16px">قائمة تحقق المراجع</h3><ul><li>التأكد من اكتمال المعلومات الضرورية فقط.</li><li>التحقق من وجود موافقة مفهومة وآمنة في النظام التشغيلي.</li><li>عدم طلب تفاصيل حساسة غير لازمة.</li><li>إحالة أي مخاوف حماية إلى المختص المخوّل وفق البروتوكول.</li></ul>
+<div class="actions"><button class="action" id="review">تسجيل اكتمال المراجعة الوهمية</button><button class="action secondary" id="needInfo">تحديد: معلومات إضافية مطلوبة</button></div>
+<div class="log" id="actionLog">لم تُنفّذ أي خطوة بعد.</div>
+</section></div>
+<footer class="footer">جسور الإنسانية • محاكاة محلية فقط • لا حفظ ولا اتصال خارجي ولا قرار استحقاق.</footer>
+</main>
+<script>
+(function(){
+ const cases=[
+  {id:'SYN-REG-101',label:'أسرة تجريبية 01',status:'بانتظار المراجعة',region:'عدن (عام)',size:'4 أفراد',needs:'الغذاء، المياه',consent:'موافقة تجريبية موضحة',note:'لا توجد تفاصيل شخصية أو عنوان دقيق.'},
+  {id:'SYN-REG-102',label:'أسرة تجريبية 02',status:'بانتظار المراجعة',region:'تعز (عام)',size:'6 أفراد',needs:'المأوى، التعليم',consent:'موافقة تجريبية موضحة',note:'يجب عدم افتراض الاستحقاق من نوع الاحتياج.'}
+ ];
+ let selected=0;
+ const states=cases.map(c=>c.status);
+ const queue=document.getElementById('queue');
+ function renderQueue(){
+  queue.replaceChildren(...cases.map((c,i)=>{
+   const b=document.createElement('button');b.className='item'+(selected===i?' active':'');b.type='button';
+   const title=document.createElement('strong');title.textContent=c.label;
+   const small=document.createElement('small');small.textContent=c.id+' • '+states[i];
+   b.append(title,small);b.addEventListener('click',()=>{selected=i;render()});return b;
+  }));
+ }
+ function render(){
+  const c=cases[selected];
+  document.getElementById('caseTitle').textContent=c.label;
+  document.getElementById('caseStatus').textContent=states[selected];
+  document.getElementById('caseRef').textContent='المرجع: '+c.id;
+  const facts=[['المنطقة العامة',c.region],['حجم الأسرة',c.size],['الاحتياجات المعلنة',c.needs],['الموافقة',c.consent],['ملاحظة حماية',c.note]];
+  document.getElementById('facts').replaceChildren(...facts.map(([k,v])=>{const d=document.createElement('div');d.className='fact';const s=document.createElement('small');s.textContent=k;const b=document.createElement('strong');b.textContent=v;d.append(s,b);return d;}));
+  document.getElementById('actionLog').textContent='الإجراءات في هذه المحاكاة مؤقتة وتختفي عند تحديث الصفحة.';
+  renderQueue();
+ }
+ function setStatus(value){
+  states[selected]=value;render();
+  document.getElementById('actionLog').textContent='محاكاة فقط: '+value+'. لم يُرسل إشعار ولم يُحفظ سجل.';
+ }
+ document.getElementById('review').addEventListener('click',()=>setStatus('اكتملت مراجعة شكلية تجريبية'));
+ document.getElementById('needInfo').addEventListener('click',()=>setStatus('معلومات إضافية مطلوبة (تجريبي)'));
+ render();
+})();
+</script></body></html>
