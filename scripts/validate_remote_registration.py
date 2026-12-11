@@ -7,6 +7,7 @@ ROOT = Path(__file__).resolve().parents[1]
 page = (ROOT / "remote-registration-preview.html").read_text(encoding="utf-8")
 dashboard = (ROOT / "humanitarian-demo.html").read_text(encoding="utf-8")
 tracking = (ROOT / "remote-registration-tracking-preview.html").read_text(encoding="utf-8")
+staff = (ROOT / "remote-registration-staff-preview.html").read_text(encoding="utf-8")
 checks = {
     "Arabic RTL mobile page": '<html lang="ar" dir="rtl">' in page and 'name="viewport"' in page,
     "explicit synthetic-only warning": "لا تدخل اسمك الحقيقي" in page and "بيانات وهمية فقط" in page,
@@ -25,6 +26,11 @@ checks = {
     "tracking page has no network or persistence": all(token not in tracking for token in ("fetch(", "XMLHttpRequest", "WebSocket", "sendBeacon", "localStorage", "sessionStorage", "indexedDB")),
     "tracking page has explicit demo warning": "لا توجد طلبات حقيقية" in tracking and "لا تعكس طلبًا حقيقيًا" in tracking,
     "registration links to tracking preview": "./remote-registration-tracking-preview.html" in page,
+    "staff preview is Arabic RTL and mobile-ready": '<html lang="ar" dir="rtl">' in staff and 'name="viewport"' in staff,
+    "staff preview uses only synthetic records": "SYN-REG-101" in staff and "SYN-REG-102" in staff and "أسرة تجريبية" in staff,
+    "staff preview has no network or persistence": all(token not in staff for token in ("fetch(", "XMLHttpRequest", "WebSocket", "sendBeacon", "localStorage", "sessionStorage", "indexedDB")),
+    "staff preview labels actions as simulation": "محاكاة فقط" in staff and "بيانات اصطناعية فقط" in staff,
+    "dashboard links to staff preview": "./remote-registration-staff-preview.html" in dashboard,
 }
 failed = [name for name, ok in checks.items() if not ok]
 for name, ok in checks.items():
