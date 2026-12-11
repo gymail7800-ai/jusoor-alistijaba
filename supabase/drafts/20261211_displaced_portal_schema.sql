@@ -1,0 +1,255 @@
+-- Draft Phase 2 Schema for Displaced Persons Remote Registration Portal
+-- DO NOT apply to production until security and RLS review passes.
+
+create extension if not exists pgcrypto;
+
+create table if not exists public.registration_requests (
+  id uuid primary key default gen_random_uuid(),
+  tracking_code text unique not null,
+  tracking_pin_hash text not null,
+  governorate text not null,
+  district text,
+  camp text not null,
+  housing_type text,
+  priority_level text default 'normal',
+  status text not null default 'submitted'
+    check (status in ('submitted', 'under_review', 'needs_info', 'approved', 'rejected')),
+  duplicate_flag boolean not null default false,
+  assigned_reviewer_id uuid,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.request_pii (
+  request_id uuid primary key references public.registration_requests(id) on delete cascade,
+  head_name text not null,
+  phone_or_whatsapp text not null,
+  notes text,
+  consent_given boolean not null default false,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.family_members (
+  id uuid primary key default gen_random_uuid(),
+  request_id uuid not null references public.registration_requests(id) on delete cascade,
+  relation text not null,
+  age_group text not null,
+  special_need boolean not null default false
+);
+
+create table if not exists public.request_needs (
+  id uuid primary key default gen_random_uuid(),
+  request_id uuid not null references public.registration_requests(id) on delete cascade,
+  category text not null,
+  urgency text not null default 'normal',
+  details text
+);
+
+create table if not exists public.request_messages (
+  id uuid primary key default gen_random_uuid(),
+  request_id uuid not null references public.registration_requests(id) on delete cascade,
+  sender_role text not null check (sender_role in ('applicant', 'staff')),
+  message_text text not null,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.request_audit_log (
+  id uuid primary key default gen_random_uuid(),
+  request_id uuid not null references public.registration_requests(id) on delete cascade,
+  actor_id uuid,
+  old_status text,
+  new_status text not null,
+  note text,
+  created_at timestamptz not null default now()
+);
+
+alter table public.registration_requests enable row level security;
+alter table public.request_pii enable row level security;
+alter table public.family_members enable row level security;
+alter table public.request_needs enable row level security;
+alter table public.request_messages enable row level security;
+alter table public.request_audit_log enable row level security;
+
+create or replace function public.is_verified_portal_staff()
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select exists (
+    select 1
+    from public.app_users u
+    where u.id = auth.uid()
+      and coalesce(u.is_verified, false) = true
+      and u.role in ('admin', 'reviewer')
+  );
+$$;
+
+drop policy if exists staff_read_requests on public.registration_requests;
+create policy staff_read_requests on public.registration_requests
+  for select to authenticated using (public.is_verified_portal_staff());
+
+drop policy if exists staff_read_pii on public.request_pii;
+create policy staff_read_pii on public.request_pii
+  for select to authenticated using (public.is_verified_portal_staff());
+
+drop policy if exists staff_read_members on public.family_members;
+create policy staff_read_members on public.family_members
+  for select to authenticated using (public.is_verified_portal_staff());
+
+drop policy if exists staff_read_needs on public.request_needs;
+create policy staff_read_needs on public.request_needs
+  for select to authenticated using (public.is_verified_portal_staff());
+
+drop policy if exists staff_read_messages on public.request_messages;
+create policy staff_read_messages on public.request_messages
+  for select to authenticated using (public.is_verified_portal_staff());
+
+drop policy if exists staff_read_audit on public.request_audit_log;
+create policy staff_read_audit on public.request_audit_log
+  for select to authenticated using (public.is_verified_portal_staff());
+
+create or replace function public.submit_displaced_request(
+  p_head_name text,
+  p_phone text,
+  p_governorate text,
+  p_district text,
+  p_camp text,
+  p_housing_type text,
+  p_priority_level text,
+  p_notes text,
+  p_consent boolean,
+  p_members jsonb default '[]'::jsonb,
+  p_needs jsonb default '[]'::jsonb
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, extensions
+as $$
+declare
+  v_req_id uuid;
+  v_code text;
+  v_pin text;
+begin
+  if not coalesce(p_consent, false) then
+    raise exception 'Informed consent is required';
+  end if;
+
+  v_code := 'JSR-' || lpad((floor(random() * 900000 + 100000))::int::text, 6, '0');
+  v_pin := lpad((floor(random() * 9000 + 1000))::int::text, 4, '0');
+
+  insert into public.registration_requests (
+    tracking_code, tracking_pin_hash, governorate, district, camp, housing_type, priority_level, status
+  ) values (
+    v_code, crypt(v_pin, gen_salt('bf')), p_governorate, p_district, p_camp, p_housing_type, coalesce(p_priority_level, 'normal'), 'submitted'
+  )
+  returning id into v_req_id;
+
+  insert into public.request_pii (request_id, head_name, phone_or_whatsapp, notes, consent_given)
+  values (v_req_id, p_head_name, p_phone, p_notes, true);
+
+  insert into public.family_members (request_id, relation, age_group, special_need)
+  select v_req_id, coalesce(m->>'relation', 'member'), coalesce(m->>'age_group', 'adult'), coalesce((m->>'special_need')::boolean, false)
+  from jsonb_array_elements(coalesce(p_members, '[]'::jsonb)) as m;
+
+  insert into public.request_needs (request_id, category, urgency, details)
+  select v_req_id, coalesce(n->>'category', 'other'), coalesce(n->>'urgency', 'normal'), n->>'details'
+  from jsonb_array_elements(coalesce(p_needs, '[]'::jsonb)) as n;
+
+  insert into public.request_audit_log (request_id, actor_id, old_status, new_status, note)
+  values (v_req_id, null, null, 'submitted', 'Initial remote portal submission');
+
+  return jsonb_build_object('tracking_code', v_code, 'pin', v_pin, 'status', 'submitted');
+end;
+$$;
+
+create or replace function public.track_displaced_request(
+  p_tracking_code text,
+  p_pin text
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, extensions
+as $$
+declare
+  v_req public.registration_requests%rowtype;
+  v_msgs jsonb;
+begin
+  select * into v_req
+  from public.registration_requests
+  where tracking_code = upper(trim(p_tracking_code));
+
+  if not found or v_req.tracking_pin_hash <> crypt(trim(p_pin), v_req.tracking_pin_hash) then
+    return jsonb_build_object('found', false);
+  end if;
+
+  select coalesce(jsonb_agg(jsonb_build_object(
+    'sender_role', sender_role,
+    'message_text', message_text,
+    'created_at', created_at
+  ) order by created_at asc), '[]'::jsonb)
+  into v_msgs
+  from public.request_messages
+  where request_id = v_req.id;
+
+  return jsonb_build_object(
+    'found', true,
+    'tracking_code', v_req.tracking_code,
+    'status', v_req.status,
+    'governorate', v_req.governorate,
+    'camp', v_req.camp,
+    'updated_at', v_req.updated_at,
+    'messages', v_msgs
+  );
+end;
+$$;
+
+create or replace function public.staff_review_displaced_request(
+  p_request_id uuid,
+  p_new_status text,
+  p_note text default null
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_old_status text;
+begin
+  if not public.is_verified_portal_staff() then
+    raise exception 'Unauthorized staff reviewer';
+  end if;
+
+  select status into v_old_status from public.registration_requests where id = p_request_id;
+  if not found then
+    raise exception 'Request not found';
+  end if;
+
+  update public.registration_requests
+  set status = p_new_status, assigned_reviewer_id = auth.uid(), updated_at = now()
+  where id = p_request_id;
+
+  insert into public.request_audit_log (request_id, actor_id, old_status, new_status, note)
+  values (p_request_id, auth.uid(), v_old_status, p_new_status, p_note);
+
+  if p_note is not null and length(trim(p_note)) > 0 and p_new_status = 'needs_info' then
+    insert into public.request_messages (request_id, sender_role, message_text)
+    values (p_request_id, 'staff', trim(p_note));
+  end if;
+
+  return jsonb_build_object('ok', true, 'old_status', v_old_status, 'new_status', p_new_status);
+end;
+$$;
+
+revoke all on function public.submit_displaced_request(text,text,text,text,text,text,text,text,boolean,jsonb,jsonb) from public;
+grant execute on function public.submit_displaced_request(text,text,text,text,text,text,text,text,boolean,jsonb,jsonb) to anon, authenticated;
+
+revoke all on function public.track_displaced_request(text,text) from public;
+grant execute on function public.track_displaced_request(text,text) to anon, authenticated;
+
+revoke all on function public.staff_review_displaced_request(uuid,text,text) from public;
+grant execute on function public.staff_review_displaced_request(uuid,text,text) to authenticated;
