@@ -84,3 +84,13 @@ A configured gateway runtime is a server-side integration boundary, not permissi
 - All assignments remain `planned`; record mutation, contacting people, and external-service calls are disabled.
 - Human approval is always required. The deployment defaults remain disabled.
 - See `docs/integrations/DIGITAL_COMPANY_MOCK_PILOT.md`.
+
+
+## Humanitarian synthetic MVP
+
+- `GET /v1/humanitarian/demo/overview` — protected, read-only dashboard with two fictional cases.
+- `GET /v1/humanitarian/demo/cases/{case_id}` — lookup of fixed demo IDs only.
+- Both routes require a private bearer token, an explicitly enabled engine, and `AI_ENGINE_MODE=mock`.
+- No intake submission, personal-data fields, database, uploads, external referrals, messaging, or aid delivery is available in this phase.
+- Need levels are unverified indicators; referrals remain drafts and assistance remains proposed. Human review is mandatory.
+- See `docs/humanitarian/HUMANITARIAN_SYNTHETIC_MVP.md` for the workflow and preconditions before any real-person pilot.
