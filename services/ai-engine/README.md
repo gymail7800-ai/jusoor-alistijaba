@@ -75,3 +75,12 @@ Example advisory request:
 ## Phase boundaries
 
 A configured gateway runtime is a server-side integration boundary, not permission to deploy it publicly. Keep it behind private ingress. Passing unit or integration tests does not prove that a deployment's secret manager, database login, domain dispatcher, or human approval operations are configured correctly.
+
+## Digital company mock planner
+
+- `POST /v1/company/plan` — token-protected, deterministic six-department planning prototype.
+- The route is available only when the engine is explicitly enabled and `AI_ENGINE_MODE=mock`.
+- It does not invoke an LLM, CrewAI, n8n, Supabase, external APIs, or outbound messaging.
+- All assignments remain `planned`; record mutation, contacting people, and external-service calls are disabled.
+- Human approval is always required. The deployment defaults remain disabled.
+- See `docs/integrations/DIGITAL_COMPANY_MOCK_PILOT.md`.
