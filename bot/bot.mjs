@@ -3,21 +3,34 @@
 //   • يقرأ رسائل تليجرام كل 5 دقائق ويجيب على الأوامر.
 //   • يقرأ حالة المنصة من Supabase بالمفتاح العام (قراءة فقط).
 //   • يكتشف الفجوات الجديدة والتمويلات الجديدة ويرسلها للمشتركين.
-//   • يحفظ المشتركين وآخر تحديث في bot/state.json داخل المستودع نفسه.
-// لا يحتاج أي مفتاح سوى TELEGRAM_BOT_TOKEN (سرّ في المستودع).
+//   • يحفظ حالة البوت مشفّرة في فرع GitHub خاص بالحالة (bot-state).
+// لا يعتمد على قاعدة بيانات خارجية؛ يتطلب مفتاح تشفير سرياً و GITHUB_TOKEN.
 
-import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
+import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 
 const TOKEN = process.env.TELEGRAM_BOT_TOKEN;
 const SB_URL = process.env.JUSOOR_SB_URL || "https://qqblgfwujlvvngknaqow.supabase.co";
 const SB_KEY = process.env.JUSOOR_SB_KEY || "sb_publishable_DX-RX0_67fsD6Il4KBC_w_oZ2hHjuM";
-const SB_SERVICE_KEY = process.env.JUSOOR_SB_SERVICE_KEY || "";
+const STATE_KEY = Buffer.from(process.env.BOT_STATE_ENCRYPTION_KEY || "", "base64");
+const GH_TOKEN = process.env.GITHUB_TOKEN || "";
+const GH_REPOSITORY = process.env.GITHUB_REPOSITORY || "";
+const GH_API = process.env.GITHUB_API_URL || "https://api.github.com";
+const STATE_BRANCH = "bot-state";
+const STATE_PATH = "bot-state/state.enc.json";
+let stateFileSha = null;
 const SITE = "https://gymail7800-ai.github.io/jusoor-alistijaba/";
-const STATE_PATH = "bot/state.json";
 const API = `https://api.telegram.org/bot${TOKEN}`;
 
 if (!TOKEN) {
   console.error("TELEGRAM_BOT_TOKEN غير مضبوط — أضفه في Settings → Secrets and variables → Actions");
+  process.exit(1);
+}
+if (STATE_KEY.length !== 32) {
+  console.error("BOT_STATE_ENCRYPTION_KEY يجب أن يكون Base64 لمفتاح عشوائي بطول 32 بايت.");
+  process.exit(1);
+}
+if (!GH_TOKEN || !GH_REPOSITORY) {
+  console.error("GITHUB_TOKEN أو GITHUB_REPOSITORY غير متاح — لا يمكن حفظ حالة البوت.");
   process.exit(1);
 }
 
@@ -46,16 +59,70 @@ const MAIN_KEYBOARD = {
 /* ---------------- الحالة ---------------- */
 const defaultState = () => ({ lastUpdateId: 0, subscribers: [], seenGaps: [], seenFunded: [], bootstrapped: false });
 const normalizeState = (s) => ({ lastUpdateId: s?.lastUpdateId || 0, subscribers: Array.isArray(s?.subscribers) ? s.subscribers : [], seenGaps: Array.isArray(s?.seenGaps) ? s.seenGaps : [], seenFunded: Array.isArray(s?.seenFunded) ? s.seenFunded : [], bootstrapped: !!s?.bootstrapped });
-async function loadState() { if (SB_SERVICE_KEY) { try { const res = await fetch(`${SB_URL}/rest/v1/bot_state?id=eq.main&select=data`, { headers: { apikey: SB_SERVICE_KEY, Authorization: "Bearer " + SB_SERVICE_KEY } }); if (!res.ok) throw new Error(`HTTP ${res.status}`); const rows = await res.json(); return Array.isArray(rows) && rows[0]?.data ? normalizeState(rows[0].data) : defaultState(); } catch { return defaultState(); } } if (!existsSync(STATE_PATH)) return defaultState(); try { return normalizeState(JSON.parse(readFileSync(STATE_PATH, "utf8"))); } catch { return defaultState(); } }
+function stateHeaders() {
+  return {
+    Accept: "application/vnd.github+json",
+    Authorization: `Bearer ${GH_TOKEN}`,
+    "X-GitHub-Api-Version": "2022-11-28",
+    "Content-Type": "application/json",
+  };
+}
+function decryptState(envelope) {
+  if (envelope?.v !== 1 || !envelope.iv || !envelope.tag || !envelope.data) {
+    throw new Error("Encrypted bot state has an invalid format");
+  }
+  const decipher = createDecipheriv("aes-256-gcm", STATE_KEY, Buffer.from(envelope.iv, "base64"));
+  decipher.setAuthTag(Buffer.from(envelope.tag, "base64"));
+  const plain = Buffer.concat([
+    decipher.update(Buffer.from(envelope.data, "base64")),
+    decipher.final(),
+  ]);
+  return normalizeState(JSON.parse(plain.toString("utf8")));
+}
+function encryptState(st) {
+  const iv = randomBytes(12);
+  const cipher = createCipheriv("aes-256-gcm", STATE_KEY, iv);
+  const encrypted = Buffer.concat([cipher.update(JSON.stringify(st), "utf8"), cipher.final()]);
+  return {
+    v: 1,
+    iv: iv.toString("base64"),
+    tag: cipher.getAuthTag().toString("base64"),
+    data: encrypted.toString("base64"),
+  };
+}
+async function loadState() {
+  const url = `${GH_API}/repos/${GH_REPOSITORY}/contents/${STATE_PATH}?ref=${STATE_BRANCH}`;
+  const res = await fetch(url, { headers: stateHeaders() });
+  if (res.status === 404) {
+    stateFileSha = null;
+    return defaultState();
+  }
+  if (!res.ok) throw new Error(`GitHub encrypted state read failed: HTTP ${res.status}`);
+  const file = await res.json();
+  stateFileSha = file.sha;
+  const envelope = JSON.parse(Buffer.from(file.content, "base64").toString("utf8"));
+  return decryptState(envelope);
+}
 
 
 async function saveState(st) {
-  // سقف الذاكرة حتى لا يتضخم الملف
+  // سقف الذاكرة حتى لا يتضخم سجل المعرفات.
   st.seenGaps = st.seenGaps.slice(-400);
   st.seenFunded = st.seenFunded.slice(-400);
-  if (SB_SERVICE_KEY) { const res = await fetch(`${SB_URL}/rest/v1/bot_state`, { method: "POST", headers: { apikey: SB_SERVICE_KEY, Authorization: "Bearer " + SB_SERVICE_KEY, "Content-Type": "application/json", Prefer: "resolution=merge-duplicates" }, body: JSON.stringify({ id: "main", data: st, updated_at: new Date().toISOString() }) }); if (!res.ok) throw new Error(`Supabase bot_state upsert failed: HTTP ${res.status}`); return; }
-  mkdirSync("bot", { recursive: true });
-  writeFileSync(STATE_PATH, JSON.stringify(st, null, 2) + "\n", "utf8");
+  const body = {
+    message: "chore(bot): update encrypted Telegram bot state",
+    branch: STATE_BRANCH,
+    content: Buffer.from(JSON.stringify(encryptState(st))).toString("base64"),
+    ...(stateFileSha ? { sha: stateFileSha } : {}),
+  };
+  const res = await fetch(`${GH_API}/repos/${GH_REPOSITORY}/contents/${STATE_PATH}`, {
+    method: "PUT",
+    headers: stateHeaders(),
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) throw new Error(`GitHub encrypted state write failed: HTTP ${res.status} — ${(await res.text()).slice(0, 300)}`);
+  const result = await res.json();
+  stateFileSha = result.content?.sha || stateFileSha;
 }
 
 /* ---------------- تليجرام ---------------- */

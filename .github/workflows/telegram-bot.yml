@@ -10,7 +10,7 @@ on:
       - "bot/bot.mjs"
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: telegram-bot
@@ -32,6 +32,8 @@ jobs:
       - name: تشغيل دورة البوت
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          JUSOOR_SB_SERVICE_KEY: ${{ secrets.JUSOOR_SB_SERVICE_KEY }}
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          BOT_STATE_ENCRYPTION_KEY: ${{ secrets.BOT_STATE_ENCRYPTION_KEY }}
           JUSOOR_SB_KEY: ${{ secrets.JUSOOR_SB_KEY }}
         run: node bot/bot.mjs
