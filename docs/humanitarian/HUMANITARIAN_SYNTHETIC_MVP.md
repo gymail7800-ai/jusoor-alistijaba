@@ -1,0 +1,47 @@
+# Jusoor Humanitarian Response — Synthetic MVP
+
+## Scope
+
+This is a design and API prototype for a humanitarian workflow covering:
+1. Remote preliminary intake (represented only by fixed fictional fixtures in this phase).
+2. Case management and status tracking.
+3. Needs assessment with verification status.
+4. Referral drafting and tracking.
+5. Assistance proposal and delivery tracking.
+6. A minimal audit-event view.
+
+## Safety boundary in this phase
+
+- The demo contains only two fictional, pre-seeded cases. It does not accept intake submissions or arbitrary personal fields.
+- No database, file storage, document upload, geolocation, messaging, referral dispatch, or aid distribution is connected.
+- The API is bearer-token protected and is available only when the AI Engine is explicitly enabled in `mock` mode.
+- Case records, referrals, and assistance items are returned as read-only fixtures. No writes or persistence occur.
+- Need levels are unverified indicators, not eligibility scores or allocation decisions.
+- A referral is only a draft; it is not sent. Assistance is only proposed; it is not delivered.
+- Every consequential decision requires an authorized human reviewer. AI must never autonomously approve, reject, rank, or deprioritize a household.
+
+## API
+
+- `GET /v1/humanitarian/demo/overview` — synthetic dashboard summary, cases, and demo audit events.
+- `GET /v1/humanitarian/demo/cases/{case_id}` — lookup of a fixed synthetic case ID only.
+
+Both routes require `Authorization: Bearer <private-token>`, `AI_ENGINE_ENABLED=true`, and `AI_ENGINE_MODE=mock`. The deployment defaults remain disabled.
+
+## Workflow model for later phases
+
+`Pre-registration → Human verification → Needs assessment → Human case review → Referral draft → Authorized referral → Assistance follow-up → Case closure review`
+
+Each transition should eventually record actor, timestamp, reason, previous/new status, and approval reference. No transition to authorized referral, approved assistance, or case closure should be automated.
+
+## Before real-person pilot
+
+Do not enable real intake until all of the following are completed and independently reviewed:
+- A data-protection impact assessment and documented purpose/legal basis.
+- Data minimization, plain-language informed consent, withdrawal and correction procedures.
+- Threat model, encryption in transit/at rest, retention/deletion schedule, backup controls, and breach response.
+- Role-based access, least privilege, organization/tenant isolation, audit integrity, and tested authorization.
+- Safe document handling and malware scanning if uploads are later introduced.
+- Humanitarian safeguarding, referral partner agreements, service-directory verification, complaints/appeals, and offline alternatives.
+- Clear disclosure that Jusoor preliminary registration is not official displacement status and does not guarantee aid.
+
+Never use real names, phone numbers, exact addresses, identity documents, health narratives, or precise household locations in development fixtures, screenshots, or tests.
