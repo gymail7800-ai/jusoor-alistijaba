@@ -250,8 +250,8 @@ test('humanitarian dashboard shows only synthetic read-only cases and simulates 
   await page.locator('[data-panel="workflow"]').click();
   await page.waitForSelector('#workflowContent .step.current');
   assert.match(await page.locator('#workflowContent .step.current').innerText(),/3[.] تقييم الاحتياجات/);
-  await page.locator('#caseSearch').fill('DOES-NOT-EXIST');
   await page.locator('[data-panel="cases"]').click();
+  await page.locator('#caseSearch').fill('DOES-NOT-EXIST');
   assert.match(await page.locator('#caseGrid').innerText(),/لا توجد نتائج/);
  }finally{await context.close();}
 });
