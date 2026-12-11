@@ -41,14 +41,14 @@ def test_auditor_can_see_audit_metadata_not_case_contents():
 def test_audit_chain_is_immutable_and_links_events():
     chain = InMemoryAuditChain()
     first = chain.append(
-        actor_id="USER-TEST-01",
+        actor_id="TEST-USER-01",
         actor_role=Role.CASE_WORKER,
         action=Action.DRAFT_REFERRAL,
         synthetic_case_id="SYN-CASE-001",
         reason_code="DRAFT_CREATED",
     )
     second = chain.append(
-        actor_id="REVIEWER-TEST-01",
+        actor_id="TEST-REVIEWER-01",
         actor_role=Role.REVIEWER,
         action=Action.REVIEW_REFERRAL,
         synthetic_case_id="SYN-CASE-001",
@@ -68,7 +68,7 @@ def test_audit_chain_rejects_real_case_identifiers_and_forbidden_actions():
     chain = InMemoryAuditChain()
     with pytest.raises(ValueError):
         chain.append(
-            actor_id="USER-TEST-01",
+            actor_id="TEST-USER-01",
             actor_role=Role.CASE_WORKER,
             action=Action.DRAFT_REFERRAL,
             synthetic_case_id="REAL-PERSON-001",
@@ -76,7 +76,7 @@ def test_audit_chain_rejects_real_case_identifiers_and_forbidden_actions():
         )
     with pytest.raises(PermissionError):
         chain.append(
-            actor_id="REVIEWER-TEST-01",
+            actor_id="TEST-REVIEWER-01",
             actor_role=Role.REVIEWER,
             action=Action.SEND_REFERRAL,
             synthetic_case_id="SYN-CASE-001",
