@@ -9,18 +9,18 @@ import hashlib
 import json
 from dataclasses import dataclass
 from datetime import datetime, timezone
-from enum import StrEnum
+from enum import Enum
 from typing import Iterable
 
 
-class Role(StrEnum):
+class Role(str, Enum):
     CASE_WORKER = "case_worker"
     REVIEWER = "reviewer"
     SUPERVISOR = "supervisor"
     AUDITOR = "auditor"
 
 
-class Action(StrEnum):
+class Action(str, Enum):
     VIEW_CASE = "view_case"
     UPDATE_PRE_REGISTRATION = "update_pre_registration"
     RECORD_NEEDS_ASSESSMENT = "record_needs_assessment"
@@ -136,9 +136,14 @@ class InMemoryAuditChain:
             json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
         ).hexdigest()
         event = AuditEvent(
-            **payload,
+            sequence=payload["sequence"],
+            occurred_at=payload["occurred_at"],
+            actor_id=actor_id,
             actor_role=actor_role,
             action=action,
+            synthetic_case_id=synthetic_case_id,
+            reason_code=reason_code,
+            previous_hash=previous_hash,
             event_hash=event_hash,
         )
         self._events.append(event)
