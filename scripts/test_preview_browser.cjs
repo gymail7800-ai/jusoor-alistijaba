@@ -229,3 +229,29 @@ test('localStorage workflow-state tampering demonstrates the known client-only i
   assert.equal(after.delivery.notes,'Forged local-only test record');
  }finally{await context.close();}
 });
+
+
+test('humanitarian dashboard shows only synthetic read-only cases and simulates workflow in memory',async()=>{
+ const {context,page}=await pageForTest(); try{
+  await page.goto(BASE_URL+'/humanitarian-demo.html',{waitUntil:'domcontentloaded'});
+  assert.match(await page.locator('h1').innerText(),/إدارة الاستجابة الإنسانية/);
+  assert.equal(await page.locator('#caseGrid .case').count(),2);
+  assert.equal(await page.locator('form').count(),0);
+  assert.equal(await page.locator('input').count(),1);
+  assert.equal(await page.locator('input[type="search"]').count(),1);
+  assert.equal(await page.locator('input[type="text"],input[type="tel"],input[type="email"],input[type="file"]').count(),0);
+  assert.equal(await page.locator('#referralRows').innerText().then(t=>t.includes('لم تُرسل')),true);
+  assert.equal(await page.locator('#assistanceRows').innerText().then(t=>t.includes('لا')),true);
+  await page.locator('[data-panel="workflow"]').click();
+  const before=await page.locator('#workflowContent').innerText();
+  await page.locator('#workflowContent button[onclick^="advanceStage("]').click();
+  const after=await page.locator('#workflowContent').innerText();
+  assert.notEqual(after,before,'workflow simulation should advance in page memory');
+  await page.reload({waitUntil:'domcontentloaded'});
+  const reset=await page.locator('#workflowContent').innerText();
+  assert.equal(reset,before,'workflow simulation should reset after reload');
+  await page.locator('#caseSearch').fill('DOES-NOT-EXIST');
+  await page.locator('[data-panel="cases"]').click();
+  assert.match(await page.locator('#caseGrid').innerText(),/لا توجد نتائج/);
+ }finally{await context.close();}
+});
