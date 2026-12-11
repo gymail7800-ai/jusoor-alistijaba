@@ -48,7 +48,7 @@ jobs:
             git config user.email "github-actions[bot]@users.noreply.github.com"
             BRANCH="auto-dev/run-${GITHUB_RUN_ID}"
             git checkout -B "$BRANCH"
-            git add -A
+            git add -- index.html docs/ skills/ AGENTS.md crewai/
             git commit -m "chore(auto-dev): automated code review and docs update"
             git push origin "$BRANCH"
 
@@ -132,7 +132,7 @@ jobs:
             git config user.name "github-actions[bot]"
             git config user.email "github-actions[bot]@users.noreply.github.com"
             git checkout -B "$BRANCH"
-            git add -A
+            git add -- index.html docs/ skills/ AGENTS.md crewai/
             git commit -m "feat(ai-dev): implement issue #${ISSUE_NUMBER}"
             git push origin "$BRANCH"
 
