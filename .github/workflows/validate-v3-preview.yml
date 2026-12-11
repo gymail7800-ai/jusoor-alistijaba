@@ -50,4 +50,4 @@ jobs:
           npm install --no-save playwright
           npx playwright install chromium
       - name: Run isolated browser tests
-        run: node --test scripts/test_preview_browser.cjs scripts/test_remote_registration.cjs scripts/test_remote_tracking.cjs
+        run: node --test scripts/test_preview_browser.cjs scripts/test_remote_registration.cjs scripts/test_remote_tracking.cjs scripts/test_remote_staff.cjs
