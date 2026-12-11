@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0b6261">
+<title>جسور | معاينة متابعة الطلب</title>
+<style>
+:root{--ink:#173b3d;--muted:#617779;--brand:#0b6261;--line:#dce8e3;--bg:#f2f6f4}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 Tahoma,Arial,sans-serif}.wrap{max-width:720px;margin:auto;padding:14px}.hero{background:linear-gradient(120deg,#0a454c,#0d716b);color:#fff;padding:22px;border-radius:18px}.hero h1{margin:6px 0}.hero p{margin:0;color:#d9efea}.tag{display:inline-block;background:#fff2d9;color:#75470d;border-radius:99px;padding:4px 11px;font-size:12px;font-weight:bold}.card{background:white;border:1px solid var(--line);border-radius:16px;padding:18px;margin:14px 0}.notice{background:#fff5df;border:1px solid #efd59a;color:#744b13;border-radius:12px;padding:12px;margin:14px 0;font-size:14px}label{display:block;font-weight:bold;margin-bottom:6px}input{width:100%;min-height:50px;padding:12px;border:1px solid #cbd9d3;border-radius:10px;font:inherit;direction:ltr;text-align:left}button{width:100%;min-height:48px;margin-top:12px;border:0;border-radius:10px;background:var(--brand);color:white;font:inherit;font-weight:bold}.back{display:inline-block;color:white;margin-top:12px}.result{display:none}.result.show{display:block}.state{display:inline-block;padding:4px 12px;border-radius:99px;background:#e6f3ed;color:#205c40;font-weight:bold}.step{border-right:3px solid #cbd9d3;padding:2px 12px;margin:10px 0}.step.active{border-color:var(--brand);font-weight:bold}.hint{color:var(--muted);font-size:13px}.footer{text-align:center;color:var(--muted);font-size:12px;padding:15px}
+</style></head>
+<body><main class="wrap">
+<header class="hero"><span class="tag">معاينة تجريبية فقط</span><h1>متابعة الطلب في جسور</h1><p>واجهة توضيحية للاستعلام باستخدام رقم مرجعي تجريبي.</p><a class="back" href="./remote-registration-preview.html">العودة إلى التسجيل المبدئي</a></header>
+<div class="notice"><strong>تنبيه:</strong> لا توجد طلبات حقيقية في هذه الصفحة. لا تدخل رقمًا أو بيانات شخصية حقيقية. النتائج أدناه ثابتة ومصطنعة ولا تتصل بقاعدة بيانات.</div>
+<section class="card"><h2>الاستعلام عن حالة الطلب</h2><label for="reference">الرقم المرجعي التجريبي</label><input id="reference" maxlength="24" placeholder="DEMO-REG-0001" autocomplete="off" aria-describedby="examples"><p id="examples" class="hint">للتجربة استخدم DEMO-REG-0001 أو DEMO-REG-0002.</p><button id="lookup" type="button">عرض الحالة التجريبية</button><p id="error" role="alert" style="color:#a33" hidden>لم يتم العثور على هذا الرقم ضمن بيانات المعاينة.</p></section>
+<section id="result" class="card result" aria-live="polite"><h2>نتيجة المعاينة</h2><p>الرقم المرجعي: <strong id="shownRef" dir="ltr"></strong></p><p>الحالة: <span class="state" id="status"></span></p><p id="message"></p><h3>مراحل المتابعة التوضيحية</h3><div id="steps"></div><p class="hint">هذه حالة ثابتة للتوضيح فقط؛ لا تعكس طلبًا حقيقيًا أو قرار استحقاق.</p></section>
+<footer class="footer">جسور الإنسانية • واجهة متابعة غير تشغيلية • لا تخزين ولا إرسال خارجي.</footer>
+</main>
+<script>
+(function(){
+ const records={
+  'DEMO-REG-0001':{status:'استلام تجريبي',message:'تم عرض استلام افتراضي للطلب. لا توجد مراجعة حقيقية.',active:1},
+  'DEMO-REG-0002':{status:'مراجعة بشرية تجريبية',message:'هذه حالة توضيحية لمرحلة مراجعة بشرية افتراضية، وليست قرارًا أو تحققًا فعليًا.',active:3}
+ };
+ const labels=['تقديم الطلب المبدئي','استلام مرجع المتابعة','التحقق الأولي','المراجعة البشرية','إغلاق المتابعة'];
+ const input=document.getElementById('reference'),result=document.getElementById('result'),error=document.getElementById('error');
+ function lookup(){
+  const key=input.value.trim().toUpperCase(),record=records[key];
+  error.hidden=!!record;result.classList.toggle('show',!!record);
+  if(!record)return;
+  document.getElementById('shownRef').textContent=key;
+  document.getElementById('status').textContent=record.status;
+  document.getElementById('message').textContent=record.message;
+  document.getElementById('steps').replaceChildren(...labels.map((label,index)=>{
+   const node=document.createElement('div');node.className='step'+(index+1===record.active?' active':'');node.textContent=(index+1)+'. '+label;return node;
+  }));
+ }
+ document.getElementById('lookup').addEventListener('click',lookup);
+ input.addEventListener('keydown',event=>{if(event.key==='Enter')lookup()});
+})();
+</script></body></html>
