@@ -1,29 +1,39 @@
-# Server identity and authorization boundary (design skeleton)
+# Supabase Auth integration boundary
 
-**Status:** synthetic-only contract and unit tests; not connected to routes or a live identity provider.
+**Status:** implemented verifier and policy contracts with mocked unit tests only. No live Supabase connection, credentials, membership table, route middleware, or production use.
 
-## What this adds
+## Selected identity provider
 
-- A server-side IdentityVerifier interface. Its adapter must verify signature, issuer, audience, expiry/not-before, token type, and revocation before returning claims.
-- An immutable principal resolved only from verifier output (sub, tenant_id, role). Client-supplied role and tenant fields are never accepted as identity evidence.
-- Fail-closed handling for missing, invalid, malformed, or unknown identity claims.
-- Object-level tenant equality checks on every case action, followed by the existing least-privilege role policy.
-- Explicit denials remain in force for referral dispatch, eligibility decisions, aid delivery, case closure, and user administration.
-- Tests for invalid identity, missing tenant scope, tenant mismatch/IDOR, role escalation attempts, auditor restrictions, and forbidden high-impact actions.
+Use Supabase Auth for user authentication. The API verifies access tokens against the project's asymmetric JWKS endpoint:
 
-## Deliberate limitations
+`https://<project-ref>.supabase.co/auth/v1/.well-known/jwks.json`
 
-This is not JWT validation, authentication middleware, a session store, tenant database enforcement, or a production security boundary. The verifier is an interface only; there is no implementation, secret, token, user account, or live route integration. The authorization function must be called with a resource tenant ID loaded from a trusted server-side record—not copied from the request.
+The verifier accepts only ES256 and RS256, and checks signature, exact issuer, audience `authenticated`, required `sub/iss/aud/exp` claims, and a short clock-skew allowance. It rejects HS256 and tokens without a key ID. No JWT secret or service-role key is used.
 
-The current API shared bearer-token demo gate is unchanged. Do not treat it as per-user identity or multi-tenant authorization. No Supabase, Render, n8n, CrewAI dispatch, external partner, or real-person data is connected.
+Supabase documentation: [JWT verification](https://supabase.com/docs/guides/auth/jwts) and [signing keys](https://supabase.com/docs/guides/auth/signing-keys).
 
-## Required before route integration
+## Identity is not authorization
 
-1. Select and configure a trusted identity provider with verified issuer/audience and key rotation.
-2. Implement and independently test the verifier, including revocation and clock-skew behavior.
-3. Load resource ownership/tenant scope from the database and enforce it in database queries/RLS as well as application code.
-4. Add per-route authentication dependencies and object-level authorization for reads and writes.
-5. Add durable, access-controlled audit records and monitoring without logging credentials or sensitive case payloads.
-6. Complete DPIA, safeguarding and partner mandate reviews, independent penetration testing, and explicit project-owner approval.
+A verified JWT proves the subject identity only. It does **not** establish the Jusoor role or tenant. The application must load an active membership record from a trusted server-side directory using the verified `sub`. The role and tenant must never be trusted from request JSON, URL parameters, browser state, `user_metadata`, or unverified JWT fields. If no active membership exists, deny access.
 
-**Release decision: no-go for real-person data and operational use.**
+The existing case authorization function then checks the membership role and compares its tenant ID with the tenant ID loaded from the requested case record.
+
+## Files
+
+- `jusoor_ai_engine/supabase_auth.py`: Supabase JWKS verifier.
+- `jusoor_ai_engine/server_authorization.py`: verified subject -> trusted membership directory -> immutable principal -> role and object-level tenant checks.
+- `tests/test_supabase_auth.py`: mocked tests for HTTPS project origin, JWKS URL, issuer, audience, required claims, supported algorithms, and HS256 rejection.
+- `tests/test_server_authorization.py`: membership source, inactive membership, directory failures, tenant mismatch/IDOR, role restrictions, and forbidden high-impact actions.
+
+## Not connected yet
+
+No membership repository implementation, database schema, RLS policy, authentication middleware, protected route, user signup/login screen, or Supabase project setting has been changed. A local project inventory check did not return an accessible project list, so no project was selected or modified.
+
+Before route integration:
+1. Confirm the exact development project and its Auth signing-key mode (asymmetric ES256/RS256).
+2. Implement a read-only membership directory using a least-privilege database role and explicit tenant scoping.
+3. Add database-enforced RLS and verify all case queries load resource tenant scope from the database.
+4. Mount authentication dependencies only after tests and security review; keep existing demo routes separate.
+5. Complete DPIA, safeguarding/partner mandate review, independent security testing, and explicit approval before any real-person data.
+
+**Release decision: synthetic-only. No-go for real-person data or operational use.**
