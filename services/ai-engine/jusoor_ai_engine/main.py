@@ -11,6 +11,7 @@ from .contracts import (
     TaskResult,
 )
 from .crew_runtime import run_crewai, run_mock
+from .digital_company import CompanyPlanRequest, CompanyPlanResult, build_company_plan
 from .gateway_bootstrap import (
     GatewayRuntimeDependencies,
     load_gateway_runtime,
@@ -50,6 +51,29 @@ def create_app(
                 getattr(application.state, "gateway_execution_configured", False)
             ),
         }
+
+    @application.post("/v1/company/plan", response_model=CompanyPlanResult)
+    def plan_digital_company(
+        request: CompanyPlanRequest,
+        authorization: str | None = Header(default=None),
+    ):
+        """Create a deterministic advisory plan; never executes department tasks."""
+        if not configured.api_token:
+            raise HTTPException(
+                status_code=503,
+                detail="Task API is not configured with a private token",
+            )
+        expected = f"Bearer {configured.api_token}"
+        if not authorization or not hmac.compare_digest(authorization, expected):
+            raise HTTPException(status_code=401, detail="Unauthorized")
+        if not configured.enabled:
+            raise HTTPException(status_code=423, detail="AI engine is disabled")
+        if configured.mode != "mock":
+            raise HTTPException(
+                status_code=409,
+                detail="Digital company planner is restricted to deterministic mock mode",
+            )
+        return build_company_plan(request)
 
     @application.post("/v1/tasks", response_model=TaskResult)
     def create_task(
