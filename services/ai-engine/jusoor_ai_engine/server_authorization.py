@@ -1,24 +1,38 @@
-"""Fail-closed server authorization contracts for a future humanitarian API.
+"""Fail-closed server authorization contracts for the humanitarian API.
 
-This module is intentionally not mounted on routes and does not parse JWTs.
-A production IdentityVerifier adapter must validate signature, issuer, audience,
-expiry/not-before, token type, and revocation before returning claims.
-Never construct a Principal from request-body, query, or browser role/tenant data.
+JWT verification establishes identity only. Role and tenant membership must be
+resolved from a trusted server-side directory/database, never from client input
+or mutable JWT metadata. This module is not mounted on live routes.
 """
 from __future__ import annotations
 
 from dataclasses import dataclass
 from enum import Enum
 from typing import Mapping, Protocol
+from uuid import UUID
 
 from .humanitarian_governance import Action, Role, allowed_actions
 
 
 class IdentityVerifier(Protocol):
-    """Trusted adapter contract; returned claims must already be fully verified."""
+    """Trusted JWT verifier; returned claims must already be cryptographically verified."""
 
-    def verify_bearer_token(self, token: str) -> Mapping[str, object]:
-        """Verify signature, issuer, audience, exp/nbf, token type and revocation."""
+    def verify_bearer_token(self, token: str) -> Mapping[str, object]: ...
+
+
+@dataclass(frozen=True, slots=True)
+class Membership:
+    """Active server-side membership record; role and tenant are not token claims."""
+
+    tenant_id: str
+    role: Role
+    active: bool = True
+
+
+class MembershipDirectory(Protocol):
+    """Server-side directory backed by an authoritative membership store."""
+
+    def get_active_membership(self, subject: str) -> Membership | None: ...
 
 
 @dataclass(frozen=True, slots=True)
@@ -45,31 +59,33 @@ class AuthorizationDecision:
 def resolve_principal(
     bearer_token: str | None,
     verifier: IdentityVerifier,
+    directory: MembershipDirectory,
 ) -> Principal | None:
-    """Resolve identity only from trusted verifier output; fail closed."""
+    """Verify token, then load active role/tenant membership from trusted storage."""
     if not isinstance(bearer_token, str) or not bearer_token.strip():
         return None
     try:
         claims = verifier.verify_bearer_token(bearer_token)
+        if not isinstance(claims, Mapping):
+            return None
+        subject = claims.get("sub")
+        if not isinstance(subject, str) or not subject.strip():
+            return None
+        # Supabase Auth subjects are UUIDs. Reject malformed identities before lookup.
+        UUID(subject)
+        membership = directory.get_active_membership(subject)
+        if membership is None or not membership.active:
+            return None
+        if (
+            not isinstance(membership.tenant_id, str)
+            or not membership.tenant_id.strip()
+            or not isinstance(membership.role, Role)
+        ):
+            return None
+        return Principal(subject, membership.tenant_id, membership.role)
     except Exception:
-        # Do not leak verifier details or token contents to callers/logs.
+        # Fail closed; never expose verifier/directory errors or credential contents.
         return None
-    if not isinstance(claims, Mapping):
-        return None
-
-    subject = claims.get("sub")
-    tenant_id = claims.get("tenant_id")
-    raw_role = claims.get("role")
-    if not all(
-        isinstance(value, str) and value.strip()
-        for value in (subject, tenant_id, raw_role)
-    ):
-        return None
-    try:
-        role = Role(raw_role)
-    except ValueError:
-        return None
-    return Principal(subject=subject, tenant_id=tenant_id, role=role)
 
 
 def authorize_case_action(
