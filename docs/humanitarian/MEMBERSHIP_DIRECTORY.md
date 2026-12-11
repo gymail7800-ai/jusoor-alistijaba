@@ -21,6 +21,8 @@ The draft assumes a dedicated `jusoor_membership_reader` role that:
 - is not exposed to browsers or untrusted clients;
 - runs only after the application verifies the Supabase JWT and sets transaction-local subject context.
 
+**Important trust boundary:** the transaction-local `request.jwt.claim.sub` value is set by the trusted API process. A direct DB login can set that value too; therefore this RLS rule is defense against accidental unscoped queries, not protection against a compromised API or leaked DB credential. The DB login must remain server-side, and the API must derive the subject only from a cryptographically verified access token. The SQL draft now creates the non-login group role idempotently; a separate restricted login still must be provisioned out-of-band and granted membership in that group.
+
 The v1 adapter deliberately supports one active tenant per user. Multiple active memberships are treated as ambiguous and denied; tenant switching needs a separate explicit, audited design.
 
 ## Not enabled
