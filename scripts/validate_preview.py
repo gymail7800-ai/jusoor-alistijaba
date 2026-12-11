@@ -10,6 +10,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 HTML = ROOT / "index.html"
+HUMANITARIAN_HTML = ROOT / "humanitarian-demo.html"
 README = ROOT / "README.md"
 BROWSER_TEST = ROOT / "scripts" / "test_preview_browser.cjs"
 
@@ -23,10 +24,21 @@ def main() -> None:
     if not HTML.is_file():
         fail("index.html is missing")
     source = HTML.read_text(encoding="utf-8")
+    if not HUMANITARIAN_HTML.is_file():
+        fail("humanitarian-demo.html is missing")
+    humanitarian_source = HUMANITARIAN_HTML.read_text(encoding="utf-8")
     readme = README.read_text(encoding="utf-8") if README.is_file() else ""
     browser_test = BROWSER_TEST.read_text(encoding="utf-8") if BROWSER_TEST.is_file() else ""
 
     required = {
+        "humanitarian dashboard is linked from V3 preview": ("./humanitarian-demo.html", source),
+        "humanitarian dashboard is Arabic RTL": ('<html lang="ar" dir="rtl">', humanitarian_source),
+        "humanitarian dashboard declares synthetic-only mode": ("بيانات اصطناعية فقط", humanitarian_source),
+        "humanitarian dashboard includes case, needs, referral, assistance and workflow panels": ("panel-assistance", humanitarian_source),
+        "humanitarian dashboard includes in-memory workflow simulation": ("advanceStage", humanitarian_source),
+        "humanitarian dashboard has no intake form": ("<form", ""),
+        "humanitarian dashboard makes no network requests": ("fetch(", ""),
+        "humanitarian dashboard does not use browser persistence": ("localStorage", ""),
         "Arabic RTL document": ('<html lang="ar" dir="rtl">', source),
         "Android touch targets are at least 44px": ("min-height:44px", source),
         "critical CDN and font origins use preconnect hints": ("href=\"https://fonts.gstatic.com\" crossorigin", source),
@@ -81,7 +93,7 @@ def main() -> None:
         r"sb_secret_[A-Za-z0-9_-]+",
     ]
     for pattern in forbidden:
-        if re.search(pattern, source, re.IGNORECASE):
+        if re.search(pattern, source + humanitarian_source, re.IGNORECASE):
             fail(f"possible production endpoint or privileged secret found: {pattern}")
     print("PASS: no production Supabase endpoint or privileged secret in preview HTML")
 
@@ -91,7 +103,7 @@ def main() -> None:
         "document.write": r"\bdocument\.write\s*\(",
     }
     for label, pattern in forbidden_code.items():
-        if re.search(pattern, source, re.IGNORECASE):
+        if re.search(pattern, source + humanitarian_source, re.IGNORECASE):
             fail(f"forbidden executable HTML pattern found: {label}")
     print("PASS: no eval, Function constructor, or document.write")
 
@@ -177,9 +189,14 @@ def main() -> None:
         source,
         flags=re.IGNORECASE | re.DOTALL,
     )
-    if not scripts:
-        fail("no inline JavaScript block found")
-    for index, code in enumerate(scripts, start=1):
+    humanitarian_scripts = re.findall(
+        r"<script(?![^>]*\\bsrc\\s*=)[^>]*>(.*?)</script\\s*>",
+        humanitarian_source,
+        flags=re.IGNORECASE | re.DOTALL,
+    )
+    if not scripts or not humanitarian_scripts:
+        fail("inline JavaScript block missing from V3 or humanitarian preview")
+    for index, code in enumerate(scripts + humanitarian_scripts, start=1):
         result = subprocess.run(
             ["node", "--check", "--input-type=commonjs"],
             input=code,
@@ -190,7 +207,7 @@ def main() -> None:
         if result.returncode:
             print(result.stderr, file=sys.stderr)
             fail(f"inline JavaScript block {index} has a syntax error")
-    print(f"PASS: JavaScript syntax ({len(scripts)} inline block(s))")
+    print(f"PASS: JavaScript syntax ({len(scripts)} V3 + {len(humanitarian_scripts)} humanitarian inline block(s))")
     print("V3 preview validation passed. This does not certify production readiness.")
 
 
