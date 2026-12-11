@@ -27,13 +27,13 @@ The existing case authorization function then checks the membership role and com
 
 ## Not connected yet
 
-No membership repository implementation, database schema, RLS policy, authentication middleware, protected route, user signup/login screen, or Supabase project setting has been changed. A local project inventory check did not return an accessible project list, so no project was selected or modified.
+A read-only DB-API membership adapter and mocked tests now exist in `jusoor_ai_engine/membership_directory.py`. An unapplied SQL/RLS draft is at `sql/humanitarian/jusoor_memberships_draft.sql`. Neither is connected to a live database: no connection factory, database credentials, schema, RLS policy, authentication middleware, protected route, signup/login screen, or Supabase project setting has been configured or changed. A project inventory check returned no accessible projects, so none was selected or modified.
 
 Before route integration:
 1. Confirm the exact development project and its Auth signing-key mode (asymmetric ES256/RS256).
-2. Implement a read-only membership directory using a least-privilege database role and explicit tenant scoping.
-3. Add database-enforced RLS and verify all case queries load resource tenant scope from the database.
-4. Mount authentication dependencies only after tests and security review; keep existing demo routes separate.
+2. Provision a dedicated database login out-of-band with SELECT-only privileges, no table ownership, and no BYPASSRLS; supply its connection factory only through a secret manager.
+3. Review and apply the SQL draft only to the confirmed development project, then run live RLS, IDOR, inactive-membership, and tenant-isolation tests.
+4. Integrate the adapter with the verified JWT subject only after those checks; mount authentication dependencies only after tests and security review, keeping existing demo routes separate.
 5. Complete DPIA, safeguarding/partner mandate review, independent security testing, and explicit approval before any real-person data.
 
 **Release decision: synthetic-only. No-go for real-person data or operational use.**
