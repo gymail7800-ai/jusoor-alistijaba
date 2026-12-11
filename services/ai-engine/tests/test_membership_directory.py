@@ -1,6 +1,3 @@
-from contextlib import contextmanager
-from uuid import UUID
-
 from jusoor_ai_engine.humanitarian_governance import Role
 from jusoor_ai_engine.membership_directory import ReadOnlyMembershipDirectory
 from jusoor_ai_engine.server_authorization import Membership
@@ -43,35 +40,60 @@ class FakeConnection:
 
 
 USER = "00000000-0000-4000-8000-000000000001"
-TENANT = "00000000-0000-4000-8000-000000000002"
+ORG = "00000000-0000-4000-8000-000000000002"
+OTHER_ORG = "00000000-0000-4000-8000-000000000003"
 
 
-def test_directory_sets_transaction_local_subject_and_returns_active_membership():
-    connection = FakeConnection([(TENANT, "reviewer", True)])
+def test_directory_uses_existing_organization_memberships_and_transaction_subject():
+    connection = FakeConnection([(ORG, "reviewer", "active")])
     directory = ReadOnlyMembershipDirectory(lambda: connection)
 
     result = directory.get_active_membership(USER)
 
-    assert result == Membership(TENANT, Role.REVIEWER, active=True)
-    assert connection.cursor_instance.calls[0][1] == (USER,)
-    assert connection.cursor_instance.calls[1][1] == (USER,)
-    assert "request.jwt.claim.sub" in connection.cursor_instance.calls[0][0]
+    assert result == Membership(ORG, Role.REVIEWER, active=True)
+    subject_query, subject_params = connection.cursor_instance.calls[0]
+    membership_query, membership_params = connection.cursor_instance.calls[1]
+    assert "request.jwt.claim.sub" in subject_query
+    assert subject_params == (USER,)
+    assert "public.organization_memberships" in membership_query
+    assert "organization_id" in membership_query
+    assert "status = 'active'" in membership_query
+    assert "jusoor_memberships" not in membership_query
+    assert membership_params == (USER,)
     assert connection.closed is True
 
 
-def test_directory_rejects_multiple_active_memberships_as_ambiguous():
+def test_database_roles_are_mapped_explicitly_to_least_privilege_api_roles():
+    cases = [
+        ("field_agent", Role.CASE_WORKER),
+        ("reviewer", Role.REVIEWER),
+        ("independent_auditor", Role.AUDITOR),
+    ]
+    for database_role, api_role in cases:
+        connection = FakeConnection([(ORG, database_role, "active")])
+        result = ReadOnlyMembershipDirectory(lambda: connection).get_active_membership(USER)
+        assert result == Membership(ORG, api_role, active=True)
+
+
+def test_system_admin_and_unmapped_roles_are_rejected_without_elevation():
+    for database_role in ("system_admin", "donor", "procurement_officer",
+                          "delivery_officer", "super_admin", "unknown"):
+        connection = FakeConnection([(ORG, database_role, "active")])
+        assert ReadOnlyMembershipDirectory(
+            lambda: connection
+        ).get_active_membership(USER) is None
+
+
+def test_directory_rejects_multiple_active_organizations_as_ambiguous():
     connection = FakeConnection([
-        (TENANT, "reviewer", True),
-        ("00000000-0000-4000-8000-000000000003", "case_worker", True),
+        (ORG, "reviewer", "active"),
+        (OTHER_ORG, "field_agent", "active"),
     ])
     assert ReadOnlyMembershipDirectory(lambda: connection).get_active_membership(USER) is None
 
 
-def test_directory_fails_closed_for_invalid_subject_role_or_database_failure():
+def test_directory_rejects_missing_or_invalid_subject_and_database_failure():
     assert ReadOnlyMembershipDirectory(lambda: FakeConnection([])).get_active_membership("bad") is None
-    assert ReadOnlyMembershipDirectory(
-        lambda: FakeConnection([(TENANT, "super_admin", True)])
-    ).get_active_membership(USER) is None
 
     def broken_connection():
         raise RuntimeError("database unavailable")
@@ -79,6 +101,11 @@ def test_directory_fails_closed_for_invalid_subject_role_or_database_failure():
     assert ReadOnlyMembershipDirectory(broken_connection).get_active_membership(USER) is None
 
 
-def test_directory_does_not_accept_inactive_rows():
-    connection = FakeConnection([(TENANT, "reviewer", False)])
+def test_directory_does_not_accept_non_active_rows():
+    connection = FakeConnection([(ORG, "reviewer", "suspended")])
+    assert ReadOnlyMembershipDirectory(lambda: connection).get_active_membership(USER) is None
+
+
+def test_directory_rejects_malformed_organization_uuid():
+    connection = FakeConnection([("not-a-uuid", "reviewer", "active")])
     assert ReadOnlyMembershipDirectory(lambda: connection).get_active_membership(USER) is None
