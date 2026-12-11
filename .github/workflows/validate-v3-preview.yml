@@ -27,7 +27,9 @@ jobs:
         with:
           node-version: "22"
       - name: Validate isolated preview
-        run: |\n          python scripts/validate_preview.py\n          python scripts/validate_remote_registration.py
+        run: |
+          python scripts/validate_preview.py
+          python scripts/validate_remote_registration.py
 
   browser-preview-tests:
     runs-on: ubuntu-latest
