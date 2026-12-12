@@ -1,28 +1,17 @@
 # Jusoor AI Engine (Phase 1)
 
-An isolated Python service that introduces a CrewAI-backed multi-agent layer without embedding the framework in the V3 browser application.
-
-## Agent roles
-
-- **Operations** — workflow analysis and operational improvement proposals.
-- **Data** — quality analysis of explicitly supplied, non-sensitive aggregates.
-- **Response** — drafts beneficiary-response workflows; no outreach.
-- **Oversight** — risk, access-control, fairness, and policy review.
-- **Reporting** — executive summaries from supplied context.
+An isolated Python service that introduces a multi-agent analysis layer without embedding orchestration in the V3 browser application.
 
 ## Safety posture
-
 - Disabled by default: `AI_ENGINE_ENABLED=false`.
 - Mock mode by default: `AI_ENGINE_MODE=mock`.
-- Task API requires a privately configured bearer token.
-- No Supabase client, database credentials, service-role key, browser, messaging, or write-capable tools are provided to agents.
-- Agent output is advisory and always requires human approval.
-- Task context is untrusted input and must contain no beneficiary PII, credentials, or confidential case records.
-- `/health` is read-only. No production deployment or Supabase changes are included.
+- Agent output is advisory and requires human approval.
+- Queue ingress is disabled by default and accepts only strict synthetic task envelopes.
+- The worker is a separate opt-in process; no worker is started by the FastAPI app.
+- No beneficiary PII, database credentials, service-role key, browser, messaging, or write-capable tools are exposed to agents.
+- No live provider, Telegram, donor/beneficiary message, or external side effect is enabled by this queue worker.
 
 ## Local development
-
-Python 3.10–3.13 is supported.
 
 ```bash
 cd services/ai-engine
@@ -33,27 +22,14 @@ pytest
 uvicorn jusoor_ai_engine.main:app --host 127.0.0.1 --port 8090
 ```
 
+## Queue runtime
+
+- `POST /v1/internal/ai-tasks` — private bearer-token endpoint, disabled until its flag, token, and dedicated producer DSN are configured.
+- `python -m jusoor_ai_engine.queue_worker` — separate worker process, disabled until its flag and dedicated worker DSN are configured.
+- Only synthetic `SYN-` references and six department codes are accepted.
+- Database connections assume separate NOLOGIN producer/worker roles with RLS; generic `service_role` is not used.
+- See `docs/AI_QUEUE_SERVER_CONNECTION.md` for the activation boundary.
+
 ## Optional CrewAI adapter
 
-Install `pip install -e ".[crewai]` only in an approved runtime. Configure `AI_ENGINE_ENABLED=true`, `AI_ENGINE_MODE=crewai`, `AI_ENGINE_API_TOKEN`, `LLM_MODEL`, and `LLM_API_KEY` through a private secret manager/environment—not Git. Provider usage may incur charges. Do not enable this until the provider, model, runtime, and budget are explicitly approved.
-
-CrewAI is imported lazily and receives no tools. The `multi_agent` role coordinates five sequential specialists (operations, data, response, oversight, reporting). Each stage receives the previous stage's findings; the crew has no database, browser, messaging, or write tools. This is an analysis-only workflow, not autonomous execution. Supabase access through a server-side policy gateway, durable audit trails, queues, and deployment remain separately gated phases.
-
-## API
-
-- `GET /health` — safe service status.
-- `POST /v1/tasks` — advisory task; requires `Authorization: Bearer <private-token>`. Use `role: "multi_agent"` to run the five-stage CrewAI workflow.
-
-Example request body:
-
-```json
-{
-  "role": "oversight",
-  "objective": "Review the proposed access-control matrix",
-  "context": {"scope": "high-level policy only"}
-}
-```
-
-## Phase boundaries
-
-This is a scaffold and testable adapter, not a deployed service and not yet connected to Jusoor V3 or Supabase. No PR is opened or merged by this change.
+CrewAI remains optional and disabled. Provider usage may incur charges and requires separate explicit approval. No provider calls are performed by the queue worker in this phase.
