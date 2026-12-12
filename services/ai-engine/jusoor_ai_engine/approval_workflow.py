@@ -8,6 +8,8 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 from typing import Literal, Protocol
 
+from .channel_sessions import AuthorizedChannelSession
+
 from pydantic import BaseModel, ConfigDict, Field
 
 from .authorization_policy import Action, Role, can_perform
@@ -90,6 +92,7 @@ class ApprovalRepository(Protocol):
     def enqueue_approved_execution(
         self, *, requester: ApprovalActor, action: Action,
         record_ref: str | None, intent_digest: str, now: datetime,
+        channel_session: AuthorizedChannelSession,
     ) -> ApprovalExecution | None: ...
 
 
@@ -181,18 +184,23 @@ class HumanApprovalService:
         return self._repository.consume_approval(
             requester=actor, action=action, record_ref=record_ref,
             intent_digest=digest, now=self._clock(),
+            channel_session=channel_session,
         )
 
     def enqueue_approved_execution(
         self, *, requester, organization_ref: str, action: Action,
         record_ref: str | None, message_text: str,
+        channel_session: AuthorizedChannelSession,
     ) -> ApprovalExecution | None:
         """Atomically consume an approval and create its durable outbox item."""
         if (
-            getattr(requester, "subject_ref", None) is None
+            not isinstance(channel_session, AuthorizedChannelSession)
+            or getattr(requester, "subject_ref", None) is None
             or requester.organization_ref != organization_ref
             or requester.membership_active is not True
             or requester.channel_binding_verified is not True
+            or channel_session.organization_ref != organization_ref
+            or channel_session.subject_ref != requester.subject_ref
         ):
             return None
         actor = ApprovalActor(
