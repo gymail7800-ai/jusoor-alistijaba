@@ -25,7 +25,9 @@ class AppealSubmission(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
     idempotency_key: str = Field(min_length=16, max_length=80, pattern=r"^[A-Za-z0-9_-]+$")
-    kind: AppealKind
+    # JSON clients submit enum values as strings; keep strict validation for
+    # the surrounding payload while allowing this bounded enum conversion.
+    kind: AppealKind = Field(strict=False)
     encrypted_details: EncryptedRegistrationEnvelope
 
 
