@@ -3,6 +3,12 @@
     const root = document.getElementById('jusoor-portal-v2');
     if (!root) return;
 
+    const SUPABASE_URL = 'https://qqblgfwujlvvngknaqow.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_DX-RX0_67fsD6Il4KBC_w_oZ2hHjuM';
+    const sb = (typeof window !== 'undefined' && window.supabase?.createClient)
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
+      : null;
+
     root.innerHTML = `
       <div class="card p-5 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
@@ -70,7 +76,7 @@
         </div>
         <div id="portalTab-staff" class="hidden space-y-3 text-xs">
           <div class="p-2.5 rounded-xl border border-indigo-200 bg-indigo-50 text-indigo-900">
-            لوحة مراجعة الموظفين (نموذج تجريبي محلي): كل طلب جديد يدخل بحالة <b>بانتظار المراجعة</b> ولا يُعتمد إلا بقرار بشري.
+            لوحة مراجعة الموظفين (نموذج تجريبي + ربط مباشر عند تسجيل الدخول): كل طلب جديد يدخل بحالة <b>بانتظار المراجعة</b> ولا يُعتمد إلا بقرار بشري.
           </div>
           <div id="p2StaffList" class="space-y-2.5"></div>
         </div>
@@ -176,39 +182,156 @@
 
     document.getElementById('p2PrevBtn')?.addEventListener('click', () => { if (currentStep > 1) { currentStep--; updateStepUI(); } });
     document.getElementById('p2NextBtn')?.addEventListener('click', () => { if (currentStep < 4) { currentStep++; updateStepUI(); } });
-    document.getElementById('p2SubmitBtn')?.addEventListener('click', () => {
+
+    document.getElementById('p2SubmitBtn')?.addEventListener('click', async () => {
+      const submitBtn = document.getElementById('p2SubmitBtn');
       const resBox = document.getElementById('p2SubmitResult');
-      if (!document.getElementById('p2Consent')?.checked) {
+      const consent = Boolean(document.getElementById('p2Consent')?.checked);
+      if (!consent) {
         if (resBox) { resBox.classList.remove('hidden'); resBox.textContent = 'يرجى تحديد مربع الموافقة قبل إرسال الطلب التجريبي.'; }
         return;
       }
-      const code = 'JSR-' + String(Math.floor(100000 + Math.random() * 900000));
-      const pin = String(Math.floor(1000 + Math.random() * 9000));
-      const rec = {
-        tracking_code: code, pin,
-        head_name: (document.getElementById('p2HeadName')?.value || '').trim() || 'مقدم طلب تجريبي',
-        phone: (document.getElementById('p2Phone')?.value || '').trim() || '770000000',
-        governorate: (document.getElementById('p2Gov')?.value || '').trim() || 'غير محدد',
-        camp: (document.getElementById('p2Camp')?.value || '').trim() || 'غير محدد',
-        members: collectMembers(), needs: collectNeeds(),
-        notes: (document.getElementById('p2Notes')?.value || '').trim(),
-        status: 'submitted', messages: []
-      };
-      const list = loadRecords();
-      list.unshift(rec);
-      saveRecords(list);
-      if (resBox) {
-        resBox.classList.remove('hidden');
-        resBox.textContent = 'تم حفظ الطلب التجريبي بنجاح. رقم المتابعة: ' + code + ' | رمز التحقق PIN: ' + pin + ' | الحالة: ' + STATUS_AR[rec.status];
+
+      const headName = (document.getElementById('p2HeadName')?.value || '').trim() || 'مقدم طلب تجريبي';
+      const phone = (document.getElementById('p2Phone')?.value || '').trim() || '770000000';
+      const governorate = (document.getElementById('p2Gov')?.value || '').trim() || 'غير محدد';
+      const camp = (document.getElementById('p2Camp')?.value || '').trim() || 'غير محدد';
+      const notes = (document.getElementById('p2Notes')?.value || '').trim();
+      const rawMembers = collectMembers();
+      const rawNeeds = collectNeeds();
+
+      const rpcMembers = rawMembers.map(m => ({
+        relation: m.relation,
+        age_group: m.age_group,
+        special_need: m.special_need === true || m.special_need === 'نعم'
+      }));
+      const rpcNeeds = rawNeeds.map(category => ({
+        category,
+        urgency: 'high',
+        details: ''
+      }));
+
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'جاري الإرسال...';
+      }
+
+      try {
+        if (sb) {
+          try {
+            const { data, error } = await sb.rpc('submit_displaced_request', {
+              p_head_name: headName,
+              p_phone: phone,
+              p_governorate: governorate,
+              p_district: camp,
+              p_camp: camp,
+              p_housing_type: 'camp',
+              p_priority_level: 'normal',
+              p_notes: notes,
+              p_consent: consent,
+              p_members: rpcMembers,
+              p_needs: rpcNeeds
+            });
+            const row = Array.isArray(data) ? data[0] : data;
+            if (!error && row && row.tracking_code && row.pin) {
+              const list = loadRecords();
+              list.unshift({
+                tracking_code: row.tracking_code,
+                pin: row.pin,
+                head_name: headName,
+                phone,
+                governorate,
+                camp,
+                members: rawMembers,
+                needs: rawNeeds,
+                notes,
+                status: row.status || 'submitted',
+                messages: []
+              });
+              saveRecords(list);
+              if (resBox) {
+                resBox.classList.remove('hidden');
+                resBox.textContent = 'تم إرسال الطلب بنجاح. رقم المتابعة: ' + row.tracking_code + ' | رمز التحقق PIN: ' + row.pin + ' | الحالة: ' + (STATUS_AR[row.status || 'submitted'] || row.status);
+              }
+              return;
+            }
+          } catch (_) {}
+        }
+
+        const code = 'JSR-' + String(Math.floor(100000 + Math.random() * 900000));
+        const pin = String(Math.floor(1000 + Math.random() * 9000));
+        const rec = {
+          tracking_code: code, pin,
+          head_name: headName,
+          phone,
+          governorate,
+          camp,
+          members: rawMembers,
+          needs: rawNeeds,
+          notes,
+          status: 'submitted',
+          messages: []
+        };
+        const list = loadRecords();
+        list.unshift(rec);
+        saveRecords(list);
+        if (resBox) {
+          resBox.classList.remove('hidden');
+          resBox.textContent = 'تم حفظ الطلب التجريبي محلياً بنجاح. رقم المتابعة: ' + code + ' | رمز التحقق PIN: ' + pin + ' | الحالة: ' + STATUS_AR[rec.status];
+        }
+      } finally {
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'إرسال الطلب التجريبي';
+        }
       }
     });
 
-    function renderTrack(code, pin) {
+    async function renderTrack(code, pin) {
       const out = document.getElementById('p2TrackOutput');
       if (!out) return;
-      const list = loadRecords();
-      const found = list.find(x => x.tracking_code === code && x.pin === pin);
       out.replaceChildren();
+
+      if (!code || !pin) {
+        const err = document.createElement('div');
+        err.className = 'p-3 rounded-xl border border-rose-200 bg-rose-50 text-rose-800';
+        err.textContent = 'يرجى إدخال رقم المتابعة ورمز التحقق.';
+        out.appendChild(err);
+        return;
+      }
+
+      let found = null;
+      let isLive = false;
+
+      if (sb) {
+        try {
+          const { data, error } = await sb.rpc('track_displaced_request', {
+            p_tracking_code: code,
+            p_pin: pin
+          });
+          const row = Array.isArray(data) ? data[0] : data;
+          if (!error && row && (row.tracking_code || row.status)) {
+            isLive = true;
+            found = {
+              tracking_code: row.tracking_code || code,
+              pin,
+              status: row.status || 'submitted',
+              governorate: row.governorate || 'غير محدد',
+              camp: row.camp || row.district || 'غير محدد',
+              needs: Array.isArray(row.needs)
+                ? row.needs.map(n => (typeof n === 'string' ? n : n?.category)).filter(Boolean)
+                : [],
+              messages: Array.isArray(row.messages) ? row.messages : []
+            };
+          }
+        } catch (_) {}
+      }
+
+      if (!found) {
+        const list = loadRecords();
+        found = list.find(x => x.tracking_code === code && x.pin === pin) || null;
+      }
+
       if (!found) {
         const err = document.createElement('div');
         err.className = 'p-3 rounded-xl border border-rose-200 bg-rose-50 text-rose-800';
@@ -216,6 +339,7 @@
         out.appendChild(err);
         return;
       }
+
       const card = document.createElement('div');
       card.className = 'p-3 rounded-xl border border-slate-200 bg-slate-50 space-y-2';
       const head = document.createElement('div');
@@ -223,29 +347,53 @@
       head.textContent = found.tracking_code + ' — ' + (STATUS_AR[found.status] || found.status);
       const meta = document.createElement('div');
       meta.className = 'text-slate-600';
-      meta.textContent = 'الموقع: ' + found.governorate + ' - ' + found.camp + ' | الاحتياجات: ' + (found.needs.join('، ') || 'غير محددة');
+      meta.textContent = 'الموقع: ' + found.governorate + ' - ' + found.camp + ' | الاحتياجات: ' + ((found.needs || []).join('، ') || 'غير محددة');
       const msgBox = document.createElement('div');
       msgBox.className = 'space-y-1';
       (found.messages || []).forEach(m => {
         const line = document.createElement('div');
         line.className = 'p-2 rounded-lg bg-white border border-slate-200';
-        line.textContent = (m.sender === 'staff' ? 'فريق المراجعة: ' : 'مقدم الطلب: ') + m.text;
+        const isStaff = m.sender === 'staff' || m.sender_role === 'staff';
+        line.textContent = (isStaff ? 'فريق المراجعة: ' : 'مقدم الطلب: ') + (m.text || m.message || m.body || '');
         msgBox.appendChild(line);
       });
       const replyRow = document.createElement('div');
       replyRow.className = 'flex gap-2 pt-1';
       const inp = document.createElement('input');
-      inp.type = 'text'; inp.placeholder = 'أرسل رداً لفريق المراجعة...';
+      inp.type = 'text';
+      inp.placeholder = 'أرسل رداً لفريق المراجعة...';
       inp.className = 'flex-1 p-2 rounded-lg border border-slate-200 bg-white';
       const btn = document.createElement('button');
-      btn.type = 'button'; btn.textContent = 'إرسال';
+      btn.type = 'button';
+      btn.textContent = 'إرسال';
       btn.className = 'px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-bold';
-      btn.addEventListener('click', () => {
+      btn.addEventListener('click', async () => {
         const txt = inp.value.trim();
         if (!txt) return;
-        found.messages.push({ sender: 'applicant', text: txt, at: new Date().toISOString().slice(0, 10) });
-        saveRecords(list);
-        renderTrack(code, pin);
+        btn.disabled = true;
+        try {
+          if (isLive && sb) {
+            const { error } = await sb.rpc('reply_displaced_request', {
+              p_tracking_code: code,
+              p_pin: pin,
+              p_message: txt
+            });
+            if (!error) {
+              await renderTrack(code, pin);
+              return;
+            }
+          }
+          const list = loadRecords();
+          const localItem = list.find(x => x.tracking_code === code && x.pin === pin);
+          if (localItem) {
+            localItem.messages = localItem.messages || [];
+            localItem.messages.push({ sender: 'applicant', text: txt, at: new Date().toISOString().slice(0, 10) });
+            saveRecords(list);
+          }
+          await renderTrack(code, pin);
+        } finally {
+          btn.disabled = false;
+        }
       });
       replyRow.append(inp, btn);
       card.append(head, meta, msgBox, replyRow);
@@ -261,11 +409,91 @@
       renderTrack((document.getElementById('p2TrackCode')?.value || '').trim().toUpperCase(), (document.getElementById('p2TrackPin')?.value || '').trim());
     });
 
-    function renderStaffList() {
+    async function renderStaffList() {
       const box = document.getElementById('p2StaffList');
       if (!box) return;
-      const list = loadRecords();
       box.replaceChildren();
+
+      let liveRows = null;
+      let hasSession = false;
+
+      if (sb) {
+        try {
+          const { data: sessionData } = await sb.auth.getSession();
+          hasSession = Boolean(sessionData?.session?.user);
+          if (hasSession) {
+            const { data, error } = await sb
+              .from('registration_requests')
+              .select('*, request_pii(*), family_members(*), request_needs(*)')
+              .order('created_at', { ascending: false });
+            if (!error && Array.isArray(data)) {
+              liveRows = data;
+            }
+          }
+        } catch (_) {}
+      }
+
+      if (Array.isArray(liveRows)) {
+        if (!liveRows.length) {
+          const empty = document.createElement('div');
+          empty.className = 'p-3 rounded-xl border border-slate-200 bg-white text-slate-600';
+          empty.textContent = 'لا توجد طلبات مسجلة في قاعدة البيانات حالياً.';
+          box.appendChild(empty);
+          return;
+        }
+        liveRows.forEach(item => {
+          const pii = Array.isArray(item.request_pii) ? item.request_pii[0] : item.request_pii;
+          const headName = pii?.head_name || item.head_name || 'غير محدد';
+          const gov = item.governorate || 'غير محدد';
+          const camp = item.camp || item.district || 'غير محدد';
+          const needs = (item.request_needs || []).map(n => n?.category || n).filter(Boolean);
+          const membersCount = item.family_members?.length || 0;
+
+          const card = document.createElement('div');
+          card.className = 'p-3 rounded-xl border border-slate-200 bg-white space-y-2';
+          const title = document.createElement('div');
+          title.className = 'font-extrabold text-slate-900';
+          title.textContent = (item.tracking_code || item.id) + ' | ' + headName + ' (' + (STATUS_AR[item.status] || item.status) + ')';
+          const info = document.createElement('div');
+          info.className = 'text-slate-600';
+          info.textContent = gov + ' - ' + camp + ' | أفراد: ' + membersCount + ' | احتياجات: ' + (needs.join('، ') || '—');
+          const actions = document.createElement('div');
+          actions.className = 'flex flex-wrap gap-1.5';
+          [['under_review', 'قيد المراجعة'], ['needs_info', 'طلب معلومات'], ['approved', 'اعتماد بشري'], ['rejected', 'رفض']].forEach(([st, label]) => {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 font-bold text-slate-700 hover:bg-emerald-50';
+            b.textContent = label;
+            b.addEventListener('click', async () => {
+              b.disabled = true;
+              try {
+                const noteText = st === 'needs_info' ? 'يرجى تحديث تفاصيل الاحتياج أو الموقع للمتابعة.' : '';
+                await sb.rpc('staff_review_displaced_request', {
+                  p_request_id: item.id,
+                  p_new_status: st,
+                  p_note: noteText
+                });
+                await renderStaffList();
+              } finally {
+                b.disabled = false;
+              }
+            });
+            actions.appendChild(b);
+          });
+          card.append(title, info, actions);
+          box.appendChild(card);
+        });
+        return;
+      }
+
+      if (sb && !hasSession) {
+        const notice = document.createElement('div');
+        notice.className = 'p-2.5 rounded-xl border border-amber-200 bg-amber-50 text-amber-800';
+        notice.textContent = 'لا توجد جلسة موظف موثقة حالياً؛ يتم عرض البيانات الاصطناعية المحلية من localStorage.';
+        box.appendChild(notice);
+      }
+
+      const list = loadRecords();
       list.forEach(item => {
         const card = document.createElement('div');
         card.className = 'p-3 rounded-xl border border-slate-200 bg-white space-y-2';
