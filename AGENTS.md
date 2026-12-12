@@ -9,6 +9,7 @@
 - `index.html`: Current RTL Arabic web application structure.
 - `assets/app.css`: Application styles extracted from the page.
 - `assets/app.js`: Application logic loaded as a classic script to preserve existing global handlers.
+- `assets/js/core.js`: Pure shared UI helpers; load before `assets/app.js`.
 - `assets/tailwind-config.js`: Tailwind configuration loaded immediately after the CDN script.
 - `tests/`: Node.js unit tests using synthetic fixtures.
 - `assets/js/portal-v2.js`: Registration portal behavior loaded by the main page.
