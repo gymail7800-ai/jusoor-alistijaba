@@ -1,7 +1,12 @@
 {
-  "updated_utc": "2026-12-11 23:52 UTC",
+  "updated_utc": "2026-12-12 22:39 UTC",
   "source": "ReliefWeb (Yemen)",
   "items": [
+    {
+      "title": "Yemen Humanitarian Fund First Standard and Reserve Allocations and CERF Rapid Response in 2026 (December 2026)",
+      "url": "https://reliefweb.int/report/yemen/yemen-humanitarian-fund-first-standard-and-reserve-allocations-and-cerf-rapid-response-2026-december-2026",
+      "published": "Sat, 12 Dec 2026 18:41:43 +0000"
+    },
     {
       "title": "How the Yemen Red Crescent Society and ICRC are partnering to strengthen emergency response across the country [EN/AR]",
       "url": "https://reliefweb.int/report/yemen/how-yemen-red-crescent-society-and-icrc-are-partnering-strengthen-emergency-response-across-country-enar",
@@ -26,11 +31,6 @@
       "title": "Yemen Emergency - UNHCR External Update #9 - 09 December 2026",
       "url": "https://reliefweb.int/report/yemen/yemen-emergency-unhcr-external-update-9-09-december-2026",
       "published": "Thu, 10 Dec 2026 06:03:11 +0000"
-    },
-    {
-      "title": "Conflict Escalation in Yemen - Situation Report #15 (Reporting period: 2–8 December 2026 | Issued: 9 December 2026)",
-      "url": "https://reliefweb.int/report/yemen/conflict-escalation-yemen-situation-report-15-reporting-period-2-8-december-2026-issued-9-december-2026",
-      "published": "Thu, 10 Dec 2026 00:17:57 +0000"
     }
   ]
 }
