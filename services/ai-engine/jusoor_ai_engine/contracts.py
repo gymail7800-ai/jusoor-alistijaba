@@ -1,7 +1,7 @@
 from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-AgentRole = Literal["operations", "data", "response", "oversight", "reporting", "multi_agent"]
+AgentRole = Literal["executive", "ux", "data", "partnerships", "response", "quality", "operations", "oversight", "reporting", "multi_agent"]
 
 
 class TaskRequest(BaseModel):

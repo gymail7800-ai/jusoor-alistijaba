@@ -15,7 +15,7 @@ def test_mock_never_writes():
 def test_multi_agent_mock_runs_all_stages_without_actions():
     result = run_mock(TaskRequest(role="multi_agent", objective="Review response workflow"))
     assert result.status == "simulated"
-    for role in ("operations", "data", "response", "oversight", "reporting"):
+    for role in ("executive", "ux", "data", "partnerships", "response", "quality"):
         assert role in result.summary
     assert result.writes_performed is False
     assert result.requires_human_approval is True
