@@ -7,6 +7,21 @@ from datetime import datetime, timedelta, timezone
 
 import psycopg
 import pytest
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+from uuid import uuid4
+
+from jusoor_ai_engine.channel_sessions import (
+    HmacUpstreamSessionHasher,
+    PostgresChannelSessionRepository,
+)
+from jusoor_ai_engine.gateway_bootstrap import (
+    GatewayRuntimeDependencies,
+    mount_gateway_runtime,
+)
+from jusoor_ai_engine.identity_lifecycle import HmacActorHasher
+from jusoor_ai_engine.postgres_identity_repository import PostgresIdentityRepository
+from jusoor_ai_engine.supabase_auth_middleware import PostgresTrustedIdentityResolver
 
 from jusoor_ai_engine.approval_workflow import (
     ApprovalActor,
@@ -1448,3 +1463,188 @@ def test_composed_api_rechecks_membership_after_suspension(approval_service):
         headers={"Authorization": "Bearer field-token"},
     )
     assert status.status_code == 404
+
+
+def test_postgres_gateway_ingress_to_approved_worker_is_composed_end_to_end(
+    approval_service,
+):
+    """Exercise web JWT adapter, durable session, approval, outbox and worker.
+
+    PostgreSQL roles and repositories are real; JWT verification, record access,
+    classification, and the final handler are synthetic test doubles. No network
+    provider, Telegram, ByteChef, or beneficiary data is involved.
+    """
+    service, _, _ = approval_service
+    bot_ref = "synthetic-web-" + uuid4().hex[:12]
+    jwt_session_ref = str(uuid4())
+    actor_hasher = HmacActorHasher(b"synthetic-actor-hmac-key-material-32")
+    session_hasher = HmacUpstreamSessionHasher(
+        b"synthetic-session-hmac-key-material-32"
+    )
+    actor_hash = actor_hasher.digest("web", bot_ref, REQUESTER)
+
+    with connect() as conn:
+        conn.execute(
+            """INSERT INTO public.channel_bindings
+               (organization_id, user_id, platform, bot_ref, actor_ref_hash,
+                status, activated_at, activated_by)
+               VALUES (%s, %s, 'web', %s, %s, 'active', %s, %s)""",
+            (ORG, REQUESTER, bot_ref, actor_hash, NOW, LEGACY_USER),
+        )
+
+    class SyntheticJwtVerifier:
+        def verify(self, token):
+            if token != "synthetic-supabase-access-token":
+                raise ValueError("invalid synthetic token")
+            return {
+                "sub": REQUESTER,
+                "session_id": jwt_session_ref,
+                "role": "authenticated",
+                "aud": "authenticated",
+                "iss": "https://synthetic.supabase.co/auth/v1",
+            }
+
+    def channel_session_connection():
+        conn = connect()
+        conn.execute("SET ROLE jusoor_channel_session")
+        return conn
+
+    session_repository = PostgresChannelSessionRepository(
+        channel_session_connection,
+        absolute_ttl=timedelta(hours=1),
+        idle_ttl=timedelta(minutes=20),
+        clock=lambda: NOW,
+    )
+    trusted_identity = PostgresTrustedIdentityResolver(
+        connection_factory=connect,
+        session_repository=session_repository,
+    )
+
+    memberships = PostgresIdentityRepository(
+        lambda: _role_connection_for_test("jusoor_identity_reader")
+    )
+
+    class PrincipalResolver:
+        def resolve_for_session(self, session):
+            found = [
+                item for item in memberships.list_for_subject(session.subject_ref)
+                if item.organization_ref == session.organization_ref and item.active
+            ]
+            all_active = [
+                item for item in memberships.list_for_subject(session.subject_ref)
+                if item.active
+            ]
+            if len(found) != 1 or len(all_active) != 1:
+                raise ValueError("exactly one active organization membership required")
+            return gateway_actor(session.subject_ref, found[0].role, session.organization_ref)
+
+    class RecordAccess:
+        def verify_access(self, principal, action, record_ref):
+            return (
+                principal.subject_ref == REQUESTER
+                and action == "submit_for_verification"
+                and record_ref == "synthetic-case-e2e"
+            )
+
+    class Classifier:
+        def classify_request(self, _principal, _action, _record_ref):
+            return "deidentified"
+
+    class NoExternalDispatch:
+        def __init__(self):
+            self.calls = []
+
+        def dispatch(self, **kwargs):
+            self.calls.append(kwargs)
+            raise AssertionError("approval-gated action must never dispatch inline")
+
+    dispatcher = NoExternalDispatch()
+    gateway = GatewayExecutionService(
+        principal_resolver=PrincipalResolver(),
+        record_access=RecordAccess(),
+        data_classification=Classifier(),
+        approvals=service,
+        dispatcher=dispatcher,
+    )
+    runtime = GatewayRuntimeDependencies(
+        verifier=SyntheticJwtVerifier(),
+        resolver=trusted_identity,
+        actor_hasher=actor_hasher,
+        session_hasher=session_hasher,
+        bot_ref=bot_ref,
+        execution_service=gateway,
+    )
+    app = FastAPI()
+    mount_gateway_runtime(app, runtime)
+
+    message = "Submit synthetic end-to-end case for reviewer"
+    pending = service.request(
+        actor(REQUESTER, "field_agent"),
+        "submit_for_verification",
+        "synthetic-case-e2e",
+        message,
+    )
+    service.approve(pending.approval_ref, actor(REVIEWER, "reviewer"))
+
+    response = TestClient(app).post(
+        "/internal/gateway/execute",
+        headers={"Authorization": "Bearer synthetic-supabase-access-token"},
+        json={
+            "intent": {
+                "organization_ref": ORG,
+                "action": "submit_for_verification",
+                "record_ref": "synthetic-case-e2e",
+            },
+            "message_text": message,
+        },
+    )
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["reason"] == "queued_for_execution"
+    assert body["execution_status"] == "queued"
+    assert body["executed"] is False
+    assert body["requires_human_approval"] is False
+    assert dispatcher.calls == []
+
+    with connect() as conn:
+        queued = conn.execute(
+            """SELECT channel_binding_id::text, channel_session_id::text, status
+               FROM public.gateway_execution_outbox WHERE approval_id = %s""",
+            (pending.approval_ref,),
+        ).fetchone()
+        assert queued is not None
+        assert queued[0] is not None and queued[1] is not None
+        assert queued[2] == "queued"
+        session_row = conn.execute(
+            "SELECT status FROM public.channel_sessions WHERE id = %s",
+            (queued[1],),
+        ).fetchone()
+        assert session_row == ("active",)
+
+    authorizer = PostgresExecutionAuthorizationGuard(
+        execution_authorizer_connection,
+        record_access=lambda _job: True,
+    )
+    worker = PostgresExecutionOutboxWorker(execution_worker_connection)
+    handler_calls = []
+
+    def synthetic_handler(job):
+        handler_calls.append(job)
+        assert job.channel_binding_ref == queued[0]
+        assert job.channel_session_ref == queued[1]
+        return ExecutionHandlerResult(
+            succeeded=True, result_ref="synthetic-e2e-result"
+        )
+
+    outcome = worker.process_one(
+        synthetic_handler, authorize=authorizer, now=NOW
+    )
+    assert outcome == "succeeded"
+    assert len(handler_calls) == 1
+    assert dispatcher.calls == []
+
+
+def _role_connection_for_test(role: str):
+    conn = connect()
+    conn.execute(f"SET ROLE {role}")
+    return conn
