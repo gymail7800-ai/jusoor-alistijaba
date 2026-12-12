@@ -133,3 +133,29 @@ it does not prove live Supabase/Render readiness.
 
 No production data, credentials, infrastructure, paid services, external
 dispatch, merge, or deployment are part of this mock POC.
+
+## Fresh authorization at worker time (2026-12-12)
+
+The PostgreSQL approval integration suite now also exercises the worker authorization
+guard after queueing. It changes the requester's membership to suspended, changes the
+approver's role to an ineligible role, and suspends the approver; in each case the
+worker records an authorization denial and does not invoke its handler. These tests
+run against the ephemeral PostgreSQL workflow and use synthetic identities only.
+
+**Remaining channel-binding limitation:** the current outbox row and ExecutionJob
+carry organization, requester, action, record, approval, and intent digest, but do
+not carry the originating channel_binding_id or channel_session_id. The worker
+authorization guard therefore rechecks current requester/approver membership and
+approval scope, but cannot yet recheck whether the exact originating channel binding
+or session was revoked after enqueue. The session repository separately enforces
+binding/session revocation when a new inbound event is authorized; that does not
+retroactively prove the queued job's original binding remains active.
+
+Do not treat the worker as fully authorized for live dispatch until a reviewed,
+versioned schema draft carries the originating binding/session references into the
+outbox, the approval enqueue contract supplies them from the verified session (never
+from request payload), the worker loads them into ExecutionJob, and the worker
+authorization guard checks both records are still active and match the same
+organization/user. Add denial tests for revoked binding, revoked session, expired
+session, and cross-tenant references before considering any live handler. No live
+migration or worker enablement is part of this change.
