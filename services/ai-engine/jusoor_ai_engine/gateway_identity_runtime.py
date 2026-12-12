@@ -10,6 +10,8 @@ from collections.abc import Callable, Mapping
 from typing import Any, Literal
 
 from .identity_lifecycle import HmacActorHasher
+from .channel_sessions import AuthorizedChannelSession
+from .gateway_policy import TrustedPrincipal
 from .identity_resolver import (
     ChannelContext,
     IdentityResolutionResult,
@@ -119,3 +121,42 @@ def build_postgres_gateway_identity_runtime(
         bindings=repository,
         actor_hasher=hasher,
     )
+
+
+
+class PostgresSessionPrincipalResolver:
+    """Resolve the active role for the organization bound to a trusted session.
+
+    A user may legitimately belong to multiple organizations. The authorized
+    channel session already identifies the organization selected by the verified
+    binding, so this adapter requires exactly one active membership in THAT
+    organization rather than globally requiring a single membership.
+    """
+
+    def __init__(self, memberships: Any) -> None:
+        if not callable(getattr(memberships, "list_for_subject", None)):
+            raise TypeError("a trusted membership repository is required")
+        self._memberships = memberships
+
+    def resolve_for_session(
+        self, session: AuthorizedChannelSession
+    ) -> TrustedPrincipal:
+        if not isinstance(session, AuthorizedChannelSession):
+            raise ValueError("trusted authorized channel session required")
+        records = self._memberships.list_for_subject(session.subject_ref)
+        scoped = [
+            item for item in records
+            if item.subject_ref == session.subject_ref
+            and item.organization_ref == session.organization_ref
+        ]
+        if len(scoped) != 1 or scoped[0].active is not True:
+            raise ValueError("active organization membership required")
+        membership = scoped[0]
+        return TrustedPrincipal(
+            subject_ref=session.subject_ref,
+            organization_ref=session.organization_ref,
+            role=membership.role,
+            authentication_method="supabase_jwt",
+            membership_active=True,
+            channel_binding_verified=True,
+        )
