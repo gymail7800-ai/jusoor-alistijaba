@@ -67,6 +67,11 @@ GRANT SELECT (id, organization_id, user_id, binding_id, status, platform,
               bot_ref, expires_at, idle_expires_at)
   ON TABLE public.channel_sessions TO jusoor_approval_service;
 
+-- PostgreSQL requires UPDATE privilege for SELECT ... FOR UPDATE row locks.
+-- The adapter locks these rows but never updates identity/binding/session columns.
+GRANT UPDATE (id) ON TABLE public.channel_bindings, public.channel_sessions
+  TO jusoor_approval_service;
+
 -- The worker authorizer can inspect only the status/scope fields required to
 -- validate the exact channel binding and session. It receives no write rights.
 GRANT SELECT (id, organization_id, user_id, status)
