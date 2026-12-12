@@ -207,8 +207,9 @@ def test_gateway_execution_uses_postgres_approval_and_outbox_atomically(approval
             raise AssertionError("approval-gated action must never dispatch inline")
 
     dispatcher = NoInlineDispatch()
+    principal_resolver = PrincipalResolver()
     gateway = GatewayExecutionService(
-        principal_resolver=PrincipalResolver(),
+        principal_resolver=principal_resolver,
         record_access=RecordAccess(),
         data_classification=Classifier(),
         approvals=service,
@@ -1525,18 +1526,27 @@ def test_postgres_gateway_ingress_to_approved_worker_is_composed_end_to_end(
     )
 
     class PrincipalResolver:
+        def __init__(self):
+            self.error = None
+
         def resolve_for_session(self, session):
-            found = [
-                item for item in memberships.list_for_subject(session.subject_ref)
-                if item.organization_ref == session.organization_ref and item.active
-            ]
-            all_active = [
-                item for item in memberships.list_for_subject(session.subject_ref)
-                if item.active
-            ]
-            if len(found) != 1 or len(all_active) != 1:
-                raise ValueError("exactly one active organization membership required")
-            return gateway_actor(session.subject_ref, found[0].role, session.organization_ref)
+            try:
+                rows = memberships.list_for_subject(session.subject_ref)
+                found = [
+                    item for item in rows
+                    if item.organization_ref == session.organization_ref and item.active
+                ]
+                all_active = [item for item in rows if item.active]
+                if len(found) != 1 or len(all_active) != 1:
+                    raise ValueError(
+                        "exactly one active organization membership required"
+                    )
+                return gateway_actor(
+                    session.subject_ref, found[0].role, session.organization_ref
+                )
+            except Exception as exc:
+                self.error = f"{type(exc).__name__}: {exc}"
+                raise
 
     class RecordAccess:
         def verify_access(self, principal, action, record_ref):
@@ -1599,6 +1609,7 @@ def test_postgres_gateway_ingress_to_approved_worker_is_composed_end_to_end(
         },
     )
     assert response.status_code == 200, response.text
+    assert principal_resolver.error is None, principal_resolver.error
     body = response.json()
     assert body["reason"] == "queued_for_execution"
     assert body["execution_status"] == "queued"
