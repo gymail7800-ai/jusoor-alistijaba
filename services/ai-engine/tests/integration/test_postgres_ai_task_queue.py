@@ -4,6 +4,7 @@ from uuid import uuid4
 
 import psycopg
 import pytest
+from psycopg.types.json import Jsonb
 
 from jusoor_ai_engine.postgres_ai_task_queue import PostgresAITaskQueueRepository
 
@@ -30,7 +31,7 @@ def insert_task(dsn, *, max_attempts=3):
                  (task_type,idempotency_key,payload,max_attempts)
                VALUES ('test.synthetic',%s,%s,%s)
                RETURNING id""",
-            (task_key, {"fixture": "synthetic", "case_ref": "SYN-QUEUE-001"}, max_attempts),
+            (task_key, Jsonb({"fixture": "synthetic", "case_ref": "SYN-QUEUE-001"}), max_attempts),
         ).fetchone()
     return row[0]
 
