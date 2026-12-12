@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-HTML = ROOT / "index.html"
+HTML = ROOT / "previews" / "v3-preview.html"
 README = ROOT / "README.md"
 
 
@@ -29,7 +29,7 @@ def main() -> None:
         "visible preview warning": ("نسخة تطوير ومعاينة معزولة", source),
         "production database disabled": ("const sb = null;", source),
         "preview-specific local storage": ("jusoor_response_v3_preview", source),
-        "README marks prototype status": ("V3 Preview / Prototype", readme),
+        "README marks prototype status": ("معاينة V3", readme),
     }
     for label, (needle, haystack) in required.items():
         if needle not in haystack:

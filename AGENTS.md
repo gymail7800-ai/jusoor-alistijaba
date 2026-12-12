@@ -7,8 +7,8 @@
 ## Repository Map
 
 - `index.html`: Current RTL Arabic web application entry point.
-- `portal-v2.js`: Registration portal behavior loaded by the main page.
-- `v3-preview.html`: Isolated experimental V3 interface; it is not the production application.
+- `assets/js/portal-v2.js`: Registration portal behavior loaded by the main page.
+- `previews/v3-preview.html`: Isolated experimental V3 interface; it is not the production application.
 - `bot/`: Telegram bot implementation. Never print subscriber records or personal data from its state files.
 - `crewai/`: AI agent orchestration and issue-processing code.
 - `services/ai-engine/`: Python service, contracts, and automated tests.
