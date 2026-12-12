@@ -38,10 +38,10 @@ class AITaskWorker:
             return "empty"
         handler = self._handlers.get(task.task_type)
         if handler is None or task.payload.get("data_classification") != "synthetic":
-            changed = self._repository.retry(
+            changed = self._repository.dead_letter(
                 task.task_id, task.lease_token, self._worker_ref, "invalid_task"
             )
-            return "dead_letter" if changed == "dead_letter" else "blocked"
+            return "dead_letter" if changed else "lease_lost"
         try:
             result_ref = handler(task)
             if not isinstance(result_ref, str) or not result_ref or len(result_ref) > 180:
