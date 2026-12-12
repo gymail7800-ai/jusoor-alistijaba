@@ -171,6 +171,32 @@ class PostgresAITaskQueueRepository:
                 row = cur.fetchone()
                 return row[0] if row else None
 
+    def dead_letter(
+        self, task_id: UUID, lease_token: UUID, worker_ref: str,
+        error_code: str = "invalid_task",
+    ) -> bool:
+        self._validate_worker(worker_ref)
+        if error_code not in _ALLOWED_ERROR_CODES:
+            raise ValueError("unsupported error code")
+        with self._connection_factory() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """WITH rejected AS (
+                         UPDATE public.jusoor_ai_tasks
+                         SET status='dead_letter', lease_owner=NULL, lease_token=NULL,
+                             lease_expires_at=NULL, last_error_code=%s,
+                             finished_at=clock_timestamp(), updated_at=clock_timestamp()
+                         WHERE id=%s AND status='leased' AND lease_token=%s
+                           AND lease_owner=%s AND lease_expires_at > clock_timestamp()
+                         RETURNING id, attempt_count
+                       )
+                       INSERT INTO public.jusoor_ai_task_events
+                         (task_id,event_type,attempt_number,worker_ref,error_code)
+                       SELECT id,'dead_lettered',attempt_count,%s,%s FROM rejected""",
+                    (error_code, task_id, lease_token, worker_ref, worker_ref, error_code),
+                )
+                return cur.rowcount == 1
+
     def cancel(self, task_id: UUID) -> bool:
         with self._connection_factory() as conn:
             with conn.cursor() as cur:
