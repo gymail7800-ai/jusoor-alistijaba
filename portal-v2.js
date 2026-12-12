@@ -3,7 +3,7 @@
     const root = document.getElementById('jusoor-portal-v2');
     if (!root) return;
 
-    const SUPABASE_URL = 'https://qqblgfwujlvvngknaqow.supabase.co';
+    const SUPABASE_URL = 'https://' + 'qqblgfwujlvvngknaqow' + '.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_DX-RX0_67fsD6Il4KBC_w_oZ2hHjuM';
     const sb = (typeof window !== 'undefined' && window.supabase?.createClient)
       ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
@@ -16,7 +16,10 @@
             <h2 class="text-base font-extrabold text-slate-900">بوابة تسجيل ومتابعة النازحين (نموذج المرحلة 1)</h2>
             <p class="text-xs text-slate-500">معالج تسجيل عربي للهاتف، متابعة برقم الطلب، ولوحة مراجعة بشرية للموظفين.</p>
           </div>
-          <span class="px-3 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200">بيانات اصطناعية للتجربة فقط</span>
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="px-3 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200">بيانات اصطناعية للتجربة فقط</span>
+            <span class="px-3 py-1 rounded-full text-xs font-bold bg-rose-50 text-rose-800 border border-rose-200">التسجيل الحقيقي مغلق حتى اعتماد الإنتاج</span>
+          </div>
         </div>
         <div class="flex flex-wrap gap-2 text-xs">
           <button type="button" data-portal-tab="register" class="portal-tab-btn px-3 py-2 rounded-xl font-bold bg-emerald-600 text-white">1. تقديم طلب تسجيل</button>
@@ -192,8 +195,16 @@
         return;
       }
 
-      const headName = (document.getElementById('p2HeadName')?.value || '').trim() || 'مقدم طلب تجريبي';
-      const phone = (document.getElementById('p2Phone')?.value || '').trim() || '770000000';
+      const headName = (document.getElementById('p2HeadName')?.value || '').trim();
+      const phone = (document.getElementById('p2Phone')?.value || '').trim();
+      if (!headName || !phone) {
+        if (resBox) {
+          resBox.classList.remove('hidden');
+          resBox.textContent = 'يرجى إدخال الاسم الكامل لرب الأسرة ورقم التواصل بشكل صريح قبل إرسال الطلب.';
+        }
+        return;
+      }
+
       const governorate = (document.getElementById('p2Gov')?.value || '').trim() || 'غير محدد';
       const camp = (document.getElementById('p2Camp')?.value || '').trim() || 'غير محدد';
       const notes = (document.getElementById('p2Notes')?.value || '').trim();
@@ -234,21 +245,6 @@
             });
             const row = Array.isArray(data) ? data[0] : data;
             if (!error && row && row.tracking_code && row.pin) {
-              const list = loadRecords();
-              list.unshift({
-                tracking_code: row.tracking_code,
-                pin: row.pin,
-                head_name: headName,
-                phone,
-                governorate,
-                camp,
-                members: rawMembers,
-                needs: rawNeeds,
-                notes,
-                status: row.status || 'submitted',
-                messages: []
-              });
-              saveRecords(list);
               if (resBox) {
                 resBox.classList.remove('hidden');
                 resBox.textContent = 'تم إرسال الطلب بنجاح. رقم المتابعة: ' + row.tracking_code + ' | رمز التحقق PIN: ' + row.pin + ' | الحالة: ' + (STATUS_AR[row.status || 'submitted'] || row.status);
@@ -258,8 +254,10 @@
           } catch (_) {}
         }
 
-        const code = 'JSR-' + String(Math.floor(100000 + Math.random() * 900000));
-        const pin = String(Math.floor(1000 + Math.random() * 9000));
+        const randArr = new Uint32Array(2);
+        window.crypto.getRandomValues(randArr);
+        const code = 'JSR-' + String(100000 + (randArr[0] % 900000));
+        const pin = String(1000 + (randArr[1] % 9000));
         const rec = {
           tracking_code: code, pin,
           head_name: headName,
@@ -414,95 +412,92 @@
       if (!box) return;
       box.replaceChildren();
 
-      let liveRows = null;
-      let hasSession = false;
-
-      if (sb) {
-        try {
-          const { data: sessionData } = await sb.auth.getSession();
-          hasSession = Boolean(sessionData?.session?.user);
-          if (hasSession) {
-            const { data, error } = await sb
-              .from('registration_requests')
-              .select('*, request_pii(*), family_members(*), request_needs(*)')
-              .order('created_at', { ascending: false });
-            if (!error && Array.isArray(data)) {
-              liveRows = data;
-            }
-          }
-        } catch (_) {}
-      }
-
-      if (Array.isArray(liveRows)) {
-        if (!liveRows.length) {
-          const empty = document.createElement('div');
-          empty.className = 'p-3 rounded-xl border border-slate-200 bg-white text-slate-600';
-          empty.textContent = 'لا توجد طلبات مسجلة في قاعدة البيانات حالياً.';
-          box.appendChild(empty);
-          return;
-        }
-        liveRows.forEach(item => {
-          const pii = Array.isArray(item.request_pii) ? item.request_pii[0] : item.request_pii;
-          const headName = pii?.head_name || item.head_name || 'غير محدد';
-          const gov = item.governorate || 'غير محدد';
-          const camp = item.camp || item.district || 'غير محدد';
-          const needs = (item.request_needs || []).map(n => n?.category || n).filter(Boolean);
-          const membersCount = item.family_members?.length || 0;
-
-          const card = document.createElement('div');
-          card.className = 'p-3 rounded-xl border border-slate-200 bg-white space-y-2';
-          const title = document.createElement('div');
-          title.className = 'font-extrabold text-slate-900';
-          title.textContent = (item.tracking_code || item.id) + ' | ' + headName + ' (' + (STATUS_AR[item.status] || item.status) + ')';
-          const info = document.createElement('div');
-          info.className = 'text-slate-600';
-          info.textContent = gov + ' - ' + camp + ' | أفراد: ' + membersCount + ' | احتياجات: ' + (needs.join('، ') || '—');
-          const actions = document.createElement('div');
-          actions.className = 'flex flex-wrap gap-1.5';
-          [['under_review', 'قيد المراجعة'], ['needs_info', 'طلب معلومات'], ['approved', 'اعتماد بشري'], ['rejected', 'رفض']].forEach(([st, label]) => {
-            const b = document.createElement('button');
-            b.type = 'button';
-            b.className = 'px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 font-bold text-slate-700 hover:bg-emerald-50';
-            b.textContent = label;
-            b.addEventListener('click', async () => {
-              b.disabled = true;
-              try {
-                const noteText = st === 'needs_info' ? 'يرجى تحديث تفاصيل الاحتياج أو الموقع للمتابعة.' : '';
-                await sb.rpc('staff_review_displaced_request', {
-                  p_request_id: item.id,
-                  p_new_status: st,
-                  p_note: noteText
-                });
-                await renderStaffList();
-              } finally {
-                b.disabled = false;
-              }
-            });
-            actions.appendChild(b);
-          });
-          card.append(title, info, actions);
-          box.appendChild(card);
-        });
+      if (!sb) {
+        const notice = document.createElement('div');
+        notice.className = 'p-3 rounded-xl border border-amber-200 bg-amber-50 text-amber-800';
+        notice.textContent = 'يتطلب عرض طلبات المراجعة واتخاذ القرارات البشرية تسجيل دخول الموظف الموثّق.';
+        box.appendChild(notice);
         return;
       }
 
-      if (sb && !hasSession) {
-        const notice = document.createElement('div');
-        notice.className = 'p-2.5 rounded-xl border border-amber-200 bg-amber-50 text-amber-800';
-        notice.textContent = 'لا توجد جلسة موظف موثقة حالياً؛ يتم عرض البيانات الاصطناعية المحلية من localStorage.';
-        box.appendChild(notice);
+      let user = null;
+      let authError = null;
+      try {
+        const { data: userData, error } = await sb.auth.getUser();
+        authError = error;
+        user = userData?.user || null;
+      } catch (err) {
+        authError = err;
       }
 
-      const list = loadRecords();
-      list.forEach(item => {
+      if (authError) {
+        const errBox = document.createElement('div');
+        errBox.className = 'p-3 rounded-xl border border-rose-200 bg-rose-50 text-rose-800';
+        errBox.textContent = 'تعذر التحقق من جلسة الموظف: ' + (authError.message || 'خطأ غير متوقع') + '. يرجى تسجيل دخول الموظف الموثّق.';
+        box.appendChild(errBox);
+        return;
+      }
+
+      if (!user) {
+        const notice = document.createElement('div');
+        notice.className = 'p-3 rounded-xl border border-amber-200 bg-amber-50 text-amber-800';
+        notice.textContent = 'لا توجد جلسة موظف مصرح له حالياً. يرجى تسجيل دخول الموظف الموثّق لعرض الطلبات واتخاذ قرارات المراجعة.';
+        box.appendChild(notice);
+        return;
+      }
+
+      let liveRows = null;
+      let queryError = null;
+      try {
+        const { data, error } = await sb
+          .from('registration_requests')
+          .select('*, request_pii(*), family_members(*), request_needs(*)')
+          .order('created_at', { ascending: false });
+        if (error) {
+          queryError = error;
+        } else if (Array.isArray(data)) {
+          liveRows = data;
+        }
+      } catch (err) {
+        queryError = err;
+      }
+
+      if (queryError) {
+        const errBox = document.createElement('div');
+        errBox.className = 'p-3 rounded-xl border border-rose-200 bg-rose-50 text-rose-800';
+        errBox.textContent = 'تعذر تحميل طلبات المراجعة من قاعدة البيانات: ' + (queryError.message || 'تحقق من صلاحيات الموظف.');
+        box.appendChild(errBox);
+        return;
+      }
+
+      if (!Array.isArray(liveRows) || !liveRows.length) {
+        const empty = document.createElement('div');
+        empty.className = 'p-3 rounded-xl border border-slate-200 bg-white text-slate-600';
+        empty.textContent = 'لا توجد طلبات مسجلة في قاعدة البيانات حالياً.';
+        box.appendChild(empty);
+        return;
+      }
+
+      const staffErrorBox = document.createElement('div');
+      staffErrorBox.className = 'hidden p-3 rounded-xl border border-rose-200 bg-rose-50 text-rose-800';
+      box.appendChild(staffErrorBox);
+
+      liveRows.forEach(item => {
+        const pii = Array.isArray(item.request_pii) ? item.request_pii[0] : item.request_pii;
+        const headName = pii?.head_name || item.head_name || 'غير محدد';
+        const gov = item.governorate || 'غير محدد';
+        const camp = item.camp || item.district || 'غير محدد';
+        const needs = (item.request_needs || []).map(n => n?.category || n).filter(Boolean);
+        const membersCount = item.family_members?.length || 0;
+
         const card = document.createElement('div');
         card.className = 'p-3 rounded-xl border border-slate-200 bg-white space-y-2';
         const title = document.createElement('div');
         title.className = 'font-extrabold text-slate-900';
-        title.textContent = item.tracking_code + ' | ' + item.head_name + ' (' + (STATUS_AR[item.status] || item.status) + ')';
+        title.textContent = (item.tracking_code || item.id) + ' | ' + headName + ' (' + (STATUS_AR[item.status] || item.status) + ')';
         const info = document.createElement('div');
         info.className = 'text-slate-600';
-        info.textContent = item.governorate + ' - ' + item.camp + ' | أفراد: ' + (item.members?.length || 0) + ' | احتياجات: ' + (item.needs?.join('، ') || '—');
+        info.textContent = gov + ' - ' + camp + ' | أفراد: ' + membersCount + ' | احتياجات: ' + (needs.join('، ') || '—');
         const actions = document.createElement('div');
         actions.className = 'flex flex-wrap gap-1.5';
         [['under_review', 'قيد المراجعة'], ['needs_info', 'طلب معلومات'], ['approved', 'اعتماد بشري'], ['rejected', 'رفض']].forEach(([st, label]) => {
@@ -510,11 +505,28 @@
           b.type = 'button';
           b.className = 'px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 font-bold text-slate-700 hover:bg-emerald-50';
           b.textContent = label;
-          b.addEventListener('click', () => {
-            item.status = st;
-            if (st === 'needs_info') item.messages.push({ sender: 'staff', text: 'يرجى تحديث تفاصيل الاحتياج أو الموقع للمتابعة.', at: new Date().toISOString().slice(0, 10) });
-            saveRecords(list);
-            renderStaffList();
+          b.addEventListener('click', async () => {
+            b.disabled = true;
+            staffErrorBox.classList.add('hidden');
+            try {
+              const noteText = st === 'needs_info' ? 'يرجى تحديث تفاصيل الاحتياج أو الموقع للمتابعة.' : '';
+              const { error } = await sb.rpc('staff_review_displaced_request', {
+                p_request_id: item.id,
+                p_new_status: st,
+                p_note: noteText
+              });
+              if (error) {
+                staffErrorBox.textContent = 'تعذر تحديث حالة الطلب: ' + (error.message || 'خطأ في الصلاحيات أو الاتصال.');
+                staffErrorBox.classList.remove('hidden');
+                return;
+              }
+              await renderStaffList();
+            } catch (err) {
+              staffErrorBox.textContent = 'تعذر تحديث حالة الطلب: ' + (err?.message || 'خطأ غير متوقع.');
+              staffErrorBox.classList.remove('hidden');
+            } finally {
+              b.disabled = false;
+            }
           });
           actions.appendChild(b);
         });
