@@ -42,6 +42,9 @@ jobs:
           tests/test_autonomous_core.py
           tests/test_registration_api.py
           tests/test_registration_appeals_api.py
+          tests/test_queue_connection.py
+          tests/test_queue_producer_validation.py
+          tests/test_ai_task_worker.py
         env:
           AI_ENGINE_ENABLED: "false"
           AI_ENGINE_MODE: "mock"
@@ -68,16 +71,20 @@ jobs:
           PGPASSWORD: postgres
         run: |
           psql -h localhost -U postgres -d jusoor_test -v ON_ERROR_STOP=1 -c "CREATE ROLE anon NOLOGIN; CREATE ROLE authenticated NOLOGIN; CREATE ROLE service_role NOLOGIN;"
-      - name: Apply AI task queue migration to disposable PostgreSQL
+      - name: Apply AI task queue migrations to disposable PostgreSQL
         env:
           PGPASSWORD: postgres
         run: |
           psql -h localhost -U postgres -d jusoor_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261212000100_jusoor_ai_task_queue.sql
-      - name: Verify queue security contract
+          psql -h localhost -U postgres -d jusoor_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261212000200_harden_ai_task_queue_roles.sql
+          psql -h localhost -U postgres -d jusoor_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261212000300_queue_producer_returning_id.sql
+      - name: Verify queue security contracts
         env:
           PGPASSWORD: postgres
         run: |
           psql -h localhost -U postgres -d jusoor_test -v ON_ERROR_STOP=1 -f supabase/tests/jusoor_ai_task_queue_contract.sql
+          psql -h localhost -U postgres -d jusoor_test -v ON_ERROR_STOP=1 -f supabase/tests/jusoor_ai_task_queue_role_security.sql
+          psql -h localhost -U postgres -d jusoor_test -v ON_ERROR_STOP=1 -f supabase/tests/jusoor_ai_task_queue_producer_security.sql
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
@@ -90,4 +97,4 @@ jobs:
         working-directory: services/ai-engine
         env:
           JUSOOR_TEST_DSN: postgresql://postgres:postgres@localhost:5432/jusoor_test
-        run: python -m pytest -q tests/integration/test_postgres_ai_task_queue.py
+        run: python -m pytest -q tests/integration/test_postgres_ai_task_queue.py tests/integration/test_postgres_ai_task_queue_runtime.py
