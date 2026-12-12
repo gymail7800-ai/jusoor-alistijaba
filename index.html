@@ -1,735 +1,109 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5">
-<meta name="theme-color" content="#0f4c5c">
-<link rel="manifest" href="./manifest.json">
-<title>جسور الاستجابة V3 | بيئة التطوير والمعاينة</title>
-<link rel="preconnect" href="https://cdn.tailwindcss.com">
-<script src="https://cdn.tailwindcss.com"></script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#123f4a">
+<meta name="description" content="بوابة جسور للتسجيل عن بُعد وطلب المساعدة">
+<title>جسور | التسجيل عن بُعد</title>
 <style>
-  html, body { max-width:100%; overflow-x:hidden; }
-  *, *::before, *::after { box-sizing:border-box; }
-  button, input, select, textarea, a { touch-action:manipulation; }
-  button, .btn, .tab-btn { min-height:44px; }
-  input, select, textarea { min-height:44px; max-width:100%; }
-  table { width:100%; table-layout:fixed; overflow-wrap:anywhere; }
-  img, svg { max-width:100%; }
-  body { font-family: 'Tajawal', system-ui, sans-serif; background:#f1f5f4; }
-  .tab-btn.active { background:#0f4c5c; color:#fff; box-shadow:0 4px 12px rgba(15,76,92,.3); }
-  .card { background:#fff; border-radius:1rem; box-shadow:0 1px 3px rgba(0,0,0,.08); border:1px solid #e5ece9; }
-  input, select, textarea { font-family:inherit; }
-  .inp { width:100%; border:1px solid #cbd5d1; border-radius:.65rem; padding:.6rem .75rem; background:#fff; font-size:15px; }
-  .inp:focus { outline:none; border-color:#0f4c5c; box-shadow:0 0 0 3px rgba(15,76,92,.15); }
-  .lbl { display:block; font-size:13px; font-weight:700; color:#334155; margin-bottom:.3rem; }
-  .btn { border-radius:.7rem; padding:.65rem 1rem; font-weight:700; font-size:15px; transition:.15s; }
-  .btn:active { transform:scale(.97); }
-  .offer-opt { border:2px solid #e2e8f0; border-radius:.8rem; padding:.7rem; cursor:pointer; display:block; }
-  .offer-opt.sel { border-color:#0f766e; background:#f0fdfa; }
-  .shake { animation:shake .4s; }
-  @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-6px)} 75%{transform:translateX(6px)} }
-  #toast { transition: all .3s; }
-  .cert-border { border:6px double #0f4c5c; }
-  .cert-bg { background: radial-gradient(circle at 50% 50%, rgba(15,76,92,.05), transparent 60%), #fffdf7; }
-  @media print {
-    @page { size: A4; margin: 10mm; }
-    html, body { background:#fff !important; }
-    #app, #toast, .no-print { display:none !important; }
-    #certModal { position:static !important; display:block !important; background:none !important; padding:0 !important; overflow:visible !important; }
-    #certModal .modal-box { box-shadow:none !important; max-height:none !important; overflow:visible !important; margin:0 !important; width:100% !important; max-width:none !important; border-radius:0 !important; }
-    * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-  }
+:root{font-family:Tahoma,Arial,sans-serif;color:#17343a;background:#f3f7f6;font-synthesis:none}
+*{box-sizing:border-box}body{margin:0;min-width:320px}button,input,select,textarea{font:inherit}
+header{background:linear-gradient(135deg,#123f4a,#16766d);color:#fff;padding:26px 18px 34px}
+.wrap{width:min(760px,100% - 28px);margin:auto}
+.brand{font-size:13px;font-weight:700;opacity:.85;letter-spacing:.04em}
+h1{font-size:clamp(25px,6vw,36px);margin:9px 0}.lead{line-height:1.9;max-width:610px;margin:0;color:#e1f2ef}
+main{margin:-16px auto 36px;position:relative}.notice{background:#fff8e8;border:1px solid #f0d69a;color:#694b12;padding:13px 15px;border-radius:13px;line-height:1.8;font-size:13px;margin-bottom:14px}
+.card{background:white;border:1px solid #e0e9e6;border-radius:18px;padding:clamp(16px,4vw,27px);box-shadow:0 8px 26px #123f4a0c}
+.step{display:flex;align-items:center;gap:9px;color:#16766d;font-size:13px;font-weight:700;margin-bottom:10px}
+h2{font-size:21px;margin:0 0 7px}.hint{font-size:13px;color:#607579;line-height:1.8;margin:0 0 20px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.field{min-width:0}.wide{grid-column:1/-1}
+label,.legend{display:block;font-size:14px;font-weight:700;margin-bottom:7px}
+input,select,textarea{width:100%;border:1px solid #cbd9d5;border-radius:10px;padding:12px;background:#fff;color:#17343a;min-height:47px}
+textarea{min-height:90px;resize:vertical}input:focus,select:focus,textarea:focus{outline:3px solid #16766d22;border-color:#16766d}
+small{display:block;color:#718286;font-size:11px;line-height:1.7;margin-top:5px}
+.req{color:#b42318}.choices{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.choice{display:flex;gap:9px;align-items:center;border:1px solid #dce7e3;border-radius:10px;padding:11px;font-size:13px;min-height:48px}
+.choice input{width:18px;min-height:18px;height:18px;accent-color:#16766d}
+.consent{display:flex;align-items:flex-start;gap:10px;background:#f3f8f6;padding:13px;border-radius:11px;font-size:13px;line-height:1.8}
+.consent input{width:19px;height:19px;min-height:19px;margin-top:3px;accent-color:#16766d;flex:none}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
+button{border:0;border-radius:11px;padding:13px 18px;font-weight:700;cursor:pointer;min-height:48px}
+.primary{background:#12665f;color:white;flex:1}.secondary{background:#eaf1ef;color:#31545a}
+.result{display:none;margin-top:16px;border-radius:12px;padding:14px;line-height:1.8;font-size:13px}
+.result.show{display:block}.result.info{background:#eef6ff;color:#244c70;border:1px solid #c9def5}.result.err{background:#fff0ef;color:#8b2b25;border:1px solid #f2c7c2}
+footer{text-align:center;color:#718286;font-size:12px;line-height:1.8;padding:0 12px 28px}
+@media(max-width:540px){.grid,.choices{grid-template-columns:1fr}.wide{grid-column:auto}.actions button{width:100%}}
 </style>
 </head>
-<body class="text-slate-800">
-
-<div id="app" class="max-w-5xl mx-auto px-3 pb-24">
-
-  <!-- الترويسة -->
-  <header class="pt-4 pb-3">
-    <div class="rounded-2xl p-4 text-white" style="background:linear-gradient(135deg,#0f4c5c,#0f766e);">
-      <div class="flex items-start justify-between gap-2">
-        <div>
-          <h1 class="text-2xl font-extrabold">جسور الاستجابة <span class="text-xs bg-amber-400 text-slate-900 rounded-full px-2 py-0.5 align-middle">V3 Preview</span></h1>
-          <p class="text-sm opacity-90 mt-1">منصة ميدانية لربط الفجوات الإنسانية الموثّقة بالمانحين والموردين المحليين بشفافية كاملة</p>
-        </div>
-        <button style="display:none" data-old-reset="1" class="btn bg-white/15 hover:bg-white/25 text-xs whitespace-nowrap">↺ إعادة البيانات التجريبية</button>
-      </div>
-      <div class="flex flex-wrap items-center justify-between gap-2 mt-3 pt-2 border-t border-white/15"><div id="authBar" class="flex flex-wrap items-center gap-2"></div><button onclick="openNotifModal()" class="relative px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-xs font-bold flex items-center gap-1.5"><span>🔔</span><span>الإشعارات</span><span id="notifBadge" class="hidden px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-[10px]">0</span></button></div><div id="stats" class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-4"></div>
-    </div>
-  </header>
-
-  <section class="mb-4 rounded-xl border border-amber-300 bg-amber-50 p-3 text-amber-950" role="alert">
-    <div class="font-extrabold text-sm">⚠️ نسخة تطوير ومعاينة معزولة — V3</div>
-    <p class="mt-1 text-xs leading-6">هذه نسخة اختبار محلية: لا تتصل بقاعدة بيانات الإنتاج ولا تزامن البيانات سحابياً. جميع السجلات المعروضة أمثلة اصطناعية بأسماء ومواقع افتراضية وليست حالات إنسانية حقيقية. لا تُدخل بيانات مستفيدين حقيقية أو معلومات مالية أو إحداثيات حساسة. تسجيل الدخول والصلاحيات تجريبية وليست حماية أمنية معتمدة.</p>
-  </section>
-
-  <!-- التبويبات -->
-  <nav class="flex flex-wrap gap-2 mb-4 sticky top-0 z-20 py-2" style="background:#f1f5f4;">
-    <button class="tab-btn flex-1 btn bg-white text-slate-700 text-sm" data-tab="donor" onclick="switchTab('donor')">🤝 المانح / الشريك</button>
-    <button class="tab-btn flex-1 btn bg-white text-slate-700 text-sm" data-tab="field" onclick="switchTab('field')">📍 المندوب الميداني</button>
-    <button class="tab-btn flex-1 btn bg-white text-slate-700 text-sm" data-tab="log" onclick="switchTab('log')">📜 سجل الشفافية</button>
-  <button id="tabAdminBtn" onclick="switchTab('admin')" data-tab="admin" class="hidden tab-btn flex-1 btn bg-white text-slate-700 text-sm">⚙️ لوحة المدير</button></nav><div id="readonlyBanner" class="hidden mb-3 px-4 py-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex flex-wrap items-center justify-between gap-2"><span>👁️ <b>وضع العرض للزوار (قراءة فقط):</b> يمكنك التصفح والمعاينة فقط. للتعديل أو التمويل أو إضافة فجوة يرجى تسجيل الدخول.</span><button onclick="openLoginModal()" class="px-3 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold">تسجيل الدخول</button></div>
-
-  <main>
-    <section id="view-donor" class="view hidden"></section>
-    <section id="view-field" class="view hidden"></section>
-    <section id="view-log" class="view hidden"></section>
-  <section id="view-admin" class="view hidden space-y-4"></section></main><div id="loginModal" aria-hidden="true" class="hidden fixed inset-0 z-50 bg-black/60 items-center justify-center p-4"><div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4"><div class="flex items-center justify-between border-b pb-2"><h3 class="font-extrabold text-base text-emerald-900">🔐 تسجيل الدخول</h3><button onclick="closeLoginModal()" class="text-slate-400 hover:text-slate-700 font-bold">✕</button></div><form onsubmit="doLogin(event)" class="space-y-3"><div><label class="block text-xs font-bold text-slate-700 mb-1">رقم الهاتف (للمندوب) أو كود المانح أو admin</label><input id="loginUser" required placeholder="مثال: 770112233 أو DONOR-01 أو admin" class="w-full border rounded-xl p-2.5 text-sm" dir="ltr"></div><div><label class="block text-xs font-bold text-slate-700 mb-1">كلمة المرور</label><input id="loginPass" type="password" required placeholder="••••" class="w-full border rounded-xl p-2.5 text-sm" dir="ltr"></div><p id="loginErr" class="hidden text-xs text-rose-600 font-bold"></p><div class="flex gap-2 pt-1"><button type="submit" class="flex-1 btn bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-bold">دخول</button><button type="button" onclick="closeLoginModal()" class="btn bg-slate-100 text-slate-700 text-sm">إلغاء</button></div></form><p class="text-[11px] text-slate-400 border-t pt-2">حسابات تجريبية: مندوب (770112233 / 1234) • مانح (DONOR-01 / 1234) • مدير (admin / 2026)</p></div></div><div id="notifModal" aria-hidden="true" class="hidden fixed inset-0 z-50 bg-black/60 items-center justify-center p-4"><div class="bg-white rounded-2xl max-w-lg w-full p-5 shadow-2xl space-y-3"><div class="flex items-center justify-between border-b pb-2"><h3 class="font-extrabold text-base text-emerald-900">🔔 سجل الإشعارات والتنبيهات</h3><div class="flex items-center gap-2"><button onclick="markAllNotifsRead()" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">تحديد الكل كمقروء</button><button onclick="closeNotifModal()" class="text-slate-400 hover:text-slate-700 font-bold">✕</button></div></div><div id="notifBody"></div></div></div>
-
-  <footer class="text-center text-xs text-slate-500 mt-8">
-    جسور الاستجابة V3 Preview — بيئة تطوير محلية معزولة؛ لا تعتمد الأرقام أو الرسوم أو البيانات التجريبية لاتخاذ قرارات مالية أو ميدانية.
-  </footer>
+<body>
+<header><div class="wrap">
+<div class="brand">JUSOOR · بوابة التسجيل الإنساني</div>
+<h1>التسجيل عن بُعد لطلب المساعدة</h1>
+<p class="lead">قدّم بيانات أسرتك واحتياجاتها من هاتفك. صُممت هذه البوابة لتعمل بوضوح على الشاشات الصغيرة والاتصالات الضعيفة.</p>
+</div></header>
+<main class="wrap">
+<div class="notice" role="status"><strong>معاينة تطوير غير متصلة:</strong> هذه الواجهة نموذج أولي. لا يوجد خادم تسجيل مربوط بها حاليًا؛ لا تدخل بيانات حقيقية. زر التحقق يفحص النموذج على جهازك فقط ولا يرسل طلبًا أو ينشئ رقم تسجيل.</div>
+<section class="card" aria-labelledby="form-title">
+<div class="step">● نموذج التسجيل <span>— بيانات أولية مختصرة</span></div>
+<h2 id="form-title">معلومات مقدم الطلب</h2>
+<p class="hint">أدخل المعلومات الضرورية فقط. لا نطلب رقم هوية أو صورة وثيقة أو إحداثيات موقع في هذه المرحلة.</p>
+<form id="registrationForm" novalidate>
+<div class="grid">
+<div class="field"><label for="fullName">الاسم الكامل <span class="req">*</span></label><input id="fullName" name="fullName" autocomplete="name" maxlength="120" required placeholder="الاسم كما ترغب في التواصل معك به"></div>
+<div class="field"><label for="phone">رقم هاتف للتواصل <span class="req">*</span></label><input id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="24" required placeholder="مثال: 7XXXXXXXX" dir="ltr"><small>سيُستخدم للتواصل بشأن الطلب فقط عند تفعيل الخدمة.</small></div>
+<div class="field"><label for="governorate">المحافظة <span class="req">*</span></label><select id="governorate" name="governorate" required><option value="">اختر المحافظة</option><option>عدن</option><option>لحج</option><option>أبين</option><option>تعز</option><option>مأرب</option><option>الحديدة</option><option>حضرموت</option><option>شبوة</option><option>الضالع</option><option>المهرة</option><option>البيضاء</option><option>إب</option><option>ذمار</option><option>حجة</option><option>صعدة</option><option>الجوف</option><option>عمران</option><option>ريمة</option><option>المحويت</option><option>صنعاء</option><option>أمانة العاصمة</option><option>سقطرى</option></select></div>
+<div class="field"><label for="district">المديرية / المنطقة <span class="req">*</span></label><input id="district" name="district" maxlength="100" required placeholder="اسم المديرية أو المنطقة"></div>
+<div class="field"><label for="household">عدد أفراد الأسرة <span class="req">*</span></label><input id="household" name="household" type="number" inputmode="numeric" min="1" max="40" step="1" required placeholder="مثال: 5"></div>
+<div class="field"><label for="displacement">حالة النزوح</label><select id="displacement" name="displacement"><option value="">اختر (اختياري)</option><option value="displaced">نازح / نازحة</option><option value="returnee">عائد / عائدة</option><option value="host">من المجتمع المضيف</option><option value="other">حالة أخرى</option></select></div>
+<div class="field wide"><span class="legend">ما الاحتياجات التي ترغب في تسجيلها؟ <span class="req">*</span></span>
+<div class="choices">
+<label class="choice"><input type="checkbox" name="needs" value="food"> الغذاء والمواد الأساسية</label>
+<label class="choice"><input type="checkbox" name="needs" value="water"> مياه الشرب</label>
+<label class="choice"><input type="checkbox" name="needs" value="shelter"> الإيواء والسكن</label>
+<label class="choice"><input type="checkbox" name="needs" value="health"> الصحة والأدوية</label>
+<label class="choice"><input type="checkbox" name="needs" value="hygiene"> النظافة والصرف الصحي</label>
+<label class="choice"><input type="checkbox" name="needs" value="clothing"> الملابس والبطانيات</label>
+<label class="choice"><input type="checkbox" name="needs" value="education"> التعليم</label>
+<label class="choice"><input type="checkbox" name="needs" value="other"> احتياج آخر</label>
+</div></div>
+<div class="field wide"><label for="details">تفاصيل إضافية (اختياري)</label><textarea id="details" name="details" maxlength="1000" placeholder="اكتب وصفًا مختصرًا للاحتياج دون إدراج أرقام هويات أو معلومات شديدة الخصوصية."></textarea><small>لا ترفق وثائق أو بيانات طبية تفصيلية في هذه المعاينة.</small></div>
+<div class="field wide"><label class="consent"><input id="consent" type="checkbox" required><span>أفهم أن هذه نسخة تجريبية غير متصلة، وأوافق على استخدام البيانات الوهمية فقط لاختبار الواجهة. <span class="req">*</span></span></label></div>
 </div>
-
-<!-- نافذة الشهادة -->
-<div id="certModal" aria-hidden="true" class="hidden fixed inset-0 z-50 bg-black/60 overflow-y-auto p-3">
-  <div class="modal-box bg-white rounded-2xl max-w-2xl mx-auto my-4 shadow-2xl">
-    <div class="no-print flex items-center justify-between gap-2 p-3 border-b">
-      <button onclick="printCert()" class="btn bg-teal-700 text-white text-sm flex-1">🖨️ طباعة / حفظ PDF</button>
-      <button onclick="closeCert()" class="btn bg-slate-200 text-slate-700 text-sm">✕ إغلاق</button>
-    </div>
-    <p class="no-print text-[12px] text-slate-500 px-3 pt-2">💡 على أندرويد: اضغط "طباعة / حفظ PDF" ثم اختر الطابعة "حفظ بتنسيق PDF" (Save as PDF). إذا فتحت الرابط من داخل واتساب أو تيليجرام ولم تظهر نافذة الطباعة، افتح الرابط في متصفح Chrome.</p>
-    <div id="certContent" class="p-3"></div>
-  </div>
-</div>
-
-<!-- إشعار -->
-<div id="syncBadge" role="status" aria-live="polite" class="fixed bottom-3 right-3 z-[55] max-w-[92vw] px-3 py-2 rounded-full text-[11px] font-bold bg-slate-200 text-slate-700 shadow opacity-95">معاينة محلية معزولة — بدون مزامنة سحابية</div>
-<div id="toast" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-[60] px-4 py-3 rounded-xl text-white text-sm font-bold shadow-xl opacity-0 pointer-events-none max-w-[92%] text-center"></div>
-
+<div class="actions"><button class="primary" type="submit">التحقق من اكتمال النموذج</button><button class="secondary" type="reset">مسح الحقول</button></div>
+<div id="result" class="result" role="status" aria-live="polite"></div>
+</form>
+</section>
+</main>
+<footer>جسور — التسجيل عن بُعد فقط · نموذج واجهة تجريبي<br>لا يُعد هذا النموذج تسجيلًا فعليًا أو طلبًا مستلمًا.</footer>
 <script>
-/* ===================== الإعدادات العامة ===================== */
-const STORAGE_KEY = 'jusoor_response_v3_preview';
-const FEE_RATE = 0.07;
-const GOVS = ['عدن','لحج','أبين','تعز','مأرب','الحديدة','حضرموت','شبوة','الضالع','المهرة','البيضاء','إب','ذمار','حجة','صعدة','الجوف','عمران','ريمة','المحويت','صنعاء','أمانة العاصمة','سقطرى'];
-const NEEDS = ['سلال غذائية','مياه شرب (صهاريج)','خيام ومواد إيواء','حقائب نظافة وصحة','أدوية ومستلزمات طبية','بطانيات وكسوة شتوية','أدوات طبخ وأسطوانات غاز','حليب أطفال ومكملات غذائية'];
-const STATUS = {
-  verified:  { label:'موثّقة — جاهزة للتمويل', cls:'bg-amber-100 text-amber-800' },
-  funded:    { label:'ممولة — قيد التوريد',     cls:'bg-sky-100 text-sky-800' },
-  delivered: { label:'تم التسليم والتوثيق',     cls:'bg-emerald-100 text-emerald-800' }
-};
-const DUP_RADIUS_M = 300; // نصف قطر منع الازدواجية بالأمتار
-
-let state = null;
-let currentTab = localStorage.getItem('jusoor_v3_preview_tab') || 'donor';
-const gpsTemp = {};      // إحداثيات ملتقطة مؤقتاً لكل نموذج
-const selOffer = {};     // العرض المختار لكل فجوة في واجهة المانح
-let logFilter = { status:'all', q:'' };
-let donorGovFilter = 'all';
-
-/* ===================== أدوات مساعدة ===================== */
-function esc(s){ return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
-function money(n){ return '$' + Number(n||0).toLocaleString('en-US',{minimumFractionDigits:0, maximumFractionDigits:2}); }
-function round2(n){ return Math.round(Number(n)*100)/100; }
-function fmtDate(iso){ if(!iso) return '—'; const d=new Date(iso); return d.toLocaleDateString('ar-EG',{year:'numeric',month:'long',day:'numeric'}) + ' — ' + d.toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'}); }
-function norm(s){ return String(s||'').trim().replace(/\s+/g,' ').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').toLowerCase(); }
-function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
-function durText(v,u){ return v + ' ' + (u==='h' ? (v<=10 && v>2 ? 'ساعات' : 'ساعة') : (v<=10 && v>2 ? 'أيام' : 'يوم')); }
-function durHours(o){ return o.unit==='h' ? Number(o.duration) : Number(o.duration)*24; }
-function feeOf(p){ return round2(p*FEE_RATE); }
-function haversine(a,b){
-  const R=6371000, toR=x=>x*Math.PI/180;
-  const dLat=toR(b.lat-a.lat), dLng=toR(b.lng-a.lng);
-  const h=Math.sin(dLat/2)**2 + Math.cos(toR(a.lat))*Math.cos(toR(b.lat))*Math.sin(dLng/2)**2;
-  return 2*R*Math.asin(Math.sqrt(h));
-}
-function hashCode(str){ let h=5381; for(let i=0;i<str.length;i++){ h=((h<<5)+h) ^ str.charCodeAt(i); } return (h>>>0).toString(16).toUpperCase().padStart(8,'0'); }
-function validPreviewId(value){ return typeof value==='string' && /^[a-z0-9]{8,32}$/.test(value); }
-function validPreviewGps(g){ return g===null || (g && typeof g==='object' && Number.isFinite(g.lat) && g.lat>=-90 && g.lat<=90 && Number.isFinite(g.lng) && g.lng>=-180 && g.lng<=180 && (g.acc===undefined || (Number.isFinite(g.acc) && g.acc>=0)) && (g.at===undefined || typeof g.at==='string')); }
-function validPreviewState(s){ return !!(s && Array.isArray(s.gaps) && s.gaps.every(g=>g && validPreviewId(g.id) && Array.isArray(g.offers) && g.offers.every(o=>o && validPreviewId(o.id)) && ['verified','funded','delivered'].includes(g.status) && validPreviewGps(g.gps===undefined?null:g.gps) && (!g.delivery || (typeof g.delivery==='object' && validPreviewGps(g.delivery.gps===undefined?null:g.delivery.gps)))) && (!Array.isArray(s.accounts) || s.accounts.every(a=>a && typeof a.id==='string' && /^[a-z0-9-]{3,40}$/.test(a.id)))); }
-function mapLink(g){ return 'https://maps.google.com/?q=' + g.lat + ',' + g.lng; }
-function gpsBadge(g){
-  if(!g) return '<span class="text-slate-400">لا توجد إحداثيات GPS</span>';
-  return `<a href="${mapLink(g)}" target="_blank" rel="noopener" class="text-teal-700 underline" dir="ltr">${g.lat.toFixed(5)}, ${g.lng.toFixed(5)}</a> <span class="text-slate-400 text-[11px]">(±${Math.round(g.acc||0)} م)</span>`;
-}
-function toast(msg, type='ok'){
-  const t=document.getElementById('toast');
-  t.textContent=msg;
-  t.style.background = type==='err' ? '#b91c1c' : (type==='warn' ? '#b45309' : '#0f766e');
-  t.style.opacity='1';
-  clearTimeout(t._h); t._h=setTimeout(()=>{ t.style.opacity='0'; }, 3800);
-}
-function shake(id){ const el=document.getElementById(id); if(!el) return; el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); el.focus(); }
-
-/* ===================== التخزين ===================== */
-/* ===================== المزامنة السحابية (Supabase) ===================== */
-// V3 SAFE PREVIEW: deliberately disconnected from the production Supabase project.
-const sb = null;
-let cloudTimer = null, lastPushed = '', pendingRender = false;
-function syncBadge(txt, cls){ const b=document.getElementById('syncBadge'); if(!b) return; const stamp=localStorage.getItem(STORAGE_KEY+'_updated'); const network=(navigator.onLine===false?'الجهاز غير متصل بالشبكة':'الجهاز متصل بالشبكة (لا يعني وجود مزامنة)'); b.textContent=txt+' | '+network+' | آخر حفظ محلي: '+(stamp||'لم يُحفظ بعد'); b.title='مصدر البيانات: بيانات تجريبية محلية فقط؛ لا توجد مزامنة سحابية في هذه المعاينة. حالة الاتصال تقديرية بحسب المتصفح ولا تثبت الوصول إلى الإنترنت أو الخادم. آخر حفظ محلي: '+(stamp||'لم يُحفظ بعد'); b.className='fixed bottom-3 right-3 z-[55] max-w-[92vw] px-3 py-2 text-center text-[11px] leading-5 font-bold shadow rounded-xl '+cls; }
-function pushCloud(){
-  if(!sb) return;
-  clearTimeout(cloudTimer);
-  cloudTimer = setTimeout(async ()=>{
-    const json = JSON.stringify(state); lastPushed = json;
-    syncBadge('جارٍ الحفظ…','bg-amber-100 text-amber-800');
-    const { error } = await sb.from('jusoor_state').upsert({ id:SB_ROW, data:state, updated_at:new Date().toISOString() });
-    if(error){ syncBadge('غير متصل — محفوظ على الجهاز','bg-red-100 text-red-700'); }
-    else syncBadge('متزامن ●','bg-emerald-100 text-emerald-800');
-  }, 400);
-}
-function isTyping(){ const a=document.activeElement; return a && (a.tagName==='INPUT'||a.tagName==='TEXTAREA'||a.tagName==='SELECT'); }
-function applyRemote(data){
-  if(!data || !Array.isArray(data.gaps)) return;
-  const json = JSON.stringify(data);
-  if(json === JSON.stringify(state)) return;
-  state = ensureStep3State(data); checkRemoteNotif(state); try{ localStorage.setItem(STORAGE_KEY, json); }catch(e){}
-  if(isTyping()){ pendingRender = true; } else { render(); }
-}
-document.addEventListener('focusout', ()=>{ setTimeout(()=>{ if(pendingRender && !isTyping()){ pendingRender=false; render(); } }, 300); });
-async function initCloud(){
-  if(!sb){ syncBadge('معاينة محلية — لا مزامنة','bg-slate-200 text-slate-600'); return; }
-  const { data, error } = await sb.from('jusoor_state').select('data').eq('id', SB_ROW).maybeSingle();
-  if(error){ syncBadge('غير متصل — محفوظ على الجهاز','bg-red-100 text-red-700'); return; }
-  if(data && data.data){ applyRemote(data.data); syncBadge('متزامن ●','bg-emerald-100 text-emerald-800'); }
-  else { pushCloud(); }
-  sb.channel('jusoor-live').on('postgres_changes', { event:'*', schema:'public', table:'jusoor_state', filter:'id=eq.'+SB_ROW }, p=>{
-    if(p.new && p.new.data){ applyRemote(p.new.data); syncBadge('متزامن ●','bg-emerald-100 text-emerald-800'); }
-  }).subscribe();
-  window.addEventListener('online', ()=>pushCloud());
-}
-window.addEventListener('online', ()=>syncBadge('معاينة محلية معزولة — لا مزامنة سحابية','bg-slate-200 text-slate-700'));
-window.addEventListener('offline', ()=>syncBadge('معاينة محلية معزولة — لا مزامنة سحابية','bg-amber-100 text-amber-800'));
-function save(){ try { const json=JSON.stringify(state); localStorage.setItem(STORAGE_KEY, json); const stamp=new Date().toISOString(); localStorage.setItem(STORAGE_KEY+'_updated',stamp); syncBadge('محفوظ محلياً ✓ — لا مزامنة سحابية','bg-slate-200 text-slate-700'); return true; } catch(e){ syncBadge('فشل الحفظ المحلي','bg-red-100 text-red-700'); toast('تعذّر تأكيد الحفظ على هذا الجهاز؛ لم تُعتمد العملية','err'); throw e; } }
-function load(){
-  try { const raw=localStorage.getItem(STORAGE_KEY); if(raw){ const s=JSON.parse(raw); if(validPreviewState(s)) return s; } } catch(e){}
-  return null;
-}
-function nextRef(){ state.seq = (state.seq||0)+1; return 'JSR-2026-' + String(state.seq).padStart(4,'0'); }
-
-/* ===================== البيانات التجريبية ===================== */
-function daysAgo(d,h=0){ const x=new Date(); x.setDate(x.getDate()-d); x.setHours(x.getHours()-h); return x.toISOString(); }
-function seedData(){
-  const s = { seq:0, gaps:[] };
-  state = s;
-  const mk = (o) => Object.assign({ id:uid(), ref:nextRef(), offers:[], funding:null, delivery:null, manualLocation:'' }, o);
-
-  s.gaps.push(mk({
-    governorate:'مأرب', district:'نطاق تجريبي A', site:'موقع افتراضي A-01 (غير حقيقي)', need:'مياه شرب (صهاريج)', families:12, estCost:360,
-    description:'سيناريو افتراضي للتدريب: اختبار تسجيل احتياج مياه وتقييم عروض توريد تجريبية. لا يمثل بلاغاً أو حالة ميدانية حقيقية.',
-    gps:null, manualLocation:'موقع افتراضي A-01 — لا توجد إحداثيات حقيقية', agent:'مندوب تجريبي 01', status:'verified', createdAt:daysAgo(3),
-    offers:[
-      {id:uid(), supplier:'مورد تجريبي A', price:3250, duration:24, unit:'h', at:daysAgo(2)},
-      {id:uid(), supplier:'مورد تجريبي B', price:3480, duration:8, unit:'h', at:daysAgo(1)}
-    ]
-  }));
-  s.gaps.push(mk({
-    governorate:'لحج', district:'نطاق تجريبي B', site:'موقع افتراضي B-02 (غير حقيقي)', need:'سلال غذائية', families:8, estCost:510,
-    description:'سيناريو افتراضي للتدريب: اختبار احتياج سلال غذائية وحساب الكميات والتكلفة التقديرية فقط.',
-    gps:null, manualLocation:'موقع افتراضي B-02 — لا توجد إحداثيات حقيقية', agent:'مندوب تجريبي 02', status:'verified', createdAt:daysAgo(2),
-    offers:[
-      {id:uid(), supplier:'مورد تجريبي C', price:4760, duration:2, unit:'d', at:daysAgo(1)},
-      {id:uid(), supplier:'مورد تجريبي D', price:4950, duration:18, unit:'h', at:daysAgo(1,4)}
-    ]
-  }));
-  s.gaps.push(mk({
-    governorate:'أبين', district:'نطاق تجريبي C', site:'موقع افتراضي C-03 (غير حقيقي)', need:'خيام ومواد إيواء', families:4, estCost:680,
-    description:'سيناريو افتراضي للتدريب: مقارنة عروض خيام ومواد إيواء ضمن بيانات تجريبية غير ميدانية.',
-    gps:null, manualLocation:'موقع افتراضي C-03 — لا توجد إحداثيات حقيقية', agent:'مندوب تجريبي 03', status:'verified', createdAt:daysAgo(1),
-    offers:[
-      {id:uid(), supplier:'مورد تجريبي E', price:6200, duration:4, unit:'d', at:daysAgo(0,6)}
-    ]
-  }));
-  s.gaps.push(mk({
-    governorate:'تعز', district:'نطاق تجريبي D', site:'موقع افتراضي D-04 (غير حقيقي)', need:'أدوية ومستلزمات طبية', families:6, estCost:290,
-    description:'سيناريو افتراضي للتدريب: إدخال احتياج صحي تجريبي دون أسماء أو تفاصيل طبية لأشخاص حقيقيين.',
-    gps:null, manualLocation:'موقع افتراضي D-04 — لا توجد إحداثيات حقيقية', agent:'مندوب تجريبي 04', status:'verified', createdAt:daysAgo(0,5),
-    offers:[]
-  }));
-  // ممولة قيد التوريد
-  const f1 = mk({
-    governorate:'الحديدة', district:'نطاق تجريبي E', site:'موقع افتراضي E-05 (غير حقيقي)', need:'حقائب نظافة وصحة', families:15, estCost:450,
-    description:'سيناريو افتراضي للتدريب: محاكاة عرض توريد حقائب نظافة دون الإشارة إلى تفشٍ أو مرض حقيقي.',
-    gps:null, manualLocation:'موقع افتراضي E-05 — لا توجد إحداثيات حقيقية', agent:'مندوب تجريبي 05', status:'funded', createdAt:daysAgo(6),
-    offers:[
-      {id:uid(), supplier:'مورد تجريبي F', price:4180, duration:3, unit:'d', at:daysAgo(5)},
-      {id:uid(), supplier:'مورد تجريبي G', price:4390, duration:36, unit:'h', at:daysAgo(5)}
-    ]
+(function(){
+ var form=document.getElementById('registrationForm');
+ var result=document.getElementById('result');
+ form.addEventListener('submit',function(event){
+  event.preventDefault();
+  var missing=[];
+  ['fullName','phone','governorate','district','household'].forEach(function(id){
+   var el=document.getElementById(id);
+   if(!el.value.trim() || !el.checkValidity()) missing.push(el);
   });
-  f1.funding = { donor:'جهة مانحة تجريبية 01', offerId:f1.offers[0].id, supplier:f1.offers[0].supplier, price:4180, fee:feeOf(4180), total:round2(4180+feeOf(4180)), duration:durText(3,'d'), at:daysAgo(4) };
-  s.gaps.push(f1);
-  // تم التسليم
-  const d1 = mk({
-    governorate:'عدن', district:'نطاق تجريبي F', site:'موقع افتراضي F-06 (غير حقيقي)', need:'بطانيات وكسوة شتوية', families:9, estCost:380,
-    description:'سيناريو افتراضي للتدريب: اختبار تسجيل تسليم بطانيات وكسوة ضمن بيانات اصطناعية.',
-    gps:null, manualLocation:'موقع افتراضي F-06 — لا توجد إحداثيات حقيقية', agent:'مندوب تجريبي 06', status:'delivered', createdAt:daysAgo(12),
-    offers:[
-      {id:uid(), supplier:'مورد تجريبي H', price:3420, duration:2, unit:'d', at:daysAgo(11)},
-      {id:uid(), supplier:'مورد تجريبي I', price:3650, duration:12, unit:'h', at:daysAgo(11)}
-    ]
-  });
-  d1.funding = { donor:'جهة مانحة تجريبية 02', offerId:d1.offers[0].id, supplier:d1.offers[0].supplier, price:3420, fee:feeOf(3420), total:round2(3420+feeOf(3420)), duration:durText(2,'d'), at:daysAgo(10) };
-  d1.delivery = { at:daysAgo(8), recipients:95, notes:'تم تسجيل نتيجة تسليم افتراضية لاختبار واجهة التوثيق فقط.', gps:null, manualLocation:'موقع افتراضي F-06 — لا توجد إحداثيات حقيقية', agent:'مندوب تجريبي 06' };
-  s.gaps.push(d1);
-  const d2 = mk({
-    governorate:'حضرموت', district:'نطاق تجريبي G', site:'موقع افتراضي G-07 (غير حقيقي)', need:'حليب أطفال ومكملات غذائية', families:5, estCost:240,
-    description:'سيناريو افتراضي للتدريب: محاكاة عرض توريد أغذية أطفال دون وصف حالة صحية حقيقية.',
-    gps:null, manualLocation:'موقع افتراضي G-07 — لا توجد إحداثيات حقيقية', agent:'مندوب تجريبي 07', status:'delivered', createdAt:daysAgo(15),
-    offers:[
-      {id:uid(), supplier:'مورد تجريبي J', price:2260, duration:24, unit:'h', at:daysAgo(14)}
-    ]
-  });
-  d2.funding = { donor:'جهة مانحة تجريبية 03', offerId:d2.offers[0].id, supplier:d2.offers[0].supplier, price:2260, fee:feeOf(2260), total:round2(2260+feeOf(2260)), duration:durText(24,'h'), at:daysAgo(13) };
-  d2.delivery = { at:daysAgo(12), recipients:46, notes:'تم تسجيل تسليم افتراضي لعدد 4 من أصل 5 وحدات في سيناريو الاختبار.', gps:null, manualLocation:'موقع افتراضي G-07 — لا توجد إحداثيات حقيقية', agent:'مندوب تجريبي 07' };
-  s.gaps.push(d2);
-  return s;
-}
-function resetDemo(){ if(!isAdmin()){ toast('إعادة البيانات التجريبية متاحة للمدير فقط','warn'); openLoginModal(); return; } const oldAcc=state&&state.accounts; const oldEm=state&&state.notifyEmail;
-  if(!confirm('سيتم حذف جميع البيانات الحالية واستبدالها بالبيانات التجريبية. متابعة؟')) return;
-  state = ensureStep3State(seedData()); if(oldAcc) state.accounts=oldAcc; if(oldEm) state.notifyEmail=oldEm; save();
-  Object.keys(gpsTemp).forEach(k=>delete gpsTemp[k]);
-  Object.keys(selOffer).forEach(k=>delete selOffer[k]);
-  render(); toast('تمت إعادة البيانات التجريبية بنجاح');
-}
-
-/* ===================== التقاط GPS ===================== */
-function gpsWidget(key, manualId){
-  const g = gpsTemp[key];
-  return `
-  <div class="rounded-xl border border-dashed border-teal-300 bg-teal-50/50 p-3">
-    <button type="button" onclick="captureGPS('${key}','${manualId}')" id="gpsbtn-${key}" class="btn w-full bg-teal-700 text-white text-sm">📡 التقاط إحداثيات الموقع (GPS)</button>
-    <div id="gpsout-${key}" class="mt-2 text-sm">${g ? gpsOkHtml(g) : '<span class="text-slate-500 text-[13px]">لم تُلتقط الإحداثيات بعد. يُفضّل التقاطها وأنت في الموقع نفسه وفي مكان مكشوف.</span>'}</div>
-  </div>`;
-}
-function gpsOkHtml(g){
-  return `<div class="bg-emerald-50 border border-emerald-200 rounded-lg p-2 text-emerald-900">
-    ✅ تم التقاط الموقع بنجاح<br>
-    <span class="font-bold">خط العرض:</span> <span dir="ltr">${g.lat.toFixed(6)}</span> —
-    <span class="font-bold">خط الطول:</span> <span dir="ltr">${g.lng.toFixed(6)}</span><br>
-    <span class="text-[12px]">الدقة: ±${Math.round(g.acc)} متر — ${fmtDate(g.at)}</span> —
-    <a class="underline text-teal-700 text-[12px]" target="_blank" rel="noopener" href="${mapLink(g)}">عرض على الخريطة</a>
-  </div>`;
-}
-function captureGPS(key, manualId){
-  const out = document.getElementById('gpsout-'+key);
-  const btn = document.getElementById('gpsbtn-'+key);
-  const fail = (msg) => {
-    out.innerHTML = `<div class="bg-red-50 border border-red-200 rounded-lg p-2 text-red-800 text-[13px]">⚠️ ${esc(msg)}<br><b>البديل الفوري:</b> اكتب اسم الموقع/المخيم وأقرب معلم يدوياً في الحقل المخصص، وسيُقبل التوثيق بالإدخال اليدوي.</div>`;
-    btn.disabled=false; btn.textContent='📡 إعادة محاولة التقاط الموقع (GPS)';
-    const m=document.getElementById(manualId); if(m){ m.classList.add('ring-2','ring-amber-400'); m.focus(); }
-    toast('تعذّر التقاط الموقع — استخدم الإدخال اليدوي','warn');
-  };
-  if(!('geolocation' in navigator)){ fail('متصفحك لا يدعم خدمة تحديد الموقع.'); return; }
-  if(location.protocol !== 'https:' && location.hostname !== 'localhost' && location.protocol !== 'file:'){
-    // المتصفحات تمنع GPS على http — سنحاول على أي حال
+  var phone=document.getElementById('phone');
+  var digits=phone.value.replace(/[^0-9]/g,'');
+  if(digits.length<7 || digits.length>15) missing.push(phone);
+  var needs=form.querySelectorAll('input[name="needs"]:checked');
+  if(!needs.length) missing.push(form.querySelector('input[name="needs"]'));
+  if(!document.getElementById('consent').checked) missing.push(document.getElementById('consent'));
+  if(missing.length){
+   result.className='result show err';
+   result.textContent='يرجى استكمال الحقول المطلوبة والتحقق من رقم الهاتف واختيار احتياج واحد على الأقل والموافقة على إشعار المعاينة.';
+   missing[0].focus();
+   return;
   }
-  btn.disabled=true; btn.textContent='⏳ جارٍ تحديد الموقع... انتظر حتى 20 ثانية';
-  out.innerHTML = '<span class="text-slate-500 text-[13px]">جارٍ الاتصال بالأقمار الصناعية... تأكد من تفعيل "الموقع" في إعدادات الهاتف.</span>';
-  navigator.geolocation.getCurrentPosition(pos => {
-    const g = { lat:pos.coords.latitude, lng:pos.coords.longitude, acc:pos.coords.accuracy||0, at:new Date().toISOString() };
-    gpsTemp[key]=g;
-    out.innerHTML = gpsOkHtml(g);
-    btn.disabled=false; btn.textContent='📡 إعادة التقاط الإحداثيات';
-    const m=document.getElementById(manualId); if(m) m.classList.remove('ring-2','ring-amber-400');
-    toast('تم التقاط الإحداثيات بنجاح');
-  }, err => {
-    let msg='تعذّر التقاط الموقع لسبب غير معروف.';
-    if(err.code===1) msg='تم رفض صلاحية الوصول إلى الموقع. لتفعيلها: اضغط على أيقونة القفل 🔒 بجانب الرابط في Chrome ← الأذونات ← الموقع ← سماح، ثم أعد المحاولة.';
-    else if(err.code===2) msg='الموقع غير متاح حالياً (إشارة GPS ضعيفة أو خدمة الموقع مغلقة في الهاتف). فعّل "الموقع" من شريط الإعدادات السريعة وانتقل لمكان مكشوف.';
-    else if(err.code===3) msg='انتهت مهلة تحديد الموقع (20 ثانية) دون الحصول على إشارة.';
-    if(location.protocol==='http:' && location.hostname!=='localhost') msg += ' ملاحظة: خدمة الموقع تعمل فقط على روابط https (مثل رابط Vercel).';
-    fail(msg);
-  }, { enableHighAccuracy:true, timeout:20000, maximumAge:30000 });
-}
-
-/* ===================== الإحصاءات ===================== */
-function renderStats(){
-  const g=state.gaps;
-  const funded=g.filter(x=>x.funding);
-  const delivered=g.filter(x=>x.status==='delivered');
-  const box=(t,v,s='')=>`<div class="bg-white/12 rounded-xl p-2.5" style="background:rgba(255,255,255,.12)"><div class="text-[11px] opacity-85">${t}</div><div class="text-lg font-extrabold">${v}</div>${s?`<div class="text-[10px] opacity-75">${s}</div>`:''}</div>`;
-  document.getElementById('stats').innerHTML =
-    box('الفجوات الموثّقة', g.length, g.filter(x=>x.status==='verified').length+' جاهزة للتمويل') +
-    box('قيمة التدخلات الممولة', money(funded.reduce((a,x)=>a+x.funding.price,0)), funded.length+' تدخل') +
-    box('رسوم التشغيل والتوثيق 7%', money(funded.reduce((a,x)=>a+x.funding.fee,0))) +
-    box('أسر استلمت فعلياً', delivered.reduce((a,x)=>a+Number(x.delivery?.recipients||0),0), delivered.length+' تسليم موثّق');
-}
-
-/* ===================== واجهة المانح / الشريك ===================== */
-function offerOptions(g){
-  const list=[{id:'est', supplier:'التقدير الميداني للمندوب (بدون مورد محدد)', price:Number(g.estCost), duration:null, unit:null, isEst:true}, ...g.offers];
-  const real=g.offers;
-  const minP = real.length ? Math.min(...real.map(o=>o.price)) : null;
-  const minH = real.length ? Math.min(...real.map(durHours)) : null;
-  if(!selOffer[g.id]){
-    // الاختيار الافتراضي: أقل عرض سعراً، وإلا التقدير الميداني
-    const cheapest = real.slice().sort((a,b)=>a.price-b.price)[0];
-    selOffer[g.id] = cheapest ? cheapest.id : 'est';
-  }
-  return list.map(o=>{
-    const sel = selOffer[g.id]===o.id;
-    const badges=[];
-    if(!o.isEst && o.price===minP) badges.push('<span class="text-[11px] bg-emerald-600 text-white rounded-full px-2">الأقل سعراً</span>');
-    if(!o.isEst && durHours(o)===minH) badges.push('<span class="text-[11px] bg-sky-600 text-white rounded-full px-2">الأسرع توريداً</span>');
-    if(!o.isEst && o.price < g.estCost) badges.push(`<span class="text-[11px] bg-amber-100 text-amber-800 rounded-full px-2">توفير ${money(round2(g.estCost-o.price))}</span>`);
-    return `<label class="offer-opt ${sel?'sel':''}" onclick="pickOffer('${g.id}','${o.id}')">
-      <div class="flex items-start gap-2">
-        <input type="radio" name="offer-${g.id}" ${sel?'checked':''} class="mt-1 accent-teal-700">
-        <div class="flex-1">
-          <div class="font-bold text-sm">${esc(o.supplier)}</div>
-          <div class="flex flex-wrap gap-1 mt-1">${badges.join('')}</div>
-          <div class="grid grid-cols-3 gap-1 mt-1 text-[12px] text-slate-600">
-            <div>السعر: <b class="text-slate-800">${money(o.price)}</b></div>
-            <div>المدة: <b class="text-slate-800">${esc(o.isEst?'غير محددة':durText(o.duration,o.unit))}</b></div>
-            <div>الرسوم 7%: <b class="text-slate-800">${money(feeOf(o.price))}</b></div>
-          </div>
-        </div>
-      </div>
-    </label>`;
-  }).join('');
-}
-function selectedOfferObj(g){
-  const id=selOffer[g.id]||'est';
-  if(id==='est') return {id:'est', supplier:'التقدير الميداني للمندوب', price:Number(g.estCost), durationText:'غير محددة'};
-  const o=g.offers.find(x=>x.id===id);
-  return o ? {id:o.id, supplier:o.supplier, price:o.price, durationText:durText(o.duration,o.unit)} : {id:'est', supplier:'التقدير الميداني للمندوب', price:Number(g.estCost), durationText:'غير محددة'};
-}
-function summaryHtml(g){
-  const o=selectedOfferObj(g); const fee=feeOf(o.price);
-  return `<div class="rounded-xl bg-slate-900 text-white p-3 text-sm">
-    <div class="text-[12px] opacity-75 mb-1">ملخص التبني حسب العرض المختار: ${esc(o.supplier)}</div>
-    <div class="flex justify-between"><span>قيمة التوريد</span><b>${money(o.price)}</b></div>
-    <div class="flex justify-between"><span>رسوم التشغيل والتوثيق (7%)</span><b>${money(fee)}</b></div>
-    <div class="flex justify-between border-t border-white/20 mt-1 pt-1 text-base"><span>الإجمالي المطلوب من المانح</span><b class="text-amber-300">${money(round2(o.price+fee))}</b></div>
-    <div class="text-[11px] opacity-75 mt-1">مدة التوريد المتوقعة: ${esc(o.durationText)} — تكلفة الأسرة الواحدة: ${money(round2((o.price+fee)/g.families))}</div>
-  </div>`;
-}
-function pickOffer(gid, oid){
-  selOffer[gid]=oid;
-  const g=state.gaps.find(x=>x.id===gid);
-  document.getElementById('offers-'+gid).innerHTML=offerOptions(g);
-  document.getElementById('sum-'+gid).innerHTML=summaryHtml(g);
-}
-function addOffer(gid){
-  const g=state.gaps.find(x=>x.id===gid); if(!g || g.status!=='verified') return;
-  const name=document.getElementById('of-name-'+gid).value.trim();
-  const price=parseFloat(document.getElementById('of-price-'+gid).value);
-  const dur=parseFloat(document.getElementById('of-dur-'+gid).value);
-  const unit=document.getElementById('of-unit-'+gid).value;
-  if(name.length<3){ shake('of-name-'+gid); toast('اكتب اسم المورد (3 أحرف على الأقل)','err'); return; }
-  if(!(price>0)){ shake('of-price-'+gid); toast('أدخل سعر توريد إجمالي صحيح','err'); return; }
-  if(!(dur>0)){ shake('of-dur-'+gid); toast('أدخل مدة توصيل صحيحة','err'); return; }
-  if(g.offers.some(o=>norm(o.supplier)===norm(name))){ shake('of-name-'+gid); toast('هذا المورد قدّم عرضاً مسبقاً لهذه الفجوة','err'); return; }
-  const o={id:uid(), supplier:name, price:round2(price), duration:dur, unit, at:new Date().toISOString()};
-  g.offers.push(o); selOffer[gid]=o.id; save(); render();
-  toast('تمت إضافة عرض المورد وتحديده للتبني');
-  setTimeout(()=>{ const el=document.getElementById('card-'+gid); if(el) el.scrollIntoView({behavior:'smooth',block:'start'}); },50);
-}
-function adopt(gid){ if(!isDonor()){ toast('يجب تسجيل الدخول كـ مانح أو مدير للتمويل','warn'); openLoginModal(); return; }
-  const g=state.gaps.find(x=>x.id===gid); if(!g || g.status!=='verified'){ toast('هذه الفجوة لم تعد متاحة للتبني','err'); return; }
-  const donorEl=document.getElementById('donor-'+gid);
-  const donor=donorEl.value.trim();
-  if(donor.length<3){ shake('donor-'+gid); toast('اكتب اسم الجهة المانحة / الشريك','err'); return; }
-  const o=selectedOfferObj(g); const fee=feeOf(o.price);
-  if(!confirm(`تأكيد تبني التدخل ${g.ref}\nالمورد: ${o.supplier}\nقيمة التوريد: ${money(o.price)}\nرسوم التشغيل والتوثيق 7%: ${money(fee)}\nالإجمالي: ${money(round2(o.price+fee))}`)) return;
-  g.funding={ donor, offerId:o.id, supplier:o.supplier, price:o.price, fee, total:round2(o.price+fee), duration:o.durationText, at:new Date().toISOString() };
-  g.status='funded';
-  localStorage.setItem('jusoor_v3_preview_donor', donor); pushNotification('fund','تمويل جديد: '+(g.ref||gid),'قام '+donor+' بتمويل الفجوة في '+(g.site||g.governorate)+' بمبلغ '+money(o.price),g.ref||'');
-  save(); render(); toast('تم تبني التدخل بنجاح — أُبلغ المندوب الميداني بتوثيق التسليم');
-}
-function renderDonor(){
-  const publicView=!currentUser;
-  const savedDonor=localStorage.getItem('jusoor_v3_preview_donor')||'';
-  let list=state.gaps.filter(g=>g.status==='verified');
-  const govsAvail=[...new Set(list.map(g=>g.governorate))];
-  if(donorGovFilter!=='all') list=list.filter(g=>g.governorate===donorGovFilter);
-  list.sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt));
-  const myFunded=state.gaps.filter(g=>g.funding).sort((a,b)=>new Date(b.funding.at)-new Date(a.funding.at));
-
-  const cards = list.length ? list.map(g=>`
-    <article id="card-${g.id}" class="card p-4 mb-4">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <div class="font-extrabold text-teal-800" dir="ltr">${esc(g.ref)}</div>
-        <span class="text-[12px] rounded-full px-2 py-0.5 ${STATUS[g.status].cls}">${STATUS[g.status].label}</span>
-      </div>
-      <h3 class="text-lg font-extrabold mt-1">${esc(g.need)} — ${esc(g.families)} أسرة</h3>
-      <div class="text-sm text-slate-600">📍 ${esc(g.governorate)}${publicView?'':' / '+esc(g.district)+' — '+esc(g.site)}</div>
-      <p class="text-sm mt-2 bg-slate-50 rounded-lg p-2">${esc(g.description)}</p>
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-1 text-[12px] text-slate-600 mt-2">
-        <div>🛰️ الموقع: ${publicView?'تفاصيل الموقع الدقيقة غير معروضة للزوار':gpsBadge(g.gps)}</div>
-        <div>✍️ الموقع اليدوي: ${publicView?'غير معروض للزوار':(g.manualLocation?esc(g.manualLocation):'—')}</div>
-        <div>👤 المندوب: ${publicView?'غير معروض للزوار':esc(g.agent)}</div>
-        <div>🕒 التوثيق: ${fmtDate(g.createdAt)}</div>
-        <div>💵 التقدير الميداني: <b>${money(g.estCost)}</b></div>
-      </div>
-
-      <div class="mt-4">
-        <h4 class="font-extrabold text-sm mb-2">🏪 عروض الموردين المحليين (${g.offers.length}) — اختر العرض المناسب:</h4>
-        <div id="offers-${g.id}" class="space-y-2">${offerOptions(g)}</div>
-      </div>
-
-      <details class="mt-3 rounded-xl border border-slate-200 p-3">
-        <summary class="font-bold text-sm cursor-pointer text-teal-800">➕ إضافة عرض مورد جديد</summary>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-3">
-          <div class="sm:col-span-2"><label class="lbl">اسم المورد</label><input id="of-name-${g.id}" class="inp" placeholder="مثال: مؤسسة الأمانة للتوريدات — عدن"></div>
-          <div><label class="lbl">سعر التوريد الإجمالي ($)</label><input id="of-price-${g.id}" type="number" inputmode="decimal" min="1" class="inp" placeholder="مثال: 3200"></div>
-          <div><label class="lbl">مدة التوصيل</label>
-            <div class="flex gap-2"><input id="of-dur-${g.id}" type="number" inputmode="numeric" min="1" class="inp" placeholder="مثال: 2">
-            <select id="of-unit-${g.id}" class="inp" style="max-width:110px"><option value="h">ساعة</option><option value="d" selected>يوم</option></select></div>
-          </div>
-        </div>
-        <button onclick="addOffer('${g.id}')" class="btn bg-slate-800 text-white text-sm w-full mt-3">حفظ عرض المورد</button>
-      </details>
-
-      <div id="sum-${g.id}" class="mt-3">${summaryHtml(g)}</div>
-      <div class="mt-3"><label class="lbl">اسم الجهة المانحة / الشريك</label><input id="donor-${g.id}" class="inp" value="${esc(savedDonor)}" placeholder="مثال: مؤسسة الخير للتنمية"></div>
-      <button onclick="adopt('${g.id}')" class="btn w-full mt-3 text-white" style="background:#b45309">🤝 تبنّي التدخل بالعرض المختار</button>
-    </article>`).join('')
-    : `<div class="card p-6 text-center text-slate-500">لا توجد فجوات موثّقة جاهزة للتمويل حالياً${donorGovFilter!=='all'?' في هذه المحافظة':''}.</div>`;
-
-  const funded = myFunded.length ? myFunded.map(g=>`
-    <div class="border-b last:border-0 py-2 text-sm">
-      <div class="flex justify-between gap-2"><b dir="ltr">${esc(g.ref)}</b><span class="text-[11px] rounded-full px-2 ${STATUS[g.status].cls}">${STATUS[g.status].label}</span></div>
-      <div class="text-slate-600 text-[13px]">${esc(g.need)} — ${esc(g.governorate)}${publicView?'':'/'+esc(g.district)+' — المانح: '+esc(g.funding.donor)}</div>
-      <div class="text-[12px] text-slate-500">${publicView?'بيانات المانح والمورد غير معروضة للزوار':'المورد: '+esc(g.funding.supplier)} — ${money(g.funding.price)} + رسوم ${money(g.funding.fee)} = <b>${money(g.funding.total)}</b></div>
-    </div>`).join('') : '<div class="text-slate-500 text-sm">لا توجد تدخلات ممولة بعد.</div>';
-
-  document.getElementById('view-donor').innerHTML = `
-    <div class="card p-3 mb-4 flex flex-wrap items-center gap-2">
-      <label class="text-sm font-bold">تصفية حسب المحافظة:</label>
-      <select class="inp" style="max-width:200px" onchange="donorGovFilter=this.value; renderDonor()">
-        <option value="all">كل المحافظات</option>
-        ${govsAvail.map(v=>`<option ${donorGovFilter===v?'selected':''}>${esc(v)}</option>`).join('')}
-      </select>
-      <span class="text-[12px] text-slate-500">كل فجوة هنا موثّقة ميدانياً، ومحمية من الازدواجية، وتُحسب رسومها 7% من سعر العرض الذي تختاره.</span>
-    </div>
-    ${cards}
-    <div class="card p-4 mt-6"><h3 class="font-extrabold mb-2">📦 التدخلات الممولة</h3>${funded}</div>`;
-  redactPublicViews();
-}
-
-/* ===================== واجهة المندوب الميداني ===================== */
-function checkDuplicate(n){
-  const active=state.gaps.filter(g=>g.status!=='delivered');
-  for(const g of active){
-    const sameNeed = g.need===n.need;
-    if(sameNeed && g.governorate===n.governorate && norm(g.district)===norm(n.district) && norm(g.site)===norm(n.site))
-      return {g, reason:'نفس المحافظة والمديرية والموقع ونوع الاحتياج'};
-    if(sameNeed && g.gps && n.gps){
-      const d=haversine(g.gps,n.gps);
-      if(d<=DUP_RADIUS_M) return {g, reason:`نفس نوع الاحتياج وعلى بعد ${Math.round(d)} متر فقط من فجوة نشطة`};
-    }
-  }
-  return null;
-}
-function createGap(){ if(!isRep()){ toast('يجب تسجيل الدخول كمندوب أو مدير لإضافة فجوة','warn'); openLoginModal(); return; }
-  const v=id=>document.getElementById(id).value.trim();
-  const agent=v('ng-agent'), governorate=v('ng-gov'), district=v('ng-district'), site=v('ng-site'), need=v('ng-need'), desc=v('ng-desc'), manual=v('ng-manual');
-  const families=parseInt(v('ng-fam')), est=parseFloat(v('ng-cost'));
-  if(agent.length<3){ shake('ng-agent'); toast('اكتب اسم المندوب','err'); return; }
-  if(!governorate){ shake('ng-gov'); toast('اختر المحافظة','err'); return; }
-  if(district.length<2){ shake('ng-district'); toast('اكتب المديرية','err'); return; }
-  if(site.length<3){ shake('ng-site'); toast('اكتب اسم الموقع / المخيم','err'); return; }
-  if(!need){ shake('ng-need'); toast('اختر نوع الاحتياج','err'); return; }
-  if(!(families>0)){ shake('ng-fam'); toast('أدخل عدد الأسر','err'); return; }
-  if(!(est>0)){ shake('ng-cost'); toast('أدخل التكلفة التقديرية','err'); return; }
-  if(desc.length<15){ shake('ng-desc'); toast('اكتب وصفاً واضحاً للفجوة (15 حرفاً على الأقل)','err'); return; }
-  const gps=gpsTemp['new']||null;
-  if(!gps && manual.length<3){ shake('ng-manual'); toast('التقط إحداثيات GPS أو اكتب وصف الموقع يدوياً كبديل','err'); return; }
-  const n={governorate, district, site, need, gps};
-  const dup=checkDuplicate(n);
-  if(dup){
-    document.getElementById('dupBox').innerHTML=`<div class="bg-red-50 border-2 border-red-300 rounded-xl p-3 text-red-800 text-sm mt-3">🚫 <b>تم منع الازدواجية:</b> توجد فجوة نشطة مسجلة مسبقاً برقم <b dir="ltr">${esc(dup.g.ref)}</b> (${esc(STATUS[dup.g.status].label)})<br>السبب: ${esc(dup.reason)}.<br>الموقع: ${esc(dup.g.site)} — ${esc(dup.g.need)} — ${esc(dup.g.families)} أسرة.</div>`;
-    toast('فجوة مكررة — لم يتم الحفظ','err'); return;
-  }
-  localStorage.setItem('jusoor_v3_preview_agent', agent);
-  const g={ id:uid(), ref:nextRef(), governorate, district, site, need, families, estCost:round2(est), description:desc, gps, manualLocation:manual, agent, status:'verified', createdAt:new Date().toISOString(), offers:[], funding:null, delivery:null };
-  state.gaps.push(g); delete gpsTemp['new']; pushNotification('gap','فجوة جديدة: '+g.ref,(g.need||'')+' — '+(g.site||g.governorate)+' ('+(g.families||0)+' أسرة)',g.ref||''); save(); render();
-  toast('تم رفع الفجوة وتوثيقها برقم '+g.ref+' — أصبحت متاحة للمانحين');
-}
-function deliver(gid){ if(!isRep()){ toast('يجب تسجيل الدخول كمندوب أو مدير لتأكيد التسليم','warn'); openLoginModal(); return; }
-  const g=state.gaps.find(x=>x.id===gid); if(!g || g.status!=='funded') return;
-  const rec=parseInt(document.getElementById('dl-fam-'+gid).value);
-  const notes=document.getElementById('dl-notes-'+gid).value.trim();
-  const manual=document.getElementById('dl-loc-'+gid).value.trim();
-  const agent=(document.getElementById('dl-agent-'+gid).value.trim()) || g.agent;
-  const gps=gpsTemp['dl-'+gid]||null;
-  if(!(rec>0)){ shake('dl-fam-'+gid); toast('أدخل عدد الأسر المستلمة فعلياً','err'); return; }
-  if(rec>g.families){ shake('dl-fam-'+gid); toast('عدد الأسر المستلمة أكبر من العدد الموثّق ('+g.families+')','err'); return; }
-  if(notes.length<10){ shake('dl-notes-'+gid); toast('اكتب ملاحظات التسليم (10 أحرف على الأقل)','err'); return; }
-  if(!gps && manual.length<3){ shake('dl-loc-'+gid); toast('التقط GPS لموقع التسليم أو اكتب الموقع يدوياً','err'); return; }
-  if(!confirm('تأكيد توثيق تسليم '+g.ref+' إلى '+rec+' أسرة؟ لا يمكن التراجع بعد التوثيق.')) return;
-  g.delivery={ at:new Date().toISOString(), recipients:rec, notes, gps, manualLocation:manual, agent };
-  g.status='delivered'; delete gpsTemp['dl-'+gid]; save(); render();
-  toast('تم توثيق التسليم وإصدار شهادة التوثيق في سجل الشفافية');
-}
-function renderField(){
-  const agent=localStorage.getItem('jusoor_v3_preview_agent')||'';
-  const pending=state.gaps.filter(g=>g.status==='funded').sort((a,b)=>new Date(a.funding.at)-new Date(b.funding.at));
-  const pendingHtml = pending.length ? pending.map(g=>`
-    <article class="card p-4 mb-3">
-      <div class="flex justify-between gap-2"><b dir="ltr" class="text-teal-800">${esc(g.ref)}</b><span class="text-[12px] rounded-full px-2 ${STATUS[g.status].cls}">${STATUS[g.status].label}</span></div>
-      <div class="font-bold mt-1">${esc(g.need)} — ${esc(g.families)} أسرة</div>
-      <div class="text-sm text-slate-600">📍 ${esc(g.governorate)} / ${esc(g.district)} — ${esc(g.site)}</div>
-      <div class="text-[12px] text-slate-600 mt-1">المانح: <b>${esc(g.funding.donor)}</b> — المورد: <b>${esc(g.funding.supplier)}</b> — المدة: ${esc(g.funding.duration)}</div>
-      <div class="text-[12px] text-slate-600">إحداثيات الفجوة الأصلية: ${gpsBadge(g.gps)}</div>
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-3">
-        <div><label class="lbl">عدد الأسر المستلمة فعلياً</label><input id="dl-fam-${g.id}" type="number" inputmode="numeric" min="1" max="${esc(g.families)}" value="${esc(g.families)}" class="inp"></div>
-        <div><label class="lbl">اسم مندوب التسليم</label><input id="dl-agent-${g.id}" class="inp" value="${esc(agent||g.agent)}"></div>
-        <div class="sm:col-span-2"><label class="lbl">ملاحظات التسليم والشهود</label><textarea id="dl-notes-${g.id}" rows="2" class="inp" placeholder="مثال: تم التسليم بحضور عاقل الحارة ولجنة المخيم وتوقيع كشوفات الاستلام"></textarea></div>
-      </div>
-      <div class="mt-3">${gpsWidget('dl-'+g.id, 'dl-loc-'+g.id)}</div>
-      <div class="mt-2"><label class="lbl">موقع التسليم يدوياً (بديل عند تعذّر GPS)</label><input id="dl-loc-${g.id}" class="inp" placeholder="مثال: ساحة المخيم بجوار المسجد"></div>
-      <button onclick="deliver('${g.id}')" class="btn w-full mt-3 bg-emerald-700 text-white">✅ توثيق التسليم وإصدار الشهادة</button>
-    </article>`).join('') : '<div class="card p-5 text-center text-slate-500 text-sm">لا توجد تدخلات ممولة بانتظار توثيق التسليم.</div>';
-
-  document.getElementById('view-field').innerHTML = `
-    <div class="card p-4 mb-5">
-      <h2 class="text-lg font-extrabold mb-1">📝 رفع فجوة احتياج جديدة</h2>
-      <p class="text-[12px] text-slate-500 mb-3">يتم فحص الازدواجية تلقائياً (نفس الموقع ونوع الاحتياج، أو ضمن ${DUP_RADIUS_M} متر بالإحداثيات) قبل الحفظ.</p>
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <div><label class="lbl">اسم المندوب الميداني</label><input id="ng-agent" class="inp" value="${esc(agent)}" placeholder="الاسم الثلاثي"></div>
-        <div><label class="lbl">المحافظة</label><select id="ng-gov" class="inp"><option value="">— اختر —</option>${GOVS.map(x=>`<option>${x}</option>`).join('')}</select></div>
-        <div><label class="lbl">المديرية</label><input id="ng-district" class="inp" placeholder="مثال: الشيخ عثمان"></div>
-        <div><label class="lbl">اسم الموقع / المخيم</label><input id="ng-site" class="inp" placeholder="مثال: مخيم السلام — بلوك 2"></div>
-        <div><label class="lbl">نوع الاحتياج</label><select id="ng-need" class="inp"><option value="">— اختر —</option>${NEEDS.map(x=>`<option>${x}</option>`).join('')}</select></div>
-        <div><label class="lbl">عدد الأسر المتضررة</label><input id="ng-fam" type="number" inputmode="numeric" min="1" class="inp" placeholder="مثال: 75"></div>
-        <div><label class="lbl">التكلفة التقديرية ($)</label><input id="ng-cost" type="number" inputmode="decimal" min="1" class="inp" placeholder="مثال: 3000"></div>
-        <div class="sm:col-span-2"><label class="lbl">وصف الفجوة بالتفصيل</label><textarea id="ng-desc" rows="3" class="inp" placeholder="ما الوضع؟ منذ متى؟ ما الكمية المطلوبة بالضبط؟"></textarea></div>
-      </div>
-      <div class="mt-3">${gpsWidget('new','ng-manual')}</div>
-      <div class="mt-2"><label class="lbl">وصف الموقع / المخيم يدوياً (بديل فوري عند تعذّر GPS)</label><input id="ng-manual" class="inp" placeholder="مثال: خلف مدرسة الفلاح — بجوار خزان المياه"></div>
-      <div id="dupBox"></div>
-      <button onclick="createGap()" class="btn w-full mt-4 text-white" style="background:#0f4c5c">📤 رفع الفجوة وتوثيقها</button>
-    </div>
-    <h2 class="text-lg font-extrabold mb-2">🚚 تدخلات ممولة بانتظار توثيق التسليم (${pending.length})</h2>
-    ${pendingHtml}`;
-}
-
-/* ===================== سجل الشفافية ===================== */
-function renderLog(){
-  const publicView=!currentUser;
-  let list=state.gaps.slice().sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt));
-  if(logFilter.status!=='all') list=list.filter(g=>g.status===logFilter.status);
-  if(logFilter.q){ const q=norm(logFilter.q); list=list.filter(g=>norm([g.ref,g.governorate,g.need,...(publicView?[]:[g.district,g.site,g.funding?.donor,g.funding?.supplier])].join(' ')).includes(q)); }
-  const step=(ok,t,d)=>`<div class="flex items-start gap-2"><span class="mt-0.5 w-4 h-4 rounded-full ${ok?'bg-emerald-600':'bg-slate-300'} shrink-0"></span><div><div class="text-[12px] font-bold ${ok?'':'text-slate-400'}">${t}</div>${d?`<div class="text-[11px] text-slate-500">${d}</div>`:''}</div></div>`;
-  const rows = list.length ? list.map(g=>`
-    <article class="card p-4 mb-3">
-      <div class="flex flex-wrap justify-between gap-2"><b dir="ltr" class="text-teal-800">${esc(g.ref)}</b><span class="text-[12px] rounded-full px-2 ${STATUS[g.status].cls}">${STATUS[g.status].label}</span></div>
-      <div class="font-bold mt-1">${esc(g.need)} — ${esc(g.families)} أسرة</div>
-      <div class="text-sm text-slate-600">📍 ${esc(g.governorate)}${publicView?'':' / '+esc(g.district)+' — '+esc(g.site)}</div>
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-3">
-        ${step(true,'توثيق الفجوة', fmtDate(g.createdAt)+(publicView?'':' — '+esc(g.agent)))}
-        ${step(!!g.funding,'التمويل', g.funding? (publicView?'بيانات الجهة المانحة مخفية للزوار':esc(g.funding.donor))+' — '+money(g.funding.price)+' + رسوم '+money(g.funding.fee) : 'بانتظار مانح')}
-        ${step(!!g.delivery,'التسليم', g.delivery? fmtDate(g.delivery.at)+' — '+esc(g.delivery.recipients)+' أسرة' : 'لم يتم بعد')}
-      </div>
-      ${g.funding?`<div class="text-[12px] text-slate-500 mt-2">${publicView?'بيانات المورد غير معروضة للزوار':'المورد المنفذ: '+esc(g.funding.supplier)} — عروض الموردين المقدمة: ${g.offers.length}</div>`:''}
-      ${g.status==='delivered'
-        ? `<button onclick="openCert('${g.id}')" class="btn w-full mt-3 bg-emerald-700 text-white text-sm">📄 عرض / طباعة شهادة التوثيق</button>`
-        : `<div class="text-[12px] text-slate-400 mt-3 text-center">تصدر شهادة التوثيق بعد توثيق التسليم ميدانياً</div>`}
-    </article>`).join('') : '<div class="card p-6 text-center text-slate-500">لا توجد نتائج مطابقة.</div>';
-
-  document.getElementById('view-log').innerHTML = `
-    <div class="card p-3 mb-4 grid grid-cols-1 sm:grid-cols-2 gap-2">
-      <input class="inp" placeholder="🔍 ابحث برقم مرجعي، محافظة، مخيم، مانح، مورد..." value="${esc(logFilter.q)}" oninput="logFilter.q=this.value; clearTimeout(window._lq); window._lq=setTimeout(()=>{renderLog(); const i=document.querySelector('#view-log input'); i.focus(); i.setSelectionRange(i.value.length,i.value.length);},350)">
-      <select class="inp" onchange="logFilter.status=this.value; renderLog()">
-        <option value="all" ${logFilter.status==='all'?'selected':''}>كل الحالات (${state.gaps.length})</option>
-        ${Object.keys(STATUS).map(k=>`<option value="${k}" ${logFilter.status===k?'selected':''}>${STATUS[k].label} (${state.gaps.filter(g=>g.status===k).length})</option>`).join('')}
-      </select>
-    </div>
-    ${rows}`;
-  redactPublicViews();
-}
-
-/* ===================== شهادة التوثيق ===================== */
-function certNumber(g){ return 'CERT-' + g.ref.replace('JSR-','') ; }
-function certHash(g){ return hashCode([g.ref,g.governorate,g.district,g.need,g.families,g.funding?.price,g.funding?.fee,g.delivery?.at,g.delivery?.recipients,g.delivery?.gps?.lat,g.delivery?.gps?.lng].join('|')); }
-function openCert(gid){
-  if(!currentUser){ toast('شهادة التوثيق التفصيلية للمستخدمين المخولين فقط','warn'); return; }
-  const g=state.gaps.find(x=>x.id===gid); if(!g || g.status!=='delivered') return;
-  const d=g.delivery, f=g.funding, h=certHash(g);
-  const coord = d.gps ? `<span dir="ltr">${d.gps.lat.toFixed(6)}, ${d.gps.lng.toFixed(6)}</span> (±${Math.round(d.gps.acc)} م)` : `إدخال يدوي: ${esc(d.manualLocation)}`;
-  const gapCoord = g.gps ? `<span dir="ltr">${g.gps.lat.toFixed(6)}, ${g.gps.lng.toFixed(6)}</span>` : (g.manualLocation?('يدوي: '+esc(g.manualLocation)):'—');
-  const row=(k,v)=>`<tr><td class="py-1.5 px-2 bg-slate-50 font-bold text-slate-700 w-[42%] border border-slate-200">${k}</td><td class="py-1.5 px-2 border border-slate-200">${v}</td></tr>`;
-  document.getElementById('certContent').innerHTML = `
-  <div class="cert-border cert-bg rounded-xl p-4 relative overflow-hidden">
-    <div class="text-center">
-      <div class="text-[12px] tracking-widest text-teal-800 font-bold">منصة جسور الاستجابة — JUSOOR RESPONSE</div>
-      <h2 class="text-2xl font-extrabold mt-1" style="color:#0f4c5c">شهادة توثيق تسليم تدخل إنساني</h2>
-      <div class="text-[12px] text-slate-500">Humanitarian Delivery Verification Certificate</div>
-      <div class="w-24 h-1 mx-auto my-2 rounded" style="background:#b45309"></div>
-    </div>
-    <div class="flex flex-wrap justify-between text-[12px] mt-2 gap-1">
-      <div>رقم الشهادة: <b dir="ltr">${esc(certNumber(g))}</b></div>
-      <div>تاريخ الإصدار: <b>${fmtDate(d.at)}</b></div>
-    </div>
-    <p class="text-sm leading-7 mt-3">تشهد منصة جسور الاستجابة بأن التدخل الإنساني الموضح أدناه قد تم توثيق احتياجه ميدانياً، وتمويله، وتسليمه فعلياً إلى المستفيدين، مع توثيق الموقع الجغرافي لحظة التسليم وفق البيانات التالية:</p>
-    <table class="w-full text-[13px] mt-2 border-collapse">
-      ${row('الرقم المرجعي','<b dir="ltr">'+esc(g.ref)+'</b>')}
-      ${row('المحافظة / المديرية', esc(g.governorate)+' / '+esc(g.district))}
-      ${row('الموقع / المخيم', esc(g.site))}
-      ${row('نوع الاحتياج', esc(g.need))}
-      ${row('عدد الأسر (الموثّق / المستلم فعلياً)', esc(g.families)+' / <b>'+esc(d.recipients)+'</b> أسرة')}
-      ${row('الجهة المانحة', esc(f.donor))}
-      ${row('المورد المنفذ', esc(f.supplier))}
-      ${row('قيمة التدخل (التوريد)', '<b>'+money(f.price)+'</b>')}
-      ${row('رسوم التشغيل والتوثيق (7%)', money(f.fee))}
-      ${row('الإجمالي الممول', '<b>'+money(f.total)+'</b>')}
-      ${row('إحداثيات موقع الفجوة', gapCoord)}
-      ${row('إحداثيات / ختم التسليم', coord + ' — ' + fmtDate(d.at))}
-      ${row('مندوب التسليم الميداني', esc(d.agent))}
-      ${row('ملاحظات التسليم', esc(d.notes))}
-    </table>
-    <div class="flex items-end justify-between mt-4 gap-3">
-      <div class="text-[12px]">
-        <div>رمز التحقق الرقمي:</div>
-        <div class="font-extrabold text-base tracking-widest" dir="ltr" style="color:#0f4c5c">${h}</div>
-        <div class="text-slate-500 text-[11px] mt-1">يُطابق هذا الرمز بيانات السجل العام، وأي تعديل على البيانات يغيّره.</div>
-      </div>
-      <svg width="120" height="120" viewBox="0 0 120 120" class="shrink-0" style="transform:rotate(-12deg)">
-        <circle cx="60" cy="60" r="56" fill="none" stroke="#0f766e" stroke-width="3"/>
-        <circle cx="60" cy="60" r="44" fill="none" stroke="#0f766e" stroke-width="1.5" stroke-dasharray="3 2"/>
-        <text x="60" y="38" text-anchor="middle" font-size="9" font-weight="700" fill="#0f766e">جسور الاستجابة</text>
-        <text x="60" y="90" text-anchor="middle" font-size="8" font-weight="700" fill="#0f766e" direction="ltr">${esc(g.ref)}</text>
-        <text x="60" y="60" text-anchor="middle" font-size="16" font-weight="800" fill="#0f766e">موثّق</text>
-        <text x="60" y="75" text-anchor="middle" font-size="9" fill="#0f766e">${d.gps?'GPS ✓':'يدوي ✓'}</text>
-      </svg>
-    </div>
-    <div class="text-center text-[11px] text-slate-500 border-t border-slate-300 mt-3 pt-2">صادرة إلكترونياً من سجل الشفافية العام لمنصة جسور الاستجابة — لا تحتاج إلى توقيع يدوي</div>
-  </div>`;
-  document.getElementById('certModal').classList.remove('hidden');
-  document.getElementById('certModal').setAttribute('aria-hidden','false');
-  document.body.style.overflow='hidden';
-}
-function closeCert(){ document.getElementById('certModal').classList.add('hidden'); document.getElementById('certModal').setAttribute('aria-hidden','true'); document.body.style.overflow=''; }
-function printCert(){
-  try { window.print(); }
-  catch(e){ toast('متصفحك لا يدعم الطباعة هنا — افتح الرابط في Chrome ثم القائمة ⋮ ← مشاركة ← طباعة','warn'); }
-}
-document.getElementById('certModal').addEventListener('click', e=>{ if(e.target.id==='certModal') closeCert(); });
-
-/* ===================== التنقل والعرض ===================== */
-function switchTab(t){
-  currentTab=t; localStorage.setItem('jusoor_v3_preview_tab',t);
-  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.toggle('active', b.dataset.tab===t));
-  document.querySelectorAll('.view').forEach(v=>v.classList.add('hidden'));
-  document.getElementById('view-'+t).classList.remove('hidden');
-  window.scrollTo({top:0, behavior:'smooth'});
-}
-function render(){
-  ensureStep3State(state); renderStats(); renderDonor(); renderField(); renderLog(); renderAdmin(); renderAuthUI(); renderNotifBadge();
-  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.toggle('active', b.dataset.tab===currentTab));
-  document.querySelectorAll('.view').forEach(v=>v.classList.add('hidden'));
-  document.getElementById('view-'+currentTab).classList.remove('hidden');
-}
-
-/* ===================== التشغيل ===================== */
-const AUTH_KEY='jusoor_v3_user'; let currentUser=null; try{currentUser=JSON.parse(localStorage.getItem(AUTH_KEY)||'null');}catch(e){} function isAdmin(){return !!(currentUser&&currentUser.role==='admin');} function isDonor(){return !!(currentUser&&(currentUser.role==='donor'||currentUser.role==='admin'));} function isRep(){return !!(currentUser&&(currentUser.role==='rep'||currentUser.role==='admin'));} function canEdit(){return !!currentUser;} function defaultAccounts(){return [{id:'acc-admin',role:'admin',username:'admin',pass:'2026',name:'مدير النظام',phone:'',active:true},{id:'acc-rep-1',role:'rep',username:'770112233',pass:'1234',name:'مندوب ميداني 1',phone:'770112233',active:true},{id:'acc-donor-1',role:'donor',username:'DONOR-01',pass:'1234',name:'مانح رئيسي 01',phone:'',active:true}];} function ensureStep3State(st){if(!st)return st;if(!Array.isArray(st.accounts)||!st.accounts.length)st.accounts=defaultAccounts();if(!Array.isArray(st.notifications))st.notifications=[];if(!st.notifyEmail)st.notifyEmail='gymail7800@gmail.com';if(typeof st.emailAlertEnabled==='undefined')st.emailAlertEnabled=true;return st;} function openLoginModal(){const m=document.getElementById('loginModal');if(m){m.classList.remove('hidden');m.classList.add('flex');m.setAttribute('aria-hidden','false');document.getElementById('loginErr').classList.add('hidden');}} function closeLoginModal(){const m=document.getElementById('loginModal');if(m){m.classList.add('hidden');m.classList.remove('flex');m.setAttribute('aria-hidden','true');}} function doLogin(e){if(e)e.preventDefault();const u=(document.getElementById('loginUser').value||'').trim();const p=(document.getElementById('loginPass').value||'').trim();const err=document.getElementById('loginErr');ensureStep3State(state);const acc=state.accounts.find(a=>a.username.toLowerCase()===u.toLowerCase()&&a.pass===p);if(!acc){err.textContent='بيانات الدخول غير صحيحة';err.classList.remove('hidden');return;}if(!acc.active){err.textContent='هذا الحساب موقوف حالياً من قبل المدير';err.classList.remove('hidden');return;}currentUser={id:acc.id,role:acc.role,username:acc.username,name:acc.name};try{localStorage.setItem(AUTH_KEY,JSON.stringify(currentUser));}catch(x){}closeLoginModal();toast('مرحباً '+acc.name);render();} function doLogout(){currentUser=null;try{localStorage.removeItem(AUTH_KEY);}catch(x){}if(currentTab==='admin')switchTab('donor');else render();toast('تم تسجيل الخروج (وضع الزائر)');} function renderAuthUI(){const box=document.getElementById('authBar');const adminBtn=document.getElementById('tabAdminBtn');const roBar=document.getElementById('readonlyBanner');if(adminBtn)adminBtn.classList.toggle('hidden',!isAdmin());if(roBar)roBar.classList.toggle('hidden',canEdit());if(box){if(currentUser){const rL=currentUser.role==='admin'?'مدير':(currentUser.role==='rep'?'مندوب':'مانح');box.innerHTML='<span class="px-2.5 py-1 rounded-lg bg-white/20 text-xs font-bold">'+esc(currentUser.name)+' ('+rL+')</span><button onclick="doLogout()" class="px-2.5 py-1 rounded-lg bg-rose-500/80 hover:bg-rose-600 text-xs font-bold">خروج</button>';}else{box.innerHTML='<span class="px-2.5 py-1 rounded-lg bg-amber-400/20 text-amber-100 text-xs">زائر (قراءة فقط)</span><button onclick="openLoginModal()" class="px-3 py-1 rounded-lg bg-white text-emerald-900 hover:bg-emerald-50 text-xs font-bold">تسجيل الدخول</button>';}}document.querySelectorAll('#view-donor button[onclick^="adopt("]').forEach(b=>{if(!isDonor()){b.disabled=true;b.classList.add('opacity-50','cursor-not-allowed');b.title='سجل الدخول كـ مانح للتمويل';}});document.querySelectorAll('#view-field input,#view-field select,#view-field textarea,#view-field button[onclick^="createGap"],#view-field button[onclick^="deliver"]').forEach(el=>{if(!isRep()){el.disabled=true;el.classList.add('opacity-60','cursor-not-allowed');}});document.querySelectorAll('#view-log select').forEach(el=>{if(!isAdmin()&&!isRep())el.disabled=true;});}
-function redactPublicViews(){if(currentUser)return;document.querySelectorAll('#view-donor .offer-opt').forEach(el=>el.remove());document.querySelectorAll('#view-donor details').forEach(el=>el.remove());document.querySelectorAll('#view-donor [id^="offers-"]').forEach(el=>{const section=el.closest('.mt-4');if(section)section.remove();});document.querySelectorAll('#view-donor [id^="sum-"]').forEach(el=>el.textContent='تفاصيل التكاليف متاحة للشركاء المخولين فقط.');document.querySelectorAll('#view-donor input[id^="donor-"],#view-donor button[onclick^="adopt("]').forEach(el=>el.remove());document.querySelectorAll('#view-donor article p').forEach(el=>el.textContent='الوصف التفصيلي متاح للشركاء المخولين فقط.');document.querySelectorAll('#view-log button[onclick^="openCert("]').forEach(el=>{const note=document.createElement('div');note.className='text-xs text-slate-500 mt-3 text-center';note.textContent='تفاصيل شهادة التوثيق متاحة للمستخدمين المخولين فقط.';el.replaceWith(note);});const search=document.querySelector('#view-log input.inp');if(search)search.placeholder='🔍 ابحث برقم مرجعي، محافظة، احتياج...';}
-let lastSeenNotifId=null; function checkRemoteNotif(st){if(!st||!Array.isArray(st.notifications)||!st.notifications.length)return;const latest=st.notifications[0];if(lastSeenNotifId&&latest.id!==lastSeenNotifId){fireBrowserNotif(latest.title,latest.body);toast('إشعار جديد: '+latest.title);}lastSeenNotifId=latest.id;} function fireBrowserNotif(title,body){try{if('Notification'in window&&Notification.permission==='granted')new Notification(title,{body:body});}catch(e){}} function reqBrowserNotif(){if(!('Notification'in window)){toast('المتصفح لا يدعم الإشعارات','warn');return;}Notification.requestPermission().then(p=>{toast(p==='granted'?'تم تفعيل إشعارات المتصفح':'لم يتم منح إذن الإشعارات');renderNotifModal();});} function pushNotification(type,title,body,ref){ensureStep3State(state);const n={id:'n-'+Date.now()+'-'+Math.random().toString(36).slice(2,6),type,title,body,ref:ref||'',at:new Date().toISOString(),read:false,email:state.notifyEmail||'gymail7800@gmail.com'};state.notifications.unshift(n);if(state.notifications.length>50)state.notifications.length=50;lastSeenNotifId=n.id;fireBrowserNotif(title,body);} function renderNotifBadge(){ensureStep3State(state);const b=document.getElementById('notifBadge');if(!b)return;const u=state.notifications.filter(n=>!n.read).length;b.textContent=u;b.classList.toggle('hidden',u===0);} function openNotifModal(){const m=document.getElementById('notifModal');if(m){m.classList.remove('hidden');m.classList.add('flex');m.setAttribute('aria-hidden','false');renderNotifModal();}} function closeNotifModal(){const m=document.getElementById('notifModal');if(m){m.classList.add('hidden');m.classList.remove('flex');m.setAttribute('aria-hidden','true');}} function markAllNotifsRead(){ensureStep3State(state);state.notifications.forEach(n=>n.read=true);save();renderNotifBadge();renderNotifModal();} function toggleEmailAlert(){ensureStep3State(state);state.emailAlertEnabled=!state.emailAlertEnabled;save();renderNotifModal();} function renderNotifModal(){ensureStep3State(state);const el=document.getElementById('notifBody');if(!el)return;const perm=('Notification'in window)?Notification.permission:'unsupported';const pL=perm==='granted'?'مفعّلة':(perm==='denied'?'مرفوضة':'غير مفعّلة');const em=state.notifyEmail||'gymail7800@gmail.com';let h='<div class="flex flex-wrap items-center justify-between gap-2 mb-3 p-3 rounded-xl bg-slate-50 border text-xs"><div>إشعارات المتصفح: <b>'+pL+'</b>'+(perm!=='granted'?' <button onclick="reqBrowserNotif()" class="mr-2 px-2 py-1 rounded bg-emerald-600 text-white font-bold">تفعيل</button>':'')+'</div><label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" '+(state.emailAlertEnabled?'checked':'')+' onchange="toggleEmailAlert()"><span>تنبيه البريد: <b>'+esc(em)+'</b></span></label></div>';if(!state.notifications.length){h+='<p class="text-center text-slate-400 py-8 text-sm">لا توجد إشعارات بعد</p>';}else{h+='<div class="space-y-2 max-h-80 overflow-y-auto">';state.notifications.forEach(n=>{const mh='mailto:'+encodeURIComponent(em)+'?subject='+encodeURIComponent('تنبيه جسور: '+n.title)+'&body='+encodeURIComponent(n.body+' ('+n.ref+')');h+='<div class="p-3 rounded-xl border '+(n.read?'bg-white':'bg-emerald-50 border-emerald-200')+' text-xs flex items-start justify-between gap-2"><div><div class="font-bold text-slate-800">'+esc(n.title)+'</div><div class="text-slate-600 mt-0.5">'+esc(n.body)+'</div><div class="text-slate-400 mt-1">'+new Date(n.at).toLocaleString('ar-YE')+'</div></div><a href="'+mh+'" class="shrink-0 px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold">إرسال بريد</a></div>';});h+='</div>';}el.innerHTML=h;} function adminAddAccount(e){if(e)e.preventDefault();if(!isAdmin()){toast('للمدير فقط','warn');return;}const role=document.getElementById('admRole').value;const name=(document.getElementById('admName').value||'').trim();const user=(document.getElementById('admUser').value||'').trim();const pass=(document.getElementById('admPass').value||'').trim()||'1234';if(!name||!user){toast('أكمل الاسم ورقم الهاتف أو المعرف','warn');return;}ensureStep3State(state);if(state.accounts.some(a=>a.username.toLowerCase()===user.toLowerCase())){toast('هذا المعرف مسجل مسبقاً','warn');return;}state.accounts.push({id:'acc-'+Date.now(),role,username:user,pass,name,phone:role==='rep'?user:'',active:true});save();renderAdmin();toast('تمت إضافة الحساب');} function adminToggleAccount(id){if(!isAdmin())return;ensureStep3State(state);const a=state.accounts.find(x=>x.id===id);if(!a||a.username==='admin')return;a.active=!a.active;save();renderAdmin();toast(a.active?'تم تفعيل الحساب':'تم إيقاف الحساب');} function adminDeleteAccount(id){if(!isAdmin())return;ensureStep3State(state);const a=state.accounts.find(x=>x.id===id);if(!a||a.username==='admin')return;state.accounts=state.accounts.filter(x=>x.id!==id);save();renderAdmin();toast('تم حذف الحساب');} function adminSaveEmail(){if(!isAdmin())return;const em=(document.getElementById('admEmail').value||'').trim();if(!em)return;ensureStep3State(state);state.notifyEmail=em;save();toast('تم حفظ بريد التنبيهات');} function renderAdmin(){const el=document.getElementById('view-admin');if(!el)return;if(!isAdmin()){el.innerHTML='<div class="card p-6 text-center text-slate-500">لوحة المدير متاحة للمدير فقط. <button onclick="openLoginModal()" class="mt-2 px-4 py-2 rounded-xl bg-emerald-700 text-white font-bold text-sm">تسجيل الدخول</button></div>';return;}ensureStep3State(state);let h='<div class="card p-4 space-y-4"><h2 class="font-extrabold text-base text-emerald-900">إدارة حسابات المندوبين والمانحين</h2><form onsubmit="adminAddAccount(event)" class="grid grid-cols-1 sm:grid-cols-5 gap-2 text-xs"><select id="admRole" class="border rounded-xl p-2"><option value="rep">مندوب ميداني</option><option value="donor">مانح</option></select><input id="admName" placeholder="الاسم الكامل" class="border rounded-xl p-2"><input id="admUser" placeholder="رقم الهاتف أو كود المانح" class="border rounded-xl p-2"><input id="admPass" placeholder="كلمة المرور (1234)" class="border rounded-xl p-2"><button type="submit" class="rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold p-2">+ إضافة حساب</button></form><div class="space-y-2">';state.accounts.forEach(a=>{const rL=a.role==='admin'?'مدير':(a.role==='rep'?'مندوب':'مانح');const sB=a.active?'<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold">نشط</span>':'<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 font-bold">موقوف</span>';h+='<div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl border bg-slate-50 text-xs"><div><span class="font-bold text-slate-900">'+esc(a.name)+'</span> <span class="px-2 py-0.5 rounded bg-slate-200 text-slate-700">'+rL+'</span> <span class="text-slate-500 font-mono" dir="ltr">'+esc(a.username)+'</span> '+sB+'</div><div class="flex items-center gap-1.5">';if(a.username!=='admin'){h+='<button onclick="adminToggleAccount(\''+a.id+'\')" class="px-2.5 py-1 rounded-lg '+(a.active?'bg-amber-100 text-amber-800':'bg-emerald-600 text-white')+' font-bold">'+(a.active?'إيقاف':'تفعيل')+'</button><button onclick="adminDeleteAccount(\''+a.id+'\')" class="px-2.5 py-1 rounded-lg bg-rose-100 text-rose-700 font-bold">حذف</button>';}h+='</div></div>';});h+='</div></div><div class="card p-4 space-y-3"><h3 class="font-extrabold text-sm text-slate-800">إعدادات التنبيهات والنظام</h3><div class="flex flex-wrap items-center gap-2 text-xs"><input id="admEmail" value="'+esc(state.notifyEmail||'gymail7800@gmail.com')+'" class="border rounded-xl p-2 flex-1 min-w-[200px]" dir="ltr"><button onclick="adminSaveEmail()" class="px-3 py-2 rounded-xl bg-slate-800 text-white font-bold">حفظ البريد</button><button onclick="reqBrowserNotif()" class="px-3 py-2 rounded-xl bg-emerald-100 text-emerald-800 font-bold">إذن إشعارات المتصفح</button></div><div class="pt-3 border-t flex items-center justify-between"><span class="text-xs text-slate-500">إعادة ضبط قاعدة البيانات للحالة التجريبية الافتراضية</span><button onclick="resetDemo()" class="px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">إعادة البيانات التجريبية</button></div></div>';el.innerHTML=h;} state = ensureStep3State(load());
-if(!state){ state = seedData(); try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }catch(e){} }
-render();
-initCloud();
-</script>
-<script>
-if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
-  navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
-}
+  result.className='result show info';
+  result.textContent='اكتمل التحقق المحلي من الحقول. لم تُرسل أي بيانات، ولم يُنشأ رقم طلب أو سجل في قاعدة بيانات. سيُفعّل الإرسال الحقيقي بعد بناء واجهة الخادم ومراجعة سياسات الخصوصية والصلاحيات.';
+ });
+ form.addEventListener('reset',function(){result.className='result';result.textContent='';});
+})();
 </script>
 </body>
 </html>
