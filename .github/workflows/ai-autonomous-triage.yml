@@ -25,7 +25,9 @@ jobs:
       - run: python -m pip install --retries 5 --timeout 60 -e ".[test]"
       - env:
           PYTHONPATH: .
-        run: python -m pytest tests/test_triage_runner.py tests/test_autonomous_core.py
+          SUPABASE_TRIAGE_MODE: "synthetic_only"
+        run: python -m pytest tests/test_triage_runner.py tests/test_autonomous_core.py tests/test_supabase_intake_adapter.py
       - env:
           PYTHONPATH: .
+          SUPABASE_TRIAGE_MODE: "synthetic_only"
         run: python -m jusoor_ai_engine.triage_runner
