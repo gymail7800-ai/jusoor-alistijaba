@@ -1,5 +1,5 @@
-const CACHE_NAME = 'jusoor-pwa-v1';
-const APP_SHELL = ['./', './index.html', './manifest.json', './icon.svg'];
+const CACHE_NAME = 'jusoor-pwa-v2';
+const APP_SHELL = ['./', './index.html', './manifest.json', './icon.svg', './assets/js/portal-v2.js'];
 
 self.addEventListener('install', event => {
   event.waitUntil(

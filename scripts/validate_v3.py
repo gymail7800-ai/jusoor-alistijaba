@@ -7,7 +7,7 @@ import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
-PREVIEW_FILE = ROOT / "v3-preview.html"
+PREVIEW_FILE = ROOT / "previews" / "v3-preview.html"
 HTML_FILE = PREVIEW_FILE if PREVIEW_FILE.exists() else ROOT / "index.html"
 source = HTML_FILE.read_text(encoding="utf-8")
 
