@@ -9,8 +9,12 @@ from .contracts import (
     IntegrationTriageResult,
     TaskRequest,
     TaskResult,
+    QueueEnqueueRequest,
+    QueueEnqueueResult,
 )
 from .crew_runtime import run_crewai, run_mock
+from .postgres_ai_task_queue_connection import make_queue_connection_factory
+from .postgres_ai_task_queue_producer import PostgresAITaskQueueProducer
 from .gateway_bootstrap import (
     GatewayRuntimeDependencies,
     load_gateway_runtime,
@@ -46,6 +50,7 @@ def create_app(
             "enabled": configured.enabled,
             "mode": configured.mode,
             "live_execution_available": False,
+            "queue_ingress_enabled": configured.queue_ingress_enabled,
             "gateway_execution_configured": bool(
                 getattr(application.state, "gateway_execution_configured", False)
             ),
@@ -103,6 +108,37 @@ def create_app(
             raise HTTPException(
                 status_code=502, detail="Integration bridge execution failed"
             ) from exc
+
+    @application.post("/v1/internal/ai-tasks", response_model=QueueEnqueueResult, status_code=202)
+    def enqueue_internal_ai_task(
+        request: QueueEnqueueRequest,
+        authorization: str | None = Header(default=None),
+    ):
+        if (
+            not configured.queue_ingress_enabled
+            or not configured.queue_ingress_token
+            or not configured.queue_producer_dsn
+        ):
+            raise HTTPException(status_code=503, detail="Internal queue ingress is not configured")
+        expected = f"Bearer {configured.queue_ingress_token}"
+        if not authorization or not hmac.compare_digest(authorization, expected):
+            raise HTTPException(status_code=401, detail="Unauthorized")
+        try:
+            factory = make_queue_connection_factory(
+                configured.queue_producer_dsn,
+                role="jusoor_ai_task_producer",
+                application_name="jusoor-ai-api",
+            )
+            producer = PostgresAITaskQueueProducer(factory)
+            result = producer.enqueue(
+                request.task_type, request.idempotency_key,
+                request.payload.model_dump(), max_attempts=request.max_attempts,
+            )
+            return QueueEnqueueResult(task_id=result.task_id, status=result.status, created=result.created)
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail="Queue task contract rejected") from exc
+        except Exception as exc:
+            raise HTTPException(status_code=503, detail="Internal queue is unavailable") from exc
 
     if configured.gateway_enabled:
         runtime = gateway_runtime
