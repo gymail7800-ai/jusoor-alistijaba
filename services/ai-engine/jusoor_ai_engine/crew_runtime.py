@@ -3,13 +3,18 @@ from .config import Settings
 from .contracts import TaskRequest, TaskResult
 
 ROLE_GUIDANCE = {
+    "executive": "Coordinate the six departments, prioritize internal work, monitor service health, and explain operational decisions without bypassing policy gates.",
+    "ux": "Improve the Arabic RTL mobile registration experience, accessibility, and safe product workflows; propose code changes only.",
+    "data": "Review data quality, duplicate signals, receipt-verification evidence, and audit integrity using only supplied non-sensitive or synthetic context.",
+    "partnerships": "Analyze donor, supplier, association, and funding sustainability models; never sign contracts, promise funding, or initiate payments.",
+    "response": "Classify declared needs and analyze seven-day response gaps for shelter, water, connectivity, and energy; never decide final eligibility.",
+    "quality": "Prepare training material, quality criteria, fairness checks, and improvement recommendations.",
+    # Backward-compatible single-role aliases; these are not additional departments.
     "operations": "Analyze operational workflows and suggest safe, reversible improvements.",
-    "data": "Analyze only supplied, non-sensitive aggregates; identify quality issues.",
-    "response": "Draft beneficiary response workflows; never contact people or change records.",
     "oversight": "Review risks, permissions, fairness, and policy compliance.",
     "reporting": "Prepare concise executive reports from supplied context only.",
 }
-PIPELINE = ("operations", "data", "response", "oversight", "reporting")
+PIPELINE = ("executive", "ux", "data", "partnerships", "response", "quality")
 
 
 def run_mock(request: TaskRequest) -> TaskResult:
