@@ -51,6 +51,18 @@ def approval_connection():
     return conn
 
 
+def execution_authorizer_connection():
+    conn = connect()
+    conn.execute("SET ROLE jusoor_execution_authorizer")
+    return conn
+
+
+def execution_worker_connection():
+    conn = connect()
+    conn.execute("SET ROLE jusoor_execution_worker")
+    return conn
+
+
 def actor(subject, role, organization=ORG):
     return ApprovalActor(
         subject_ref=subject, organization_ref=organization,
@@ -203,6 +215,74 @@ def test_gateway_execution_uses_postgres_approval_and_outbox_atomically(approval
     assert outbox[0][2] == first.idempotency_key
     assert outbox[0][3] == "queued"
     assert [event[0] for event in events] == ["queued"]
+
+
+
+@pytest.mark.parametrize(
+    ("revoked_member", "new_role", "new_status"),
+    [
+        ("requester", "field_agent", "suspended"),
+        ("approver", "field_agent", "active"),
+        ("approver", "reviewer", "suspended"),
+    ],
+)
+def test_worker_rechecks_current_membership_before_handler(
+    approval_service, revoked_member, new_role, new_status
+):
+    """A queued approval is not durable authorization after membership changes."""
+    service, _, _ = approval_service
+    message = "Synthetic membership revocation test"
+    pending = service.request(
+        actor(REQUESTER, "field_agent"),
+        "submit_for_verification",
+        "case-membership-recheck",
+        message,
+    )
+    service.approve(pending.approval_ref, actor(REVIEWER, "reviewer"))
+    receipt = service.enqueue_approved_execution(
+        requester=gateway_actor(REQUESTER, "field_agent"),
+        organization_ref=ORG,
+        action="submit_for_verification",
+        record_ref="case-membership-recheck",
+        message_text=message,
+    )
+    assert receipt is not None and receipt.status == "queued"
+
+    changed_user = REQUESTER if revoked_member == "requester" else REVIEWER
+    with connect() as conn:
+        conn.execute(
+            """UPDATE public.organization_memberships
+               SET role = %s, status = %s
+               WHERE organization_id = %s AND user_id = %s""",
+            (new_role, new_status, ORG, changed_user),
+        )
+
+    authorizer = PostgresExecutionAuthorizationGuard(
+        execution_authorizer_connection,
+        record_access=lambda _job: True,
+    )
+    worker = PostgresExecutionOutboxWorker(execution_worker_connection)
+    handler_calls = []
+    outcome = worker.process_one(
+        lambda job: (
+            handler_calls.append(job)
+            or ExecutionHandlerResult(
+                succeeded=True, result_ref="must-not-be-created"
+            )
+        ),
+        authorize=authorizer,
+        now=NOW,
+    )
+
+    assert outcome == "failed"
+    assert handler_calls == []
+    with connect() as conn:
+        row = conn.execute(
+            """SELECT status, error_code FROM public.gateway_execution_outbox
+               WHERE id = %s""",
+            (receipt.execution_ref,),
+        ).fetchone()
+    assert row == ("failed", "authorization_denied")
 
 
 def test_request_approval_and_one_time_consumption_is_atomic(approval_service):
