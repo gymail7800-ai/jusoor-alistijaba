@@ -75,6 +75,7 @@ class HumanApprovalAuthority(Protocol):
     def enqueue_approved_execution(
         self, *, requester: TrustedPrincipal, organization_ref: str,
         action: str, record_ref: str | None, message_text: str,
+        channel_session: AuthorizedChannelSession,
     ) -> ApprovalExecution | None: ...
 
 
@@ -187,6 +188,7 @@ class GatewayExecutionService:
                     action=request.action,
                     record_ref=request.record_ref,
                     message_text=message_text,
+                    channel_session=session,
                 )
             except Exception:
                 receipt = None
