@@ -1548,7 +1548,7 @@ def test_postgres_gateway_ingress_to_approved_worker_is_composed_end_to_end(
             raise AssertionError("approval-gated action must never dispatch inline")
 
     dispatcher = NoExternalDispatch()
-    principal_resolver = PrincipalResolver()
+    principal_resolver = PostgresSessionPrincipalResolver(memberships)
     gateway = GatewayExecutionService(
         principal_resolver=principal_resolver,
         record_access=RecordAccess(),
