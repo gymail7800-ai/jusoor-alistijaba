@@ -222,6 +222,7 @@ class HumanApprovalService:
         return enqueue(
             requester=actor, action=action, record_ref=record_ref,
             intent_digest=digest, now=self._clock(),
+            channel_session=channel_session,
         )
 
     @staticmethod
