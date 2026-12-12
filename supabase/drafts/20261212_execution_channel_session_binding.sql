@@ -53,8 +53,16 @@ CREATE INDEX IF NOT EXISTS gateway_execution_outbox_channel_binding_idx
 CREATE INDEX IF NOT EXISTS gateway_execution_outbox_channel_session_idx
   ON public.gateway_execution_outbox(channel_session_id);
 
--- The worker authorization role can inspect only the status/scope fields needed
--- to validate the exact channel binding and session. It receives no write rights.
+-- Approval enqueue validates the verified session under row locks before
+-- consuming the approval. It receives read-only access to the exact scope fields.
+GRANT SELECT (id, organization_id, user_id, status, platform, bot_ref)
+  ON TABLE public.channel_bindings TO jusoor_approval_service;
+GRANT SELECT (id, organization_id, user_id, binding_id, status, platform,
+              bot_ref, expires_at, idle_expires_at)
+  ON TABLE public.channel_sessions TO jusoor_approval_service;
+
+-- The worker authorizer can inspect only the status/scope fields required to
+-- validate the exact channel binding and session. It receives no write rights.
 GRANT SELECT (id, organization_id, user_id, status)
   ON TABLE public.channel_bindings TO jusoor_execution_authorizer;
 GRANT SELECT (id, organization_id, user_id, binding_id, status,
