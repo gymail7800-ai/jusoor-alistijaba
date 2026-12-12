@@ -88,6 +88,39 @@ the safe next step is test-only composition work. Do not add a production
 factory with placeholder implementations, permissive dispatchers, or guessed
 credentials.
 
+
+## Existing isolated PostgreSQL coverage
+
+The repository already has separate PostgreSQL integration suites; they should be
+reused rather than replaced with a new production-like test harness:
+
+- `services/ai-engine/tests/integration/test_postgres_channel_sessions.py`
+  exercises active binding/membership checks, idle and absolute expiry, revocation,
+  and owner/admin revocation using the dedicated session role.
+- `services/ai-engine/tests/integration/test_postgres_approval_repository.py`
+  exercises pending/approved/rejected/expired states, independent approvers,
+  intent binding, one-time consumption, and privilege boundaries.
+- `services/ai-engine/tests/integration/test_gateway_foundation_adapters.py`
+  composes identity lifecycle, identity reads, approvals, outbox enqueue,
+  authorization guard, worker, and status reader against the tracked migration
+  using synthetic identities and separate database roles.
+- `services/ai-engine/tests/test_gateway_execution.py` and
+  `services/ai-engine/tests/test_gateway_bootstrap.py` cover the execution
+  policy and HTTP composition with test doubles.
+
+**Important coverage gap:** the PostgreSQL foundation integration test invokes
+the approval repository and outbox worker directly. It does not construct one
+end-to-end `GatewayExecutionService` using a real principal resolver,
+record-access verifier, classification resolver, `HumanApprovalService`,
+and dispatcher. The HTTP bootstrap test uses test doubles rather than the
+PostgreSQL adapters. Therefore, current coverage proves important components
+and role boundaries independently, but not the complete live runtime
+composition.
+
+The existing approval PostgreSQL workflow runs only on its configured path
+filters and its own isolated PostgreSQL service. Do not treat a green AI-engine
+unit workflow as a substitute for that integration suite, or vice versa.
+
 ## Readiness decision
 
 **Not ready for live integration.** The repository contains more implementation
