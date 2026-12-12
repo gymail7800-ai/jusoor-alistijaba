@@ -5,7 +5,7 @@ on:
     branches:
       - jusoor-v3-development
       - feat/bytechef-mock-poc
-    paths: &approval_paths
+    paths:
       - "supabase/drafts/20261209_identity_store_schema.sql"
       - "supabase/drafts/20261209_channel_sessions_schema.sql"
       - "supabase/drafts/20261209_human_approvals_schema.sql"
@@ -28,7 +28,26 @@ on:
   pull_request:
     branches:
       - jusoor-v3-development
-    paths: *approval_paths
+    paths:
+      - "supabase/drafts/20261209_identity_store_schema.sql"
+      - "supabase/drafts/20261209_channel_sessions_schema.sql"
+      - "supabase/drafts/20261209_human_approvals_schema.sql"
+      - "supabase/drafts/20261210_execution_outbox_schema.sql"
+      - "supabase/drafts/20261212_execution_channel_session_binding.sql"
+      - "services/ai-engine/jusoor_ai_engine/approval_workflow.py"
+      - "services/ai-engine/jusoor_ai_engine/channel_sessions.py"
+      - "services/ai-engine/jusoor_ai_engine/gateway_bootstrap.py"
+      - "services/ai-engine/jusoor_ai_engine/gateway_execution.py"
+      - "services/ai-engine/jusoor_ai_engine/gateway_execution_api.py"
+      - "services/ai-engine/jusoor_ai_engine/postgres_approval_repository.py"
+      - "services/ai-engine/jusoor_ai_engine/postgres_identity_repository.py"
+      - "services/ai-engine/jusoor_ai_engine/supabase_auth_middleware.py"
+      - "services/ai-engine/jusoor_ai_engine/execution_outbox.py"
+      - "services/ai-engine/jusoor_ai_engine/execution_authorization.py"
+      - "services/ai-engine/tests/integration/identity_store_postgres.sql"
+      - "services/ai-engine/tests/integration/test_postgres_approval_repository.py"
+      - "services/ai-engine/tests/integration/test_execution_outbox_schema.py"
+      - ".github/workflows/validate-human-approvals-postgres.yml"
   workflow_dispatch:
 
 permissions:
