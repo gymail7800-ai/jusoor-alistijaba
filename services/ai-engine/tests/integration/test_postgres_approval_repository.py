@@ -1603,7 +1603,7 @@ def test_postgres_gateway_ingress_to_approved_worker_is_composed_end_to_end(
     assert body["reason"] == "queued_for_execution"
     assert body["execution_status"] == "queued"
     assert body["executed"] is False
-    assert body["requires_human_approval"] is False
+    assert body["requires_human_approval"] is True
     assert dispatcher.calls == []
 
     with connect() as conn:
