@@ -1,4 +1,13 @@
-from jusoor_ai_engine.gateway_identity_runtime import GatewayIdentityRuntime
+from datetime import datetime, timedelta, timezone
+from uuid import uuid4
+
+import pytest
+
+from jusoor_ai_engine.channel_sessions import AuthorizedChannelSession
+from jusoor_ai_engine.gateway_identity_runtime import (
+    GatewayIdentityRuntime,
+    PostgresSessionPrincipalResolver,
+)
 from jusoor_ai_engine.identity_lifecycle import HmacActorHasher
 from jusoor_ai_engine.identity_resolver import (
     ChannelBinding, MembershipRecord, TokenClaims,
@@ -79,3 +88,81 @@ def test_runtime_does_not_accept_client_supplied_role_or_subject_fields():
     )
     assert "role" not in result.model_dump()
     assert "subject_ref" in result.identity.model_dump()
+
+
+
+def authorized_session(organization=ORG):
+    now = datetime.now(timezone.utc)
+    return AuthorizedChannelSession(
+        session_ref=str(uuid4()),
+        organization_ref=organization,
+        subject_ref=SUBJECT,
+        binding_ref=str(uuid4()),
+        platform="telegram",
+        bot_ref=BOT,
+        created_at=now,
+        last_activity_at=now,
+        expires_at=now + timedelta(hours=1),
+        idle_expires_at=now + timedelta(minutes=20),
+    )
+
+
+def test_session_principal_resolver_scopes_membership_to_bound_organization():
+    other_org = "10000000-0000-4000-8000-000000000002"
+
+    class MultiOrganizationMemberships:
+        def list_for_subject(self, subject_ref):
+            assert subject_ref == SUBJECT
+            return [
+                MembershipRecord(
+                    subject_ref=SUBJECT, organization_ref=other_org,
+                    role="reviewer", active=True,
+                ),
+                MembershipRecord(
+                    subject_ref=SUBJECT, organization_ref=ORG,
+                    role="field_agent", active=True,
+                ),
+            ]
+
+    principal = PostgresSessionPrincipalResolver(
+        MultiOrganizationMemberships()
+    ).resolve_for_session(authorized_session())
+
+    assert principal.subject_ref == SUBJECT
+    assert principal.organization_ref == ORG
+    assert principal.role == "field_agent"
+    assert principal.membership_active is True
+    assert principal.channel_binding_verified is True
+
+
+def test_session_principal_resolver_denies_inactive_or_ambiguous_tenant_membership():
+    class InactiveMemberships:
+        def list_for_subject(self, subject_ref):
+            return [
+                MembershipRecord(
+                    subject_ref=SUBJECT, organization_ref=ORG,
+                    role="field_agent", active=False,
+                ),
+            ]
+
+    class AmbiguousMemberships:
+        def list_for_subject(self, subject_ref):
+            return [
+                MembershipRecord(
+                    subject_ref=SUBJECT, organization_ref=ORG,
+                    role="field_agent", active=True,
+                ),
+                MembershipRecord(
+                    subject_ref=SUBJECT, organization_ref=ORG,
+                    role="reviewer", active=True,
+                ),
+            ]
+
+    with pytest.raises(ValueError, match="active organization membership"):
+        PostgresSessionPrincipalResolver(
+            InactiveMemberships()
+        ).resolve_for_session(authorized_session())
+    with pytest.raises(ValueError, match="active organization membership"):
+        PostgresSessionPrincipalResolver(
+            AmbiguousMemberships()
+        ).resolve_for_session(authorized_session())
