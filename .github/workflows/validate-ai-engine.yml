@@ -45,6 +45,7 @@ jobs:
           tests/test_queue_connection.py
           tests/test_queue_producer_validation.py
           tests/test_ai_task_worker.py
+          tests/test_queue_api.py
         env:
           AI_ENGINE_ENABLED: "false"
           AI_ENGINE_MODE: "mock"
