@@ -18,6 +18,8 @@ from jusoor_ai_engine.postgres_approval_repository import (
     PostgresApprovalRepository,
 )
 from jusoor_ai_engine.gateway_policy import TrustedPrincipal
+from jusoor_ai_engine.channel_sessions import AuthorizedChannelSession
+from jusoor_ai_engine.gateway_execution import ExecutionIntent, GatewayExecutionService
 from jusoor_ai_engine.execution_status_repository import PostgresExecutionStatusRepository
 from jusoor_ai_engine.execution_authorization import PostgresExecutionAuthorizationGuard
 from jusoor_ai_engine.execution_outbox import (
@@ -99,6 +101,108 @@ def approval_service():
     digest = HmacApprovalDigest(b"integration-approval-key-material-32bytes")
     service = HumanApprovalService(repo, digest, clock=lambda: NOW)
     return service, repo, digest
+
+
+
+def test_gateway_execution_uses_postgres_approval_and_outbox_atomically(approval_service):
+    """Exercise the real gateway approval port against ephemeral PostgreSQL."""
+    service, _, _ = approval_service
+    message = "Submit synthetic case 200 for review"
+    pending = service.request(
+        actor(REQUESTER, "field_agent"),
+        "submit_for_verification",
+        "case-200",
+        message,
+    )
+    service.approve(pending.approval_ref, actor(REVIEWER, "reviewer"))
+
+    class PrincipalResolver:
+        def resolve_for_session(self, _session):
+            return gateway_actor(REQUESTER, "field_agent")
+
+    class RecordAccess:
+        def verify_access(self, principal, action, record_ref):
+            assert principal.subject_ref == REQUESTER
+            assert action == "submit_for_verification"
+            assert record_ref == "case-200"
+            return True
+
+    class Classifier:
+        def classify_request(self, principal, action, record_ref):
+            return "deidentified"
+
+    class NoInlineDispatch:
+        def __init__(self):
+            self.calls = []
+
+        def dispatch(self, **kwargs):
+            self.calls.append(kwargs)
+            raise AssertionError("approval-gated action must never dispatch inline")
+
+    dispatcher = NoInlineDispatch()
+    gateway = GatewayExecutionService(
+        principal_resolver=PrincipalResolver(),
+        record_access=RecordAccess(),
+        data_classification=Classifier(),
+        approvals=service,
+        dispatcher=dispatcher,
+    )
+    authorized_session = AuthorizedChannelSession(
+        session_ref="20000000-0000-4000-8000-000000000001",
+        organization_ref=ORG,
+        subject_ref=REQUESTER,
+        binding_ref="20000000-0000-4000-8000-000000000002",
+        platform="http_bot",
+        bot_ref="synthetic-test-bot",
+        created_at=NOW,
+        last_activity_at=NOW,
+        expires_at=NOW + timedelta(hours=2),
+        idle_expires_at=NOW + timedelta(minutes=20),
+    )
+    intent = ExecutionIntent(
+        organization_ref=ORG,
+        action="submit_for_verification",
+        record_ref="case-200",
+    )
+
+    first = gateway.execute(
+        session=authorized_session, intent=intent, message_text=message
+    )
+    replay = gateway.execute(
+        session=authorized_session, intent=intent, message_text=message
+    )
+
+    assert first.executed is False
+    assert first.reason == "queued_for_execution"
+    assert first.execution_status == "queued"
+    assert replay.execution_ref == first.execution_ref
+    assert replay.idempotency_key == first.idempotency_key
+    assert replay.execution_status == "queued"
+    assert dispatcher.calls == []
+
+    with connect() as conn:
+        approval = conn.execute(
+            "SELECT status FROM public.gateway_approval_requests WHERE id = %s",
+            (pending.approval_ref,),
+        ).fetchone()
+        outbox = conn.execute(
+            """SELECT id, approval_id, idempotency_key, status
+               FROM public.gateway_execution_outbox WHERE approval_id = %s""",
+            (pending.approval_ref,),
+        ).fetchall()
+        events = conn.execute(
+            """SELECT event_type FROM public.gateway_execution_events
+               WHERE execution_id = %s""",
+            (first.execution_ref,),
+        ).fetchall()
+
+    assert approval[0] == "consumed"
+    assert len(outbox) == 1
+    assert str(outbox[0][0]) == first.execution_ref
+    assert str(outbox[0][1]) == pending.approval_ref
+    assert outbox[0][2] == first.idempotency_key
+    assert outbox[0][3] == "queued"
+    assert [event[0] for event in events] == ["queued"]
 
 
 def test_request_approval_and_one_time_consumption_is_atomic(approval_service):
