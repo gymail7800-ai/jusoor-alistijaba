@@ -9,10 +9,11 @@ from typing import Any, Callable, Mapping, Sequence
 
 
 DEPARTMENTS: tuple[str, ...] = ("OPS-01", "DATA-03", "FIELD-05", "UX-02", "REV-04", "QA-06")
-TASK_STATUSES = frozenset({"queued", "dispatched", "running", "completed_pending_veto", "completed", "failed", "blocked", "halted"})
+TASK_STATUSES = frozenset({"queued", "dispatched","in_progress",  "running", "completed_pending_veto", "completed", "failed", "blocked", "halted"})
 TASK_TRANSITIONS = {
-    "queued": frozenset({"dispatched", "blocked"}),
-    "dispatched": frozenset({"running", "completed_pending_veto", "failed", "blocked", "halted"}),
+    "queued": frozenset({"dispatched", "in_progress", "completed_pending_veto", "blocked"}),
+    "dispatched": frozenset({"in_progress", "running", "completed_pending_veto", "failed", "blocked", "halted"}),
+    "in_progress": frozenset({"completed_pending_veto", "completed", "failed", "blocked", "halted"}),
     "running": frozenset({"completed_pending_veto", "completed", "failed", "blocked", "halted"}),
     "completed_pending_veto": frozenset(),
     "completed": frozenset(),
