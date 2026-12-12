@@ -1,0 +1,81 @@
+name: Validate Displaced Portal Postgres
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'supabase/drafts/20261211_displaced_portal_schema.sql'
+      - 'supabase/tests/displaced_portal_rls_test.sql'
+      - '.github/workflows/validate-displaced-portal-postgres.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test-portal-sql:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run schema, RLS test, and synthetic RPC smoke test
+        env:
+          PGPASSWORD: postgres
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client >/dev/null
+          psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 <<'SQL'
+          create schema if not exists auth;
+          create schema if not exists extensions;
+          do $$
+          begin
+            if not exists (select 1 from pg_roles where rolname = 'anon') then create role anon nologin; end if;
+            if not exists (select 1 from pg_roles where rolname = 'authenticated') then create role authenticated nologin; end if;
+          end $$;
+          create or replace function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+          create table if not exists public.app_users (id uuid primary key, is_verified boolean default false, role text default 'user');
+          SQL
+          psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/drafts/20261211_displaced_portal_schema.sql
+          psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/tests/displaced_portal_rls_test.sql
+          psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 <<'SQL'
+          do $$
+          declare
+            v_res jsonb;
+            v_track jsonb;
+            v_bad jsonb;
+          begin
+            v_res := public.submit_displaced_request(
+              'Synthetic Applicant', '770000000', 'Marib', 'District 1', 'Camp A',
+              'tent', 'high', 'Synthetic test', true,
+              '[{"relation":"child","age_group":"under_5","special_need":false}]'::jsonb,
+              '[{"category":"food","urgency":"high","details":"urgent"}]'::jsonb
+            );
+            if v_res->>'status' <> 'submitted' then
+              raise exception 'Expected status submitted';
+            end if;
+            v_track := public.track_displaced_request(v_res->>'tracking_code', v_res->>'pin');
+            if coalesce((v_track->>'found')::boolean, false) <> true then
+              raise exception 'Expected tracking_code + pin lookup to succeed';
+            end if;
+            if v_track ? 'head_name' or v_track ? 'phone_or_whatsapp' then
+              raise exception 'PII leaked in track_displaced_request output';
+            end if;
+            v_bad := public.track_displaced_request(v_res->>'tracking_code', '0000');
+            if coalesce((v_bad->>'found')::boolean, true) <> false then
+              raise exception 'Wrong PIN must return found=false';
+            end if;
+          end $$;
+          SQL
