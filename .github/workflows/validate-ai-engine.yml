@@ -72,3 +72,16 @@ jobs:
           PGPASSWORD: postgres
         run: |
           psql -h localhost -U postgres -d jusoor_test -v ON_ERROR_STOP=1 -f supabase/tests/jusoor_ai_task_queue_contract.sql
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: services/ai-engine/pyproject.toml
+      - name: Install queue integration test dependencies
+        working-directory: services/ai-engine
+        run: python -m pip install -e ".[test]"
+      - name: Verify atomic queue claims, fencing, retries, and dead-lettering
+        working-directory: services/ai-engine
+        env:
+          JUSOOR_TEST_DSN: postgresql://postgres:postgres@localhost:5432/jusoor_test
+        run: python -m pytest -q tests/integration/test_postgres_ai_task_queue.py
