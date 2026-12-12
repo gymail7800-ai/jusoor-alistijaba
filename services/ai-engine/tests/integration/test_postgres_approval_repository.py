@@ -205,7 +205,7 @@ def test_gateway_execution_uses_postgres_approval_and_outbox_atomically(approval
         subject_ref=REQUESTER,
         binding_ref=CHANNEL_BINDING,
         platform="http_bot",
-        bot_ref="synthetic-test-bot",
+        bot_ref="approval-test-bot",
         created_at=NOW,
         last_activity_at=NOW,
         expires_at=NOW + timedelta(hours=2),
