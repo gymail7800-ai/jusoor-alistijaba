@@ -70,19 +70,29 @@ alter table public.request_needs enable row level security;
 alter table public.request_messages enable row level security;
 alter table public.request_audit_log enable row level security;
 
-create or replace function public.is_verified_portal_staff()
-returns boolean
-language sql
-stable
-security definer
-set search_path = public
-as $$
-  select exists (
-    select 1
-    from public.app_users u
-    where u.id = auth.uid()
-      and coalesce((to_jsonb(u)->>'verified')::boolean, (to_jsonb(u)->>'is_verified')::boolean, false) = true
-      and coalesce(to_jsonb(u)->>'role', '') in ('admin', 'reviewer')
+CREATE OR REPLACE FUNCTION public.is_verified_portal_staff()
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  SELECT EXISTS (
+    SELECT 1
+    FROM public.app_users u
+    WHERE (
+      u.id = auth.uid()
+      OR (to_jsonb(u)->>'auth_user_id') = auth.uid()::text
+      OR (to_jsonb(u)->>'auth_uid') = auth.uid()::text
+    )
+    AND u.role IN ('admin', 'reviewer')
+    AND (
+      coalesce((to_jsonb(u)->>'verified')::boolean, (to_jsonb(u)->>'is_verified')::boolean, false) = true
+      OR (
+        coalesce((to_jsonb(u)->>'is_active')::boolean, false) = true
+        AND coalesce(to_jsonb(u)->>'status', '') = 'active'
+      )
+    )
   );
 $$;
 
