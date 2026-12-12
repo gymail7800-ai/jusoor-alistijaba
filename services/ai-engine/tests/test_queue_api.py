@@ -18,22 +18,20 @@ VALID_REQUEST = {
 }
 
 
-def test_queue_ingress_is_disabled_by_default(monkeypatch):
-    monkeypatch.setattr(main, "settings", Settings())
-    response = TestClient(main.app).post("/v1/internal/ai-tasks", json=VALID_REQUEST)
+def test_queue_ingress_is_disabled_by_default():
+    response = TestClient(main.create_app(Settings())).post(
+        "/v1/internal/ai-tasks", json=VALID_REQUEST
+    )
     assert response.status_code == 503
 
 
 def test_queue_ingress_rejects_wrong_token(monkeypatch):
-    monkeypatch.setattr(
-        main, "settings",
-        Settings(
-            queue_ingress_enabled=True,
-            queue_ingress_token="synthetic-private-token",
-            queue_producer_dsn="postgresql://synthetic.invalid/db",
-        ),
+    settings = Settings(
+        queue_ingress_enabled=True,
+        queue_ingress_token="synthetic-private-token",
+        queue_producer_dsn="postgresql://synthetic.invalid/db",
     )
-    response = TestClient(main.app).post(
+    response = TestClient(main.create_app(settings)).post(
         "/v1/internal/ai-tasks",
         headers={"Authorization": "Bearer wrong-token"},
         json=VALID_REQUEST,
@@ -42,13 +40,10 @@ def test_queue_ingress_rejects_wrong_token(monkeypatch):
 
 
 def test_queue_ingress_accepts_only_authenticated_synthetic_contract(monkeypatch):
-    monkeypatch.setattr(
-        main, "settings",
-        Settings(
-            queue_ingress_enabled=True,
-            queue_ingress_token="synthetic-private-token",
-            queue_producer_dsn="postgresql://synthetic.invalid/db",
-        ),
+    settings = Settings(
+        queue_ingress_enabled=True,
+        queue_ingress_token="synthetic-private-token",
+        queue_producer_dsn="postgresql://synthetic.invalid/db",
     )
     monkeypatch.setattr(
         main, "make_queue_connection_factory",
@@ -66,12 +61,11 @@ def test_queue_ingress_accepts_only_authenticated_synthetic_contract(monkeypatch
             assert max_attempts == 5
             return SimpleNamespace(
                 task_id=UUID("00000000-0000-0000-0000-000000000001"),
-                status="queued",
-                created=True,
+                status="queued", created=True,
             )
 
     monkeypatch.setattr(main, "PostgresAITaskQueueProducer", FakeProducer)
-    response = TestClient(main.app).post(
+    response = TestClient(main.create_app(settings)).post(
         "/v1/internal/ai-tasks",
         headers={"Authorization": "Bearer synthetic-private-token"},
         json=VALID_REQUEST,
@@ -81,20 +75,17 @@ def test_queue_ingress_accepts_only_authenticated_synthetic_contract(monkeypatch
     assert response.json()["created"] is True
 
 
-def test_queue_ingress_rejects_pii_fields(monkeypatch):
-    monkeypatch.setattr(
-        main, "settings",
-        Settings(
-            queue_ingress_enabled=True,
-            queue_ingress_token="synthetic-private-token",
-            queue_producer_dsn="postgresql://synthetic.invalid/db",
-        ),
+def test_queue_ingress_rejects_pii_fields():
+    settings = Settings(
+        queue_ingress_enabled=True,
+        queue_ingress_token="synthetic-private-token",
+        queue_producer_dsn="postgresql://synthetic.invalid/db",
     )
     request = {
         **VALID_REQUEST,
         "payload": {**VALID_REQUEST["payload"], "phone": "0000000000"},
     }
-    response = TestClient(main.app).post(
+    response = TestClient(main.create_app(settings)).post(
         "/v1/internal/ai-tasks",
         headers={"Authorization": "Bearer synthetic-private-token"},
         json=request,
