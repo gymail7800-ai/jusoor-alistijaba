@@ -1,8 +1,8 @@
 {
-  "checked_at_utc": "2026-12-10 15:14 UTC",
+  "checked_at_utc": "2026-12-12 00:09 UTC",
   "overall_health": "healthy",
   "site_status": "OK",
   "http_code": "200",
-  "relief_items_count": 0,
+  "relief_items_count": 6,
   "audit_entries_count": 0
 }
