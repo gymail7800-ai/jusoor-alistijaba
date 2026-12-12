@@ -9,6 +9,9 @@ class Settings:
     api_token: str = ""
     llm_model: str = ""
     llm_api_key: str = ""
+    queue_ingress_enabled: bool = False
+    queue_ingress_token: str = ""
+    queue_producer_dsn: str = ""
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -22,6 +25,9 @@ class Settings:
             api_token=os.getenv("AI_ENGINE_API_TOKEN", ""),
             llm_model=os.getenv("LLM_MODEL", ""),
             llm_api_key=os.getenv("LLM_API_KEY", ""),
+            queue_ingress_enabled=os.getenv("AI_QUEUE_INGRESS_ENABLED", "false").strip().lower() == "true",
+            queue_ingress_token=os.getenv("AI_QUEUE_INGRESS_TOKEN", ""),
+            queue_producer_dsn=os.getenv("JUSOOR_AI_QUEUE_PRODUCER_DSN", ""),
         )
 
     def validate_live_mode(self) -> None:
