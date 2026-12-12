@@ -85,8 +85,8 @@ def approval_service():
         # later worker test in this same disposable PostgreSQL database.
         conn.execute("TRUNCATE TABLE public.gateway_execution_events, public.gateway_execution_outbox, public.gateway_approval_events, public.gateway_approval_requests")
         conn.execute(
-            "INSERT INTO auth.users(id) VALUES (%s), (%s), (%s) ON CONFLICT DO NOTHING",
-            (REVIEWER, DONOR, "00000000-0000-4000-8000-000000000005"),
+            "INSERT INTO auth.users(id) VALUES (%s), (%s), (%s), (%s) ON CONFLICT DO NOTHING",
+            (REQUESTER, REVIEWER, DONOR, "00000000-0000-4000-8000-000000000005"),
         )
         conn.execute(
             "INSERT INTO public.organizations(id) VALUES (%s) ON CONFLICT DO NOTHING",
@@ -97,6 +97,7 @@ def approval_service():
                (organization_id, user_id, role, status, created_by, approved_by, approved_at)
                VALUES
                (%s, %s, 'reviewer', 'active', %s, %s, %s),
+               (%s, %s, 'field_agent', 'active', %s, %s, %s),
                (%s, %s, 'donor', 'active', %s, %s, %s),
                (%s, %s, 'system_admin', 'active', %s, %s, %s),
                (%s, %s, 'reviewer', 'active', %s, %s, %s)
