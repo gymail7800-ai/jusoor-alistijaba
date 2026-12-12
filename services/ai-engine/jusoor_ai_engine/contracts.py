@@ -1,7 +1,9 @@
 from typing import Literal
+from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-AgentRole = Literal["operations", "data", "response", "oversight", "reporting", "multi_agent"]
+AgentRole = Literal["executive", "ux", "data", "partnerships", "response", "quality", "operations", "oversight", "reporting", "multi_agent"]
+QueueDepartment = Literal["OPS-01", "UX-02", "DATA-03", "REV-04", "FIELD-05", "QA-06"]
 
 
 class TaskRequest(BaseModel):
@@ -25,6 +27,29 @@ class TaskResult(BaseModel):
     summary: str
     requires_human_approval: bool = True
     writes_performed: bool = False
+
+class QueueTaskPayload(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    data_classification: Literal["synthetic"]
+    record_ref: str = Field(pattern=r"^SYN-[A-Za-z0-9-]{3,80}$")
+    department: QueueDepartment
+    action: str = Field(min_length=2, max_length=80, pattern=r"^[a-z][a-z0-9_.-]+$")
+
+
+class QueueEnqueueRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    task_type: Literal["jusoor.agent.dispatch"]
+    idempotency_key: str = Field(min_length=8, max_length=180, pattern=r"^[A-Za-z0-9._:-]{8,180}$")
+    payload: QueueTaskPayload
+    max_attempts: int = Field(default=5, ge=1, le=20)
+
+
+class QueueEnqueueResult(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    task_id: UUID
+    status: str
+    created: bool
+
 
 class IntegrationTriageRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
