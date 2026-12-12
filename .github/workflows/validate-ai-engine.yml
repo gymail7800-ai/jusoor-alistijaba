@@ -2,7 +2,7 @@ name: Validate Jusoor AI Engine
 
 on:
   push:
-    branches: [jusoor-v3-development, feat/ai-engine-ci-genai]
+    branches: [jusoor-v3-development, feat/ai-engine-ci-genai, feat/bytechef-mock-poc]
     paths:
       - "services/ai-engine/**"
       - ".github/workflows/validate-ai-engine.yml"

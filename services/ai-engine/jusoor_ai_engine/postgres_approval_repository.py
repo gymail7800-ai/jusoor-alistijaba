@@ -18,6 +18,7 @@ from .approval_workflow import (
     ApprovalRequest,
 )
 from .authorization_policy import can_perform
+from .channel_sessions import AuthorizedChannelSession
 
 
 class HmacApprovalDigest:
@@ -347,16 +348,61 @@ class PostgresApprovalRepository:
     def enqueue_approved_execution(
         self, *, requester: ApprovalActor, action: str,
         record_ref: str | None, intent_digest: str, now: datetime,
+        channel_session: AuthorizedChannelSession,
     ) -> ApprovalExecution | None:
         """Consume approval and enqueue execution atomically; safe to retry."""
         organization_id = self._uuid(requester.organization_ref)
         requester_id = self._uuid(requester.subject_ref)
-        if action not in APPROVER_ROLES or not can_perform(requester.role, action):
+        if (
+            action not in APPROVER_ROLES
+            or not can_perform(requester.role, action)
+            or not isinstance(channel_session, AuthorizedChannelSession)
+            or channel_session.organization_ref != organization_id
+            or channel_session.subject_ref != requester_id
+            or channel_session.expires_at <= now
+            or channel_session.idle_expires_at <= now
+        ):
+            return None
+        try:
+            binding_id = self._uuid(channel_session.binding_ref)
+            session_id = self._uuid(channel_session.session_ref)
+        except ApprovalError:
             return None
         if len(intent_digest) != 64 or any(c not in "0123456789abcdef" for c in intent_digest):
             return None
         with self._connection_factory() as conn:
             with conn.cursor() as cur:
+                cur.execute(
+                    """SELECT b.id::text, b.organization_id::text, b.user_id::text,
+                              b.status, b.platform, b.bot_ref,
+                              s.id::text, s.organization_id::text, s.user_id::text,
+                              s.binding_id::text, s.status, s.platform, s.bot_ref,
+                              s.expires_at, s.idle_expires_at
+                       FROM public.channel_bindings AS b
+                       JOIN public.channel_sessions AS s ON s.binding_id = b.id
+                       WHERE b.id = %s::uuid AND s.id = %s::uuid
+                       FOR UPDATE OF b, s""",
+                    (binding_id, session_id),
+                )
+                channel = cur.fetchone()
+                if channel is None or (
+                    str(channel[0]) != binding_id
+                    or str(channel[1]) != organization_id
+                    or str(channel[2]) != requester_id
+                    or channel[3] != "active"
+                    or channel[4] != channel_session.platform
+                    or channel[5] != channel_session.bot_ref
+                    or str(channel[6]) != session_id
+                    or str(channel[7]) != organization_id
+                    or str(channel[8]) != requester_id
+                    or str(channel[9]) != binding_id
+                    or channel[10] != "active"
+                    or channel[11] != channel_session.platform
+                    or channel[12] != channel_session.bot_ref
+                    or channel[13] <= now
+                    or channel[14] <= now
+                ):
+                    return None
                 cur.execute(
                     """SELECT id, organization_id, requester_user_id,
                               approver_user_id, action, record_ref, status,
@@ -380,13 +426,19 @@ class PostgresApprovalRepository:
                 # recreate an outbox item for an already consumed approval.
                 if request.status == "consumed":
                     cur.execute(
-                        """SELECT id, idempotency_key, status
+                        """SELECT id, idempotency_key, status,
+                                  channel_binding_id::text, channel_session_id::text
                            FROM public.gateway_execution_outbox
                            WHERE approval_id = %s""",
                         (approval_id,),
                     )
                     existing = cur.fetchone()
-                    if existing is None or existing[2] not in {"queued", "processing", "succeeded", "failed", "unknown"}:
+                    if (
+                        existing is None
+                        or existing[2] not in {"queued", "processing", "succeeded", "failed", "unknown"}
+                        or existing[3] != binding_id
+                        or existing[4] != session_id
+                    ):
                         return None
                     return ApprovalExecution(
                         execution_ref=str(existing[0]),
@@ -442,11 +494,13 @@ class PostgresApprovalRepository:
                 cur.execute(
                     """INSERT INTO public.gateway_execution_outbox
                        (approval_id, organization_id, requester_user_id, action,
-                        record_ref, intent_digest, idempotency_key, status)
-                       VALUES (%s, %s, %s, %s, %s, %s, %s, 'queued')
+                        record_ref, intent_digest, idempotency_key, status,
+                        channel_binding_id, channel_session_id)
+                       VALUES (%s, %s, %s, %s, %s, %s, %s, 'queued', %s, %s)
                        RETURNING id, idempotency_key, status""",
                     (approval_id, organization_id, requester_id, action,
-                     record_ref, intent_digest, idempotency_key),
+                     record_ref, intent_digest, idempotency_key,
+                     binding_id, session_id),
                 )
                 execution = cur.fetchone()
                 cur.execute(

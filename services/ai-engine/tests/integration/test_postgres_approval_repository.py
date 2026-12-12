@@ -7,6 +7,22 @@ from datetime import datetime, timedelta, timezone
 
 import psycopg
 import pytest
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+from uuid import uuid4
+
+from jusoor_ai_engine.channel_sessions import (
+    HmacUpstreamSessionHasher,
+    PostgresChannelSessionRepository,
+)
+from jusoor_ai_engine.gateway_identity_runtime import PostgresSessionPrincipalResolver
+from jusoor_ai_engine.gateway_bootstrap import (
+    GatewayRuntimeDependencies,
+    mount_gateway_runtime,
+)
+from jusoor_ai_engine.identity_lifecycle import HmacActorHasher
+from jusoor_ai_engine.postgres_identity_repository import PostgresIdentityRepository
+from jusoor_ai_engine.supabase_auth_middleware import PostgresTrustedIdentityResolver
 
 from jusoor_ai_engine.approval_workflow import (
     ApprovalActor,
@@ -18,6 +34,8 @@ from jusoor_ai_engine.postgres_approval_repository import (
     PostgresApprovalRepository,
 )
 from jusoor_ai_engine.gateway_policy import TrustedPrincipal
+from jusoor_ai_engine.channel_sessions import AuthorizedChannelSession
+from jusoor_ai_engine.gateway_execution import ExecutionIntent, GatewayExecutionService
 from jusoor_ai_engine.execution_status_repository import PostgresExecutionStatusRepository
 from jusoor_ai_engine.execution_authorization import PostgresExecutionAuthorizationGuard
 from jusoor_ai_engine.execution_outbox import (
@@ -36,6 +54,8 @@ LEGACY_USER = "00000000-0000-4000-8000-000000000002"
 REVIEWER = "00000000-0000-4000-8000-000000000003"
 DONOR = "00000000-0000-4000-8000-000000000004"
 OTHER_ORG = "10000000-0000-4000-8000-000000000002"
+CHANNEL_BINDING = "20000000-0000-4000-8000-000000000002"
+CHANNEL_SESSION = "20000000-0000-4000-8000-000000000001"
 NOW = datetime.now(timezone.utc)
 
 
@@ -46,6 +66,18 @@ def connect():
 def approval_connection():
     conn = connect()
     conn.execute("SET ROLE jusoor_approval_service")
+    return conn
+
+
+def execution_authorizer_connection():
+    conn = connect()
+    conn.execute("SET ROLE jusoor_execution_authorizer")
+    return conn
+
+
+def execution_worker_connection():
+    conn = connect()
+    conn.execute("SET ROLE jusoor_execution_worker")
     return conn
 
 
@@ -64,6 +96,17 @@ def gateway_actor(subject, role, organization=ORG):
     )
 
 
+def authorized_channel_session(*, organization=ORG, subject=REQUESTER):
+    return AuthorizedChannelSession(
+        session_ref=CHANNEL_SESSION, organization_ref=organization,
+        subject_ref=subject, binding_ref=CHANNEL_BINDING,
+        platform="http_bot", bot_ref="approval-test-bot",
+        created_at=NOW, last_activity_at=NOW,
+        expires_at=NOW + timedelta(hours=2),
+        idle_expires_at=NOW + timedelta(minutes=20),
+    )
+
+
 @pytest.fixture()
 def approval_service():
     with connect() as conn:
@@ -71,8 +114,8 @@ def approval_service():
         # later worker test in this same disposable PostgreSQL database.
         conn.execute("TRUNCATE TABLE public.gateway_execution_events, public.gateway_execution_outbox, public.gateway_approval_events, public.gateway_approval_requests")
         conn.execute(
-            "INSERT INTO auth.users(id) VALUES (%s), (%s), (%s) ON CONFLICT DO NOTHING",
-            (REVIEWER, DONOR, "00000000-0000-4000-8000-000000000005"),
+            "INSERT INTO auth.users(id) VALUES (%s), (%s), (%s), (%s) ON CONFLICT DO NOTHING",
+            (REQUESTER, REVIEWER, DONOR, "00000000-0000-4000-8000-000000000005"),
         )
         conn.execute(
             "INSERT INTO public.organizations(id) VALUES (%s) ON CONFLICT DO NOTHING",
@@ -83,6 +126,7 @@ def approval_service():
                (organization_id, user_id, role, status, created_by, approved_by, approved_at)
                VALUES
                (%s, %s, 'reviewer', 'active', %s, %s, %s),
+               (%s, %s, 'field_agent', 'active', %s, %s, %s),
                (%s, %s, 'donor', 'active', %s, %s, %s),
                (%s, %s, 'system_admin', 'active', %s, %s, %s),
                (%s, %s, 'reviewer', 'active', %s, %s, %s)
@@ -91,14 +135,301 @@ def approval_service():
                      approved_by = EXCLUDED.approved_by,
                      approved_at = EXCLUDED.approved_at""",
             (ORG, REVIEWER, LEGACY_USER, LEGACY_USER, NOW,
+             ORG, REQUESTER, LEGACY_USER, LEGACY_USER, NOW,
              ORG, DONOR, LEGACY_USER, LEGACY_USER, NOW,
              ORG, "00000000-0000-4000-8000-000000000005", LEGACY_USER, LEGACY_USER, NOW,
              OTHER_ORG, REVIEWER, LEGACY_USER, LEGACY_USER, NOW),
+        )
+        conn.execute(
+            """INSERT INTO public.channel_bindings
+               (id, organization_id, user_id, platform, bot_ref, actor_ref_hash,
+                status, activated_at, activated_by)
+               VALUES (%s, %s, %s, 'http_bot', 'approval-test-bot', %s,
+                       'active', %s, %s)
+               ON CONFLICT (id) DO UPDATE SET status='active', revoked_at=NULL,
+                 organization_id=EXCLUDED.organization_id, user_id=EXCLUDED.user_id,
+                 activated_at=EXCLUDED.activated_at""",
+            (CHANNEL_BINDING, ORG, REQUESTER, "a" * 64, NOW, REQUESTER),
+        )
+        conn.execute(
+            """INSERT INTO public.channel_sessions
+               (id, organization_id, user_id, binding_id, platform, bot_ref,
+                upstream_session_hash, status, created_at, last_activity_at,
+                expires_at, idle_expires_at, revoked_at)
+               VALUES (%s, %s, %s, %s, 'http_bot', 'approval-test-bot', %s,
+                       'active', %s, %s, %s, %s, NULL)
+               ON CONFLICT (id) DO UPDATE SET status='active', revoked_at=NULL,
+                 organization_id=EXCLUDED.organization_id, user_id=EXCLUDED.user_id,
+                 binding_id=EXCLUDED.binding_id, expires_at=EXCLUDED.expires_at,
+                 idle_expires_at=EXCLUDED.idle_expires_at""",
+            (CHANNEL_SESSION, ORG, REQUESTER, CHANNEL_BINDING, "b" * 64,
+             NOW, NOW, NOW + timedelta(hours=2), NOW + timedelta(minutes=20)),
         )
     repo = PostgresApprovalRepository(approval_connection)
     digest = HmacApprovalDigest(b"integration-approval-key-material-32bytes")
     service = HumanApprovalService(repo, digest, clock=lambda: NOW)
     return service, repo, digest
+
+
+
+def test_gateway_execution_uses_postgres_approval_and_outbox_atomically(approval_service):
+    """Exercise the real gateway approval port against ephemeral PostgreSQL."""
+    service, _, _ = approval_service
+    message = "Submit synthetic case 200 for review"
+    pending = service.request(
+        actor(REQUESTER, "field_agent"),
+        "submit_for_verification",
+        "case-200",
+        message,
+    )
+    service.approve(pending.approval_ref, actor(REVIEWER, "reviewer"))
+
+    class PrincipalResolver:
+        def resolve_for_session(self, _session):
+            return gateway_actor(REQUESTER, "field_agent")
+
+    principal_resolver = PrincipalResolver()
+
+    class RecordAccess:
+        def verify_access(self, principal, action, record_ref):
+            assert principal.subject_ref == REQUESTER
+            assert action == "submit_for_verification"
+            assert record_ref == "case-200"
+            return True
+
+    class Classifier:
+        def classify_request(self, principal, action, record_ref):
+            return "deidentified"
+
+    class NoInlineDispatch:
+        def __init__(self):
+            self.calls = []
+
+        def dispatch(self, **kwargs):
+            self.calls.append(kwargs)
+            raise AssertionError("approval-gated action must never dispatch inline")
+
+    dispatcher = NoInlineDispatch()
+    gateway = GatewayExecutionService(
+        principal_resolver=principal_resolver,
+        record_access=RecordAccess(),
+        data_classification=Classifier(),
+        approvals=service,
+        dispatcher=dispatcher,
+    )
+    authorized_session = AuthorizedChannelSession(
+        session_ref=CHANNEL_SESSION,
+        organization_ref=ORG,
+        subject_ref=REQUESTER,
+        binding_ref=CHANNEL_BINDING,
+        platform="http_bot",
+        bot_ref="approval-test-bot",
+        created_at=NOW,
+        last_activity_at=NOW,
+        expires_at=NOW + timedelta(hours=2),
+        idle_expires_at=NOW + timedelta(minutes=20),
+    )
+    intent = ExecutionIntent(
+        organization_ref=ORG,
+        action="submit_for_verification",
+        record_ref="case-200",
+    )
+
+    first = gateway.execute(
+        session=authorized_session, intent=intent, message_text=message
+    )
+    replay = gateway.execute(
+        session=authorized_session, intent=intent, message_text=message
+    )
+
+    assert first.executed is False
+    assert first.reason == "queued_for_execution"
+    assert first.execution_status == "queued"
+    assert replay.execution_ref == first.execution_ref
+    assert replay.idempotency_key == first.idempotency_key
+    assert replay.execution_status == "queued"
+    assert dispatcher.calls == []
+
+    with connect() as conn:
+        approval = conn.execute(
+            "SELECT status FROM public.gateway_approval_requests WHERE id = %s",
+            (pending.approval_ref,),
+        ).fetchone()
+        outbox = conn.execute(
+            """SELECT id, approval_id, idempotency_key, status
+               FROM public.gateway_execution_outbox WHERE approval_id = %s""",
+            (pending.approval_ref,),
+        ).fetchall()
+        events = conn.execute(
+            """SELECT event_type FROM public.gateway_execution_events
+               WHERE execution_id = %s""",
+            (first.execution_ref,),
+        ).fetchall()
+
+    assert approval[0] == "consumed"
+    assert len(outbox) == 1
+    assert str(outbox[0][0]) == first.execution_ref
+    assert str(outbox[0][1]) == pending.approval_ref
+    assert outbox[0][2] == first.idempotency_key
+    assert outbox[0][3] == "queued"
+    assert [event[0] for event in events] == ["queued"]
+
+
+
+@pytest.mark.parametrize(
+    ("revoked_member", "new_role", "new_status"),
+    [
+        ("requester", "field_agent", "suspended"),
+        ("approver", "field_agent", "active"),
+        ("approver", "reviewer", "suspended"),
+    ],
+)
+def test_worker_rechecks_current_membership_before_handler(
+    approval_service, revoked_member, new_role, new_status
+):
+    """A queued approval is not durable authorization after membership changes."""
+    service, _, _ = approval_service
+    message = "Synthetic membership revocation test"
+    pending = service.request(
+        actor(REQUESTER, "field_agent"),
+        "submit_for_verification",
+        "case-membership-recheck",
+        message,
+    )
+    service.approve(pending.approval_ref, actor(REVIEWER, "reviewer"))
+    receipt = service.enqueue_approved_execution(
+        requester=gateway_actor(REQUESTER, "field_agent"),
+        organization_ref=ORG,
+        action="submit_for_verification",
+        record_ref="case-membership-recheck",
+        message_text=message,
+        channel_session=authorized_channel_session(),
+    )
+    assert receipt is not None and receipt.status == "queued"
+
+    changed_user = REQUESTER if revoked_member == "requester" else REVIEWER
+    with connect() as conn:
+        conn.execute(
+            """UPDATE public.organization_memberships
+               SET role = %s, status = %s
+               WHERE organization_id = %s AND user_id = %s""",
+            (new_role, new_status, ORG, changed_user),
+        )
+
+    authorizer = PostgresExecutionAuthorizationGuard(
+        execution_authorizer_connection,
+        record_access=lambda _job: True,
+    )
+    worker = PostgresExecutionOutboxWorker(execution_worker_connection)
+    handler_calls = []
+    outcome = worker.process_one(
+        lambda job: (
+            handler_calls.append(job)
+            or ExecutionHandlerResult(
+                succeeded=True, result_ref="must-not-be-created"
+            )
+        ),
+        authorize=authorizer,
+        now=NOW,
+    )
+
+    assert outcome == "failed"
+    assert handler_calls == []
+    with connect() as conn:
+        row = conn.execute(
+            """SELECT status, error_code FROM public.gateway_execution_outbox
+               WHERE id = %s""",
+            (receipt.execution_ref,),
+        ).fetchone()
+    assert row == ("failed", "authorization_denied")
+
+
+
+
+@pytest.mark.parametrize(
+    "mutation",
+    ["binding_revoked", "session_revoked", "session_expired", "cross_tenant_binding", "legacy_null_refs"],
+)
+def test_worker_rechecks_originating_channel_binding_and_session(approval_service, mutation):
+    service, _, _ = approval_service
+    message = "Synthetic channel lifecycle authorization test"
+    pending = service.request(
+        actor(REQUESTER, "field_agent"), "submit_for_verification",
+        "case-channel-lifecycle", message,
+    )
+    service.approve(pending.approval_ref, actor(REVIEWER, "reviewer"))
+    receipt = service.enqueue_approved_execution(
+        requester=gateway_actor(REQUESTER, "field_agent"), organization_ref=ORG,
+        action="submit_for_verification", record_ref="case-channel-lifecycle",
+        message_text=message, channel_session=authorized_channel_session(),
+    )
+    assert receipt is not None
+
+    with connect() as conn:
+        if mutation == "binding_revoked":
+            conn.execute(
+                "UPDATE public.channel_bindings SET status='revoked', revoked_at=%s WHERE id=%s",
+                (NOW, CHANNEL_BINDING),
+            )
+        elif mutation == "session_revoked":
+            conn.execute(
+                "UPDATE public.channel_sessions SET status='revoked', revoked_at=%s WHERE id=%s",
+                (NOW, CHANNEL_SESSION),
+            )
+        elif mutation == "session_expired":
+            conn.execute(
+                """UPDATE public.channel_sessions
+                   SET created_at=%s, last_activity_at=%s,
+                       expires_at=%s, idle_expires_at=%s WHERE id=%s""",
+                (NOW - timedelta(hours=2), NOW - timedelta(hours=2),
+                 NOW - timedelta(seconds=1), NOW - timedelta(seconds=1), CHANNEL_SESSION),
+            )
+        elif mutation == "cross_tenant_binding":
+            conn.execute(
+                """INSERT INTO public.organization_memberships
+                   (organization_id, user_id, role, status, created_by, approved_by, approved_at)
+                   VALUES (%s, %s, 'field_agent', 'active', %s, %s, %s)
+                   ON CONFLICT (organization_id, user_id) DO UPDATE SET status='active'""",
+                (OTHER_ORG, REQUESTER, LEGACY_USER, LEGACY_USER, NOW),
+            )
+            other_binding = "30000000-0000-4000-8000-000000000001"
+            conn.execute(
+                """INSERT INTO public.channel_bindings
+                   (id, organization_id, user_id, platform, bot_ref, actor_ref_hash,
+                    status, activated_at, activated_by)
+                   VALUES (%s, %s, %s, 'http_bot', 'approval-test-bot-other', %s,
+                           'active', %s, %s)""",
+                (other_binding, OTHER_ORG, REQUESTER, "c" * 64, NOW, REQUESTER),
+            )
+            conn.execute(
+                "UPDATE public.gateway_execution_outbox SET channel_binding_id=%s WHERE id=%s",
+                (other_binding, receipt.execution_ref),
+            )
+        elif mutation == "legacy_null_refs":
+            conn.execute(
+                "UPDATE public.gateway_execution_outbox SET channel_binding_id=NULL, channel_session_id=NULL WHERE id=%s",
+                (receipt.execution_ref,),
+            )
+
+    worker = PostgresExecutionOutboxWorker(execution_worker_connection)
+    authorizer = PostgresExecutionAuthorizationGuard(
+        execution_authorizer_connection, record_access=lambda _job: True,
+    )
+    handler_calls = []
+    outcome = worker.process_one(
+        lambda job: (handler_calls.append(job) or ExecutionHandlerResult(
+            succeeded=True, result_ref="must-not-be-created"
+        )),
+        authorize=authorizer, now=NOW,
+    )
+    assert outcome == "failed"
+    assert handler_calls == []
+    with connect() as conn:
+        row = conn.execute(
+            "SELECT status, error_code FROM public.gateway_execution_outbox WHERE id=%s",
+            (receipt.execution_ref,),
+        ).fetchone()
+    assert row == ("failed", "authorization_denied")
 
 
 def test_request_approval_and_one_time_consumption_is_atomic(approval_service):
@@ -398,11 +729,13 @@ def test_approval_consumption_and_outbox_insert_are_atomic_and_idempotent(approv
         requester=principal, organization_ref=ORG,
         action="submit_for_verification", record_ref="case-outbox-01",
         message_text=message,
+        channel_session=authorized_channel_session(),
     )
     second = service.enqueue_approved_execution(
         requester=principal, organization_ref=ORG,
         action="submit_for_verification", record_ref="case-outbox-01",
         message_text=message,
+        channel_session=authorized_channel_session(),
     )
     assert first is not None and second is not None
     assert first.execution_ref == second.execution_ref
@@ -454,7 +787,8 @@ def test_outbox_insert_failure_rolls_back_approval_consumption(approval_service)
                 requester=principal, organization_ref=ORG,
                 action="submit_for_verification", record_ref="case-outbox-01",
                 message_text=message,
-            )
+                channel_session=authorized_channel_session(),
+    )
     finally:
         with connect() as conn:
             conn.execute("DROP TRIGGER IF EXISTS test_reject_execution_outbox ON public.gateway_execution_outbox")
@@ -479,6 +813,7 @@ def test_worker_claims_and_completes_once_and_rejects_stale_lease(approval_servi
         requester=principal, organization_ref=ORG,
         action="submit_for_verification", record_ref="case-outbox-01",
         message_text=message,
+        channel_session=authorized_channel_session(),
     )
     worker = PostgresExecutionOutboxWorker(worker_connection)
     job = worker.claim_next(now=NOW, lease_seconds=30)
@@ -512,6 +847,7 @@ def test_worker_claims_and_completes_once_and_rejects_stale_lease(approval_servi
         requester=principal, organization_ref=ORG,
         action="submit_for_verification", record_ref="case-outbox-01",
         message_text=message,
+        channel_session=authorized_channel_session(),
     )
     assert retried is not None
     assert retried.execution_ref == receipt.execution_ref
@@ -526,6 +862,7 @@ def test_expired_worker_lease_becomes_unknown_and_is_not_requeued(approval_servi
         requester=principal, organization_ref=ORG,
         action="submit_for_verification", record_ref="case-outbox-01",
         message_text=message,
+        channel_session=authorized_channel_session(),
     )
     worker = PostgresExecutionOutboxWorker(worker_connection)
     job = worker.claim_next(now=NOW, lease_seconds=5)
@@ -548,6 +885,7 @@ def test_ambiguous_handler_exception_is_recorded_unknown(approval_service):
         requester=principal, organization_ref=ORG,
         action="submit_for_verification", record_ref="case-outbox-01",
         message_text=message,
+        channel_session=authorized_channel_session(),
     )
     worker = PostgresExecutionOutboxWorker(worker_connection)
     result = worker.process_one(
@@ -574,6 +912,7 @@ def test_unknown_execution_reconciles_only_on_provider_confirmed_success(approva
         requester=principal, organization_ref=ORG,
         action="submit_for_verification", record_ref="case-outbox-01",
         message_text=message,
+        channel_session=authorized_channel_session(),
     )
     worker = PostgresExecutionOutboxWorker(worker_connection)
     job = worker.claim_next(now=NOW, lease_seconds=5)
@@ -617,6 +956,7 @@ def test_provider_not_found_leaves_unknown_and_never_requeues(approval_service):
         requester=principal, organization_ref=ORG,
         action="submit_for_verification", record_ref="case-outbox-01",
         message_text=message,
+        channel_session=authorized_channel_session(),
     )
     worker = PostgresExecutionOutboxWorker(worker_connection)
     job = worker.claim_next(now=NOW, lease_seconds=5)
@@ -644,6 +984,7 @@ def test_unknown_execution_reconciles_provider_confirmed_failure(approval_servic
         requester=principal, organization_ref=ORG,
         action="submit_for_verification", record_ref="case-outbox-01",
         message_text=message,
+        channel_session=authorized_channel_session(),
     )
     worker = PostgresExecutionOutboxWorker(worker_connection)
     job = worker.claim_next(now=NOW, lease_seconds=5)
@@ -671,6 +1012,7 @@ def test_execution_status_repository_is_scoped_to_requester_and_organization(app
         requester=principal, organization_ref=ORG,
         action="submit_for_verification", record_ref="case-outbox-01",
         message_text=message,
+        channel_session=authorized_channel_session(),
     )
     repository = PostgresExecutionStatusRepository(status_reader_connection)
     own = repository.get_for_requester(
@@ -702,7 +1044,8 @@ def test_concurrent_approval_enqueue_returns_one_stable_execution(approval_servi
             requester=principal, organization_ref=ORG,
             action="submit_for_verification", record_ref="case-outbox-01",
             message_text=message,
-        )
+            channel_session=authorized_channel_session(),
+    )
 
     with ThreadPoolExecutor(max_workers=2) as pool:
         receipts = list(pool.map(lambda _n: enqueue(), range(2)))
@@ -724,6 +1067,7 @@ def test_concurrent_workers_claim_distinct_outbox_rows(approval_service):
         requester=principal, organization_ref=ORG,
         action="submit_for_verification", record_ref="case-outbox-01",
         message_text=message,
+        channel_session=authorized_channel_session(),
     )
     second_pending = service.request(
         actor(REQUESTER, "field_agent"), "submit_for_verification",
@@ -734,6 +1078,7 @@ def test_concurrent_workers_claim_distinct_outbox_rows(approval_service):
         requester=principal, organization_ref=ORG,
         action="submit_for_verification", record_ref="case-outbox-02",
         message_text="Submit a second synthetic approved case",
+        channel_session=authorized_channel_session(),
     )
     worker = PostgresExecutionOutboxWorker(worker_connection)
     with ThreadPoolExecutor(max_workers=2) as pool:
@@ -754,6 +1099,7 @@ def test_definitive_worker_failure_is_terminal_and_audited(approval_service):
         requester=principal, organization_ref=ORG,
         action="submit_for_verification", record_ref="case-outbox-01",
         message_text=message,
+        channel_session=authorized_channel_session(),
     )
     worker = PostgresExecutionOutboxWorker(worker_connection)
     job = worker.claim_next(now=NOW + timedelta(seconds=1), lease_seconds=30)
@@ -790,6 +1136,7 @@ def test_new_identical_intent_uses_new_approved_request_not_old_consumed_receipt
         requester=principal, organization_ref=ORG,
         action="submit_for_verification", record_ref="case-identical",
         message_text=message,
+        channel_session=authorized_channel_session(),
     )
     second = service.request(
         requester, "submit_for_verification", "case-identical", message
@@ -803,6 +1150,7 @@ def test_new_identical_intent_uses_new_approved_request_not_old_consumed_receipt
         requester=principal, organization_ref=ORG,
         action="submit_for_verification", record_ref="case-identical",
         message_text=message,
+        channel_session=authorized_channel_session(),
     )
     assert first_receipt is not None and second_receipt is not None
     assert first_receipt.execution_ref != second_receipt.execution_ref
@@ -822,6 +1170,7 @@ def test_success_without_durable_result_reference_is_unknown_not_succeeded(appro
         requester=principal, organization_ref=ORG,
         action="submit_for_verification", record_ref="case-outbox-01",
         message_text=message,
+        channel_session=authorized_channel_session(),
     )
     worker = PostgresExecutionOutboxWorker(worker_connection)
     result = worker.process_one(
@@ -845,6 +1194,7 @@ def test_execution_authorization_guard_rechecks_requester_and_approver_membershi
         requester=principal, organization_ref=ORG,
         action="submit_for_verification", record_ref="case-outbox-01",
         message_text=message,
+        channel_session=authorized_channel_session(),
     )
     worker = PostgresExecutionOutboxWorker(worker_connection)
     job = worker.claim_next(now=NOW, lease_seconds=30)
@@ -873,6 +1223,7 @@ def test_worker_does_not_call_handler_when_fresh_authorization_denies(approval_s
         requester=principal, organization_ref=ORG,
         action="submit_for_verification", record_ref="case-outbox-01",
         message_text=message,
+        channel_session=authorized_channel_session(),
     )
     worker = PostgresExecutionOutboxWorker(worker_connection)
     calls = []
@@ -989,6 +1340,7 @@ def test_composed_api_status_route_reads_postgres_only_for_requester(approval_se
         action="submit_for_verification",
         record_ref="api-status-case",
         message_text=message,
+        channel_session=authorized_channel_session(),
     )
     assert receipt is not None and receipt.status == "queued"
 
@@ -1025,6 +1377,7 @@ def test_composed_api_rejects_invalid_token_and_cross_organization_status(approv
         action="submit_for_verification",
         record_ref="api-tenant-case",
         message_text=message,
+        channel_session=authorized_channel_session(),
     )
     assert receipt is not None
 
@@ -1095,6 +1448,7 @@ def test_composed_api_rechecks_membership_after_suspension(approval_service):
         action="submit_for_verification",
         record_ref="api-status-revocation",
         message_text="Synthetic status membership revocation",
+        channel_session=authorized_channel_session(),
     )
     assert receipt is not None
 
@@ -1112,3 +1466,177 @@ def test_composed_api_rechecks_membership_after_suspension(approval_service):
         headers={"Authorization": "Bearer field-token"},
     )
     assert status.status_code == 404
+
+
+def test_postgres_gateway_ingress_to_approved_worker_is_composed_end_to_end(
+    approval_service,
+):
+    """Exercise web JWT adapter, durable session, approval, outbox and worker.
+
+    PostgreSQL roles and repositories are real; JWT verification, record access,
+    classification, and the final handler are synthetic test doubles. No network
+    provider, Telegram, ByteChef, or beneficiary data is involved.
+    """
+    service, _, _ = approval_service
+    bot_ref = "synthetic-web-" + uuid4().hex[:12]
+    jwt_session_ref = str(uuid4())
+    actor_hasher = HmacActorHasher(b"synthetic-actor-hmac-key-material-32")
+    session_hasher = HmacUpstreamSessionHasher(
+        b"synthetic-session-hmac-key-material-32"
+    )
+    actor_hash = actor_hasher.digest("web", bot_ref, REQUESTER)
+
+    with connect() as conn:
+        conn.execute(
+            """INSERT INTO public.channel_bindings
+               (organization_id, user_id, platform, bot_ref, actor_ref_hash,
+                status, activated_at, activated_by)
+               VALUES (%s, %s, 'web', %s, %s, 'active', %s, %s)""",
+            (ORG, REQUESTER, bot_ref, actor_hash, NOW, LEGACY_USER),
+        )
+
+    class SyntheticJwtVerifier:
+        def verify(self, token):
+            if token != "synthetic-supabase-access-token":
+                raise ValueError("invalid synthetic token")
+            return {
+                "sub": REQUESTER,
+                "session_id": jwt_session_ref,
+                "role": "authenticated",
+                "aud": "authenticated",
+                "iss": "https://synthetic.supabase.co/auth/v1",
+            }
+
+    def channel_session_connection():
+        conn = connect()
+        conn.execute("SET ROLE jusoor_channel_session")
+        return conn
+
+    session_repository = PostgresChannelSessionRepository(
+        channel_session_connection,
+        absolute_ttl=timedelta(hours=1),
+        idle_ttl=timedelta(minutes=20),
+        clock=lambda: NOW,
+    )
+    trusted_identity = PostgresTrustedIdentityResolver(
+        connection_factory=connect,
+        session_repository=session_repository,
+    )
+
+    memberships = PostgresIdentityRepository(
+        lambda: _role_connection_for_test("jusoor_identity_reader")
+    )
+
+    principal_resolver = PostgresSessionPrincipalResolver(memberships)
+
+    class RecordAccess:
+        def verify_access(self, principal, action, record_ref):
+            return (
+                principal.subject_ref == REQUESTER
+                and action == "submit_for_verification"
+                and record_ref == "synthetic-case-e2e"
+            )
+
+    class Classifier:
+        def classify_request(self, _principal, _action, _record_ref):
+            return "deidentified"
+
+    class NoExternalDispatch:
+        def __init__(self):
+            self.calls = []
+
+        def dispatch(self, **kwargs):
+            self.calls.append(kwargs)
+            raise AssertionError("approval-gated action must never dispatch inline")
+
+    dispatcher = NoExternalDispatch()
+    principal_resolver = PostgresSessionPrincipalResolver(memberships)
+    gateway = GatewayExecutionService(
+        principal_resolver=principal_resolver,
+        record_access=RecordAccess(),
+        data_classification=Classifier(),
+        approvals=service,
+        dispatcher=dispatcher,
+    )
+    runtime = GatewayRuntimeDependencies(
+        verifier=SyntheticJwtVerifier(),
+        resolver=trusted_identity,
+        actor_hasher=actor_hasher,
+        session_hasher=session_hasher,
+        bot_ref=bot_ref,
+        execution_service=gateway,
+    )
+    app = FastAPI()
+    mount_gateway_runtime(app, runtime)
+
+    message = "Submit synthetic end-to-end case for reviewer"
+    pending = service.request(
+        actor(REQUESTER, "field_agent"),
+        "submit_for_verification",
+        "synthetic-case-e2e",
+        message,
+    )
+    service.approve(pending.approval_ref, actor(REVIEWER, "reviewer"))
+
+    response = TestClient(app).post(
+        "/internal/gateway/execute",
+        headers={"Authorization": "Bearer synthetic-supabase-access-token"},
+        json={
+            "intent": {
+                "organization_ref": ORG,
+                "action": "submit_for_verification",
+                "record_ref": "synthetic-case-e2e",
+            },
+            "message_text": message,
+        },
+    )
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["reason"] == "queued_for_execution"
+    assert body["execution_status"] == "queued"
+    assert body["executed"] is False
+    assert body["requires_human_approval"] is True
+    assert dispatcher.calls == []
+
+    with connect() as conn:
+        queued = conn.execute(
+            """SELECT channel_binding_id::text, channel_session_id::text, status
+               FROM public.gateway_execution_outbox WHERE approval_id = %s""",
+            (pending.approval_ref,),
+        ).fetchone()
+        assert queued is not None
+        assert queued[0] is not None and queued[1] is not None
+        assert queued[2] == "queued"
+        session_row = conn.execute(
+            "SELECT status FROM public.channel_sessions WHERE id = %s",
+            (queued[1],),
+        ).fetchone()
+        assert session_row == ("active",)
+
+    authorizer = PostgresExecutionAuthorizationGuard(
+        execution_authorizer_connection,
+        record_access=lambda _job: True,
+    )
+    worker = PostgresExecutionOutboxWorker(execution_worker_connection)
+    handler_calls = []
+
+    def synthetic_handler(job):
+        handler_calls.append(job)
+        assert job.channel_binding_ref == queued[0]
+        assert job.channel_session_ref == queued[1]
+        return ExecutionHandlerResult(
+            succeeded=True, result_ref="synthetic-e2e-result"
+        )
+
+    outcome = worker.process_one(
+        synthetic_handler, authorize=authorizer, now=NOW
+    )
+    assert outcome == "succeeded"
+    assert len(handler_calls) == 1
+    assert dispatcher.calls == []
+
+
+def _role_connection_for_test(role: str):
+    conn = connect()
+    conn.execute(f"SET ROLE {role}")
+    return conn

@@ -3,229 +3,152 @@ const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { spawn } = require('node:child_process');
 const { chromium } = require('playwright');
-const BASE_URL='http://127.0.0.1:4173';
-let server,browser;
-before(async()=>{
- server=spawn('python',['-m','http.server','4173','--bind','127.0.0.1'],{stdio:'ignore'}); server.unref();
- const start=Date.now();
- let ready=false;
- while(Date.now()-start<10000){
-  try{
-   const response=await fetch(BASE_URL,{signal:AbortSignal.timeout(500)});
-   if(response.ok){ready=true;break;}
-  }catch{}
-  await new Promise(resolve=>setTimeout(resolve,150));
- }
- if(!ready)throw new Error('preview HTTP server did not become ready');
- browser=await chromium.launch({headless:true});
-});
-after(async()=>{
- if(browser){await browser.close();browser=undefined;}
- if(server && server.exitCode===null && server.signalCode===null){
-  server.kill('SIGTERM');
- }
- server=undefined;
-});
-async function pageForTest(){
- const context=await browser.newContext();
- await context.route('**/*', route => { const u=new URL(route.request().url()); return u.hostname==='127.0.0.1' ? route.continue() : route.abort(); });
- const page=await context.newPage(); page.setDefaultTimeout(7000); page.setDefaultNavigationTimeout(7000); await page.goto(BASE_URL,{waitUntil:'domcontentloaded'}); await page.waitForSelector('#authBar');
- return {context,page};
-}
-async function login(page,user,pass){
- await page.locator('#authBar button').filter({hasText:'تسجيل الدخول'}).click();
- await page.locator('#loginUser').fill(user); await page.locator('#loginPass').fill(pass);
- await page.locator('#loginModal button[type="submit"]').click();
- await page.waitForFunction(()=>!document.querySelector('#loginModal').classList.contains('flex'), null, {timeout:7000});
-}
-test('guest sees read-only UI',async()=>{
- const {context,page}=await pageForTest(); try{
-  assert.match(await page.locator('#authBar').innerText(),/زائر/);
-  await page.locator('[data-tab="field"]').click();
-  assert.equal(await page.locator('#view-field button[onclick^="createGap"]').isDisabled(),true);
-  assert.equal(await page.locator('#tabAdminBtn').evaluate(el=>el.classList.contains('hidden')),true);
-  assert.equal(await page.locator('#view-donor button[onclick^="adopt("]').count(),0);
-  assert.equal(await page.locator('#view-donor details').count(),0);
-  assert.equal(await page.locator('#view-log button[onclick^="openCert("]').count(),0);
- }finally{await context.close();}
-});
-test('donor UI role controls',async()=>{
- const {context,page}=await pageForTest(); try{
-  await login(page,'DONOR-01','1234');
-  assert.match(await page.locator('#authBar').innerText(),/مانح/);
-  assert.equal(await page.locator('#tabAdminBtn').evaluate(el=>el.classList.contains('hidden')),true);
-  assert.equal(await page.locator('#view-donor button[onclick^="adopt("]').first().isDisabled(),false);
-  await page.locator('[data-tab="field"]').click();
-  assert.equal(await page.locator('#view-field button[onclick^="createGap"]').isDisabled(),true);
- }finally{await context.close();}
-});
-test('field representative UI role controls',async()=>{
- const {context,page}=await pageForTest(); try{
-  await login(page,'770112233','1234');
-  assert.match(await page.locator('#authBar').innerText(),/مندوب/);
-  assert.equal(await page.locator('#tabAdminBtn').evaluate(el=>el.classList.contains('hidden')),true);
-  await page.locator('[data-tab="field"]').click();
-  assert.equal(await page.locator('#view-field button[onclick^="createGap"]').isDisabled(),false);
-  await page.locator('[data-tab="donor"]').click();
-  assert.equal(await page.locator('#view-donor button[onclick^="adopt("]').first().isDisabled(),true);
- }finally{await context.close();}
-});
-test('admin UI role controls',async()=>{
- const {context,page}=await pageForTest(); try{
-  await login(page,'admin','2026');
-  assert.equal(await page.locator('#tabAdminBtn').evaluate(el=>el.classList.contains('hidden')),false);
-  await page.locator('#tabAdminBtn').click();
-  assert.match(await page.locator('#view-admin').innerText(),/إدارة حسابات/);
- }finally{await context.close();}
-});
-test('synthetic hostile stored text remains inert in rendered HTML',async()=>{
- const {context,page}=await pageForTest(); try{
-  const payload='<img src=x onerror=window.__jusoorXss=1>';
-  await page.evaluate(value=>{state.gaps[0].ref=value;state.gaps[0].site=value;state.gaps.find(g=>g.funding).funding.donor=value;save();render();switchTab('log');},payload);
-  assert.equal(await page.locator('#view-log img').count(),0);
-  assert.equal(await page.evaluate(()=>window.__jusoorXss===1),false);
-  assert.ok((await page.locator('#view-log').innerText()).includes(payload));
- }finally{await context.close();}
-});
-test('localStorage role tampering demonstrates the known demo-auth bypass',async()=>{
- const {context,page}=await pageForTest(); try{
-  await page.evaluate(()=>localStorage.setItem('jusoor_v3_user',JSON.stringify({id:'acc-admin',role:'admin',username:'attacker',name:'Synthetic test only'})));
-  await page.reload({waitUntil:'domcontentloaded'}); await page.waitForSelector('#authBar');
-  assert.equal(await page.locator('#tabAdminBtn').isVisible(),true);
-  assert.match(await page.locator('#authBar').innerText(),/Synthetic test only/);
- }finally{await context.close();}
-});
-test('mobile viewport widths remain usable without horizontal page overflow',async()=>{
- const {context,page}=await pageForTest(); try{
-  for(const width of [360,390,412]){
-   await page.setViewportSize({width,height:800});
-   for(const tab of ['donor','field','log']){
-    await page.locator('[data-tab="'+tab+'"]').click();
-    const metrics=await page.evaluate(()=>{
-     const controls=[...document.querySelectorAll('#app button:not([hidden]), #app input, #app select, #app textarea')]
-      .filter(el=>{const r=el.getBoundingClientRect();return r.width>0&&r.height>0&&getComputedStyle(el).visibility!=='hidden';})
-      .map(el=>({tag:el.tagName,height:el.getBoundingClientRect().height}));
-     const overflowing=[...document.querySelectorAll('#app *')].map(el=>({tag:el.tagName,id:el.id,cls:typeof el.className==='string'?el.className:'',left:el.getBoundingClientRect().left,right:el.getBoundingClientRect().right})).filter(el=>el.right>innerWidth+1||el.left< -1).slice(0,12);
-     return {viewport:innerWidth,document:document.documentElement.scrollWidth,body:document.body.scrollWidth,controls,overflowing};
-    });
-    assert.ok(metrics.document<=width+1, 'document overflow at '+width+'px on '+tab+': '+JSON.stringify(metrics));
-    assert.ok(metrics.body<=width+1, 'body overflow at '+width+'px on '+tab+': '+JSON.stringify(metrics));
-    assert.equal(metrics.overflowing.length,0,'element extends beyond mobile viewport at '+width+'px on '+tab+': '+JSON.stringify(metrics.overflowing));
-    assert.ok(metrics.controls.every(c=>c.height>=44), 'touch target under 44px at '+width+'px on '+tab+': '+JSON.stringify(metrics.controls.filter(c=>c.height<44)));
-   }
+
+const BASE_URL = 'http://127.0.0.1:4173';
+let server;
+let browser;
+
+before(async () => {
+  server = spawn('python', ['-m', 'http.server', '4173', '--bind', '127.0.0.1'], { stdio: 'ignore' });
+  server.unref();
+  const start = Date.now();
+  let ready = false;
+  while (Date.now() - start < 10000) {
+    try {
+      const response = await fetch(BASE_URL, { signal: AbortSignal.timeout(500) });
+      if (response.ok) { ready = true; break; }
+    } catch {}
+    await new Promise(resolve => setTimeout(resolve, 150));
   }
- }finally{await context.close();}
+  if (!ready) throw new Error('registration preview server did not become ready');
+  browser = await chromium.launch({ headless: true });
 });
-test('isolated app shell is cached and the preview reloads offline',async()=>{
- const {context,page}=await pageForTest(); try{
-  await page.evaluate(()=>navigator.serviceWorker.ready);
-  await page.waitForFunction(()=>!!navigator.serviceWorker.controller, null, {timeout:7000});
-  const shell=await page.evaluate(async()=>{
-   const cache=await caches.open('jusoor-v3-preview-shell-v1');
-   return (await cache.keys()).map(request=>new URL(request.url).pathname);
+
+after(async () => {
+  if (browser) await browser.close();
+  if (server && server.exitCode === null && server.signalCode === null) server.kill('SIGTERM');
+});
+
+async function openPage() {
+  const context = await browser.newContext();
+  const externalRequests = [];
+  await context.route('**/*', route => {
+    const url = new URL(route.request().url());
+    if (url.hostname === '127.0.0.1') return route.continue();
+    externalRequests.push(url.href);
+    return route.abort();
   });
-  assert.ok(shell.some(path=>path.endsWith('/index.html')), 'index.html was not cached in the preview shell');
-  assert.ok(shell.some(path=>path.endsWith('/manifest.json')), 'manifest was not cached in the preview shell');
-  assert.ok(shell.every(path=>path.endsWith('/index.html')||path.endsWith('/manifest.json')||path.endsWith('/icon.svg')), 'cache contains a non-shell resource: '+JSON.stringify(shell));
-  await context.setOffline(true);
-  await page.reload({waitUntil:'domcontentloaded'});
-  await page.waitForSelector('#authBar');
-  assert.match(await page.locator('#authBar').innerText(),/زائر/);
- }finally{
-  await context.setOffline(false);
-  await context.close();
- }
+  const page = await context.newPage();
+  page.setDefaultTimeout(7000);
+  await page.goto(BASE_URL, { waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('#registrationForm');
+  return { context, page, externalRequests };
+}
+
+async function completeSyntheticForm(page) {
+  await page.locator('#fullName').fill('مستخدم اختبار اصطناعي');
+  await page.locator('#phone').fill('770000000');
+  await page.locator('#governorate').selectOption({ label: 'عدن' });
+  await page.locator('#district').fill('منطقة اختبار غير حقيقية');
+  await page.locator('#household').fill('4');
+  await page.locator('input[name="needs"][value="water"]').check();
+  await page.locator('#consent').check();
+}
+
+test('public entry is remote-registration-only and discloses disconnected prototype', async () => {
+  const { context, page } = await openPage();
+  try {
+    assert.equal(await page.locator('html').getAttribute('lang'), 'ar');
+    assert.equal(await page.locator('html').getAttribute('dir'), 'rtl');
+    assert.match(await page.locator('h1').innerText(), /التسجيل عن بُعد/);
+    assert.match(await page.locator('body').innerText(), /معاينة تطوير غير متصلة/);
+    assert.equal(await page.locator('#registrationForm').count(), 1);
+    assert.equal(await page.locator('[data-tab="donor"], [data-tab="field"], [data-tab="log"]').count(), 0);
+    assert.match(await page.locator('body').innerText(), /لا تدخل بيانات حقيقية/);
+  } finally {
+    await context.close();
+  }
 });
 
-
-test('synthetic gap completes offer, funding and delivery workflow',async()=>{
- const {context,page}=await pageForTest(); try{
-  const site='موقع اختبار آلي غير حقيقي E2E-01';
-  await login(page,'770112233','1234');
-  await page.locator('[data-tab="field"]').click();
-  await page.locator('#ng-agent').fill('مندوب اختبار آلي');
-  await page.locator('#ng-gov').selectOption('عدن');
-  await page.locator('#ng-district').fill('مديرية اختبار');
-  await page.locator('#ng-site').fill(site);
-  await page.locator('#ng-need').selectOption({label:'سلال غذائية'});
-  await page.locator('#ng-fam').fill('2');
-  await page.locator('#ng-cost').fill('100');
-  await page.locator('#ng-desc').fill('سيناريو اختبار آلي اصطناعي للتحقق من دورة الفجوة والعرض والتمويل والتسليم.');
-  await page.locator('#ng-manual').fill('موقع افتراضي للاختبار فقط');
-  await page.locator('#view-field button[onclick^="createGap"]').click();
-  let gap=await page.evaluate(()=>state.gaps.find(g=>g.site==='موقع اختبار آلي غير حقيقي E2E-01'));
-  assert.ok(gap,'new synthetic gap was not created');
-  assert.equal(gap.status,'verified');
-
-  await page.evaluate(()=>doLogout());
-  await login(page,'DONOR-01','1234');
-  let card=page.locator('article.card').filter({hasText:site});
-  await card.locator('details').locator('summary').click();
-  await card.locator('[id^="of-name-"]').fill('مورد اختبار آلي');
-  await card.locator('[id^="of-price-"]').fill('125');
-  await card.locator('[id^="of-dur-"]').fill('2');
-  await card.locator('button[onclick^="addOffer"]').click();
-  gap=await page.evaluate(()=>state.gaps.find(g=>g.site==='موقع اختبار آلي غير حقيقي E2E-01'));
-  assert.equal(gap.offers.length,1,'first supplier offer should be saved');
-  card=page.locator('article.card').filter({hasText:site});
-  await card.locator('details').locator('summary').click();
-  await card.locator('[id^="of-name-"]').fill('مورد اختبار آلي');
-  await card.locator('[id^="of-price-"]').fill('130');
-  await card.locator('[id^="of-dur-"]').fill('3');
-  await card.locator('button[onclick^="addOffer"]').click();
-  gap=await page.evaluate(()=>state.gaps.find(g=>g.site==='موقع اختبار آلي غير حقيقي E2E-01'));
-  assert.equal(gap.offers.length,1,'duplicate supplier offer must be rejected');
-
-  card=page.locator('article.card').filter({hasText:site});
-  await card.locator('[id^="donor-"]').fill('جهة مانحة اختبارية');
-  page.once('dialog',dialog=>dialog.accept());
-  await card.locator('button[onclick^="adopt("]').click();
-  gap=await page.evaluate(()=>state.gaps.find(g=>g.site==='موقع اختبار آلي غير حقيقي E2E-01'));
-  assert.equal(gap.status,'funded');
-  assert.equal(gap.funding.donor,'جهة مانحة اختبارية');
-
-  await page.evaluate(()=>doLogout());
-  await login(page,'770112233','1234');
-  await page.locator('[data-tab="field"]').click();
-  let delivery=page.locator('#view-field article.card').filter({hasText:site});
-  await delivery.locator('[id^="dl-fam-"]').fill('3');
-  await delivery.locator('[id^="dl-notes-"]').fill('اختبار توثيق التسليم الآلي ومراجعة العدد المسجل.');
-  await delivery.locator('[id^="dl-loc-"]').fill('موقع تسليم افتراضي للاختبار');
-  await delivery.locator('button[onclick^="deliver("]').click();
-  gap=await page.evaluate(()=>state.gaps.find(g=>g.site==='موقع اختبار آلي غير حقيقي E2E-01'));
-  assert.equal(gap.status,'funded','delivery above registered families must be rejected');
-  await delivery.locator('[id^="dl-fam-"]').fill('2');
-  page.once('dialog',dialog=>dialog.accept());
-  await delivery.locator('button[onclick^="deliver("]').click();
-  gap=await page.evaluate(()=>state.gaps.find(g=>g.site==='موقع اختبار آلي غير حقيقي E2E-01'));
-  assert.equal(gap.status,'delivered');
-  assert.equal(gap.delivery.recipients,2);
-  assert.equal(gap.delivery.manualLocation,'موقع تسليم افتراضي للاختبار');
-  await page.locator('[data-tab="log"]').click();
-  assert.ok(await page.locator('#view-log button[onclick^="openCert("]').count()>=1,'delivered workflow should expose a certificate action');
- }finally{await context.close();}
+test('required fields are validated locally without creating a submission', async () => {
+  const { context, page, externalRequests } = await openPage();
+  try {
+    await page.locator('#registrationForm button[type="submit"]').click();
+    assert.match(await page.locator('#result').innerText(), /يرجى استكمال الحقول المطلوبة/);
+    assert.equal(await page.evaluate(() => localStorage.length), 0);
+    assert.deepEqual(externalRequests, []);
+  } finally {
+    await context.close();
+  }
 });
 
+test('valid synthetic input shows local-only validation and is never sent or stored', async () => {
+  const { context, page, externalRequests } = await openPage();
+  try {
+    await completeSyntheticForm(page);
+    await page.locator('#registrationForm button[type="submit"]').click();
+    assert.match(await page.locator('#result').innerText(), /اكتمل التحقق المحلي/);
+    assert.match(await page.locator('#result').innerText(), /لم تُرسل أي بيانات/);
+    const state = await page.evaluate(async () => ({
+      localStorage: localStorage.length,
+      sessionStorage: sessionStorage.length,
+      serviceWorkers: 'serviceWorker' in navigator ? (await navigator.serviceWorker.getRegistrations()).length : 0,
+      indexedDb: 'databases' in indexedDB ? (await indexedDB.databases()).length : 0
+    }));
+    assert.deepEqual(state, { localStorage: 0, sessionStorage: 0, serviceWorkers: 0, indexedDb: 0 });
+    assert.deepEqual(externalRequests, []);
+  } finally {
+    await context.close();
+  }
+});
 
-test('localStorage workflow-state tampering demonstrates the known client-only integrity limit',async()=>{
- const {context,page}=await pageForTest(); try{
-  const before=await page.evaluate(()=>{
-   const key='jusoor_response_v3_preview';
-   const data=JSON.parse(localStorage.getItem(key));
-   const target=data.gaps.find(g=>g.status==='verified');
-   if(!target)throw new Error('synthetic verified seed gap missing');
-   const id=target.id;
-   target.status='delivered';
-   target.funding={donor:'Forged local demo value',supplier:'Forged local demo value',price:1,fee:0,total:1,at:new Date().toISOString()};
-   target.delivery={at:new Date().toISOString(),recipients:target.families,notes:'Forged local-only test record',manualLocation:'Synthetic tamper test location',agent:'Synthetic test'};
-   localStorage.setItem(key,JSON.stringify(data));
-   return {id};
-  });
-  await page.reload({waitUntil:'domcontentloaded'});
-  await page.waitForSelector('#authBar');
-  const after=await page.evaluate(id=>state.gaps.find(g=>g.id===id),before.id);
-  assert.equal(after.status,'delivered');
-  assert.equal(after.funding.donor,'Forged local demo value');
-  assert.equal(after.delivery.notes,'Forged local-only test record');
- }finally{await context.close();}
+test('form reset clears values and local validation notice', async () => {
+  const { context, page } = await openPage();
+  try {
+    await completeSyntheticForm(page);
+    await page.locator('#registrationForm button[type="submit"]').click();
+    await page.locator('#registrationForm button[type="reset"]').click();
+    assert.equal(await page.locator('#fullName').inputValue(), '');
+    assert.equal(await page.locator('#result').isVisible(), false);
+  } finally {
+    await context.close();
+  }
+});
+
+test('mobile widths have no horizontal overflow and controls meet 44px target', async () => {
+  const { context, page } = await openPage();
+  try {
+    for (const width of [320, 360, 390, 412]) {
+      await page.setViewportSize({ width, height: 820 });
+      const metrics = await page.evaluate(() => {
+        const controls = [...document.querySelectorAll('button, input:not([type="checkbox"]), select, textarea, label.choice, label.consent')]
+          .filter(el => {
+            const r = el.getBoundingClientRect();
+            return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden';
+          })
+          .map(el => ({ tag: el.tagName, height: el.getBoundingClientRect().height }));
+        const overflowing = [...document.querySelectorAll('body *')]
+          .map(el => ({ tag: el.tagName, id: el.id, left: el.getBoundingClientRect().left, right: el.getBoundingClientRect().right }))
+          .filter(el => el.right > innerWidth + 1 || el.left < -1).slice(0, 8);
+        return { document: document.documentElement.scrollWidth, body: document.body.scrollWidth, controls, overflowing };
+      });
+      assert.ok(metrics.document <= width + 1, 'document horizontal overflow at ' + width + ': ' + JSON.stringify(metrics));
+      assert.ok(metrics.body <= width + 1, 'body horizontal overflow at ' + width + ': ' + JSON.stringify(metrics));
+      assert.equal(metrics.overflowing.length, 0, 'element outside viewport at ' + width + ': ' + JSON.stringify(metrics.overflowing));
+      assert.ok(metrics.controls.every(item => item.height >= 44), 'touch target below 44px at ' + width + ': ' + JSON.stringify(metrics.controls));
+    }
+  } finally {
+    await context.close();
+  }
+});
+
+test('hostile text is not interpreted as HTML', async () => {
+  const { context, page } = await openPage();
+  try {
+    await page.locator('#fullName').fill('<img src=x onerror=alert(1)>');
+    assert.equal(await page.locator('#registrationForm img').count(), 0);
+    assert.equal(await page.evaluate(() => window.__xssExecuted === true), false);
+  } finally {
+    await context.close();
+  }
 });

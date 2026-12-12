@@ -28,6 +28,8 @@ class ExecutionJob:
     idempotency_key: str
     lease_token: str
     attempt_count: int
+    channel_binding_ref: str | None = None
+    channel_session_ref: str | None = None
 
 
 @dataclass(frozen=True)
@@ -73,7 +75,8 @@ class PostgresExecutionOutboxWorker:
                        RETURNING item.id, item.approval_id, item.organization_id,
                                  item.requester_user_id, item.action, item.record_ref,
                                  item.intent_digest, item.idempotency_key,
-                                 item.lease_token, item.attempt_count""",
+                                 item.lease_token, item.attempt_count,
+                                 item.channel_binding_id, item.channel_session_id""",
                     (token, now + timedelta(seconds=lease_seconds), now),
                 )
                 row = cur.fetchone()
@@ -97,6 +100,8 @@ class PostgresExecutionOutboxWorker:
                     idempotency_key=row[7],
                     lease_token=str(row[8]),
                     attempt_count=row[9],
+                    channel_binding_ref=str(row[10]) if row[10] is not None else None,
+                    channel_session_ref=str(row[11]) if row[11] is not None else None,
                 )
 
     def complete(
@@ -219,7 +224,8 @@ class PostgresExecutionOutboxWorker:
                 cur.execute(
                     """SELECT id, approval_id, organization_id,
                               requester_user_id, action, record_ref,
-                              intent_digest, idempotency_key, attempt_count
+                              intent_digest, idempotency_key, attempt_count,
+                              channel_binding_id, channel_session_id
                        FROM public.gateway_execution_outbox
                        WHERE id = %s AND status = 'unknown'""",
                     (execution_ref,),
@@ -233,6 +239,8 @@ class PostgresExecutionOutboxWorker:
                     action=row[4], record_ref=row[5], intent_digest=row[6],
                     idempotency_key=row[7], lease_token="reconciliation",
                     attempt_count=row[8],
+                    channel_binding_ref=str(row[9]) if row[9] is not None else None,
+                    channel_session_ref=str(row[10]) if row[10] is not None else None,
                 )
 
     def reconcile_unknown(

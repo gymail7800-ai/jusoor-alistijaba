@@ -221,8 +221,9 @@ def test_record_scoped_action_requires_server_verified_access():
 
 def test_human_approval_is_consumed_and_action_is_queued_not_dispatched():
     gateway, _, approvals, dispatcher = service(approval=True)
+    expected_session = session()
     result = gateway.execute(
-        session=session(),
+        session=expected_session,
         intent=intent(action="submit_for_verification", record_ref="case-001"),
         message_text="Submit the synthetic draft",
     )
@@ -233,6 +234,7 @@ def test_human_approval_is_consumed_and_action_is_queued_not_dispatched():
     assert result.execution_status == "queued"
     assert len(approvals.calls) == 1
     assert approvals.calls[0]["requester"].subject_ref == "user-alpha"
+    assert approvals.calls[0]["channel_session"] == expected_session
     assert dispatcher.calls == []
 
 
