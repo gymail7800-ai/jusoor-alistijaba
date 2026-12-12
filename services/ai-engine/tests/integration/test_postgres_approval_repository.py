@@ -360,8 +360,11 @@ def test_worker_rechecks_originating_channel_binding_and_session(approval_servic
             )
         elif mutation == "session_expired":
             conn.execute(
-                "UPDATE public.channel_sessions SET expires_at=%s, idle_expires_at=%s WHERE id=%s",
-                (NOW - timedelta(seconds=1), NOW - timedelta(seconds=1), CHANNEL_SESSION),
+                """UPDATE public.channel_sessions
+                   SET created_at=%s, last_activity_at=%s,
+                       expires_at=%s, idle_expires_at=%s WHERE id=%s""",
+                (NOW - timedelta(hours=2), NOW - timedelta(hours=2),
+                 NOW - timedelta(seconds=1), NOW - timedelta(seconds=1), CHANNEL_SESSION),
             )
         elif mutation == "cross_tenant_binding":
             conn.execute(
