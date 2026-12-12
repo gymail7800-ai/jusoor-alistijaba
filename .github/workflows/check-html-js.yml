@@ -4,6 +4,9 @@ on:
   push:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   check-js:
     runs-on: ubuntu-latest
@@ -12,6 +15,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
+      - name: Check extracted application scripts and helper tests
+        run: |
+          node --check assets/app.js
+          node --check assets/js/portal-v2.js
+          node --check assets/tailwind-config.js
+          node --check sw.js
+          node --test tests/*.test.mjs
       - name: Extract and check JS from index.html
         run: |
           python3 - << 'EOF'
