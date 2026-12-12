@@ -1,5 +1,5 @@
-const CACHE_NAME = 'jusoor-pwa-v2';
-const APP_SHELL = ['./', './index.html', './manifest.json', './icon.svg', './assets/js/portal-v2.js'];
+const CACHE_NAME = 'jusoor-pwa-v3';
+const APP_SHELL = ['./', './index.html', './manifest.json', './icon.svg', './assets/js/portal-v2.js', './assets/app.css', './assets/app.js', './assets/tailwind-config.js'];
 
 self.addEventListener('install', event => {
   event.waitUntil(

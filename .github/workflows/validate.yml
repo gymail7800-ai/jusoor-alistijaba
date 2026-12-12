@@ -18,6 +18,9 @@ jobs:
         with:
           node-version: "20"
 
+      - name: اختبارات وحدات V3
+        run: node --test tests/*.test.mjs
+
       - name: فحص صياغة بوت تليجرام
         run: node --check bot/bot.mjs
 

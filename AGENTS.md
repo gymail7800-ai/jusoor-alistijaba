@@ -6,7 +6,11 @@
 
 ## Repository Map
 
-- `index.html`: Current RTL Arabic web application entry point.
+- `index.html`: Current RTL Arabic web application structure.
+- `assets/app.css`: Application styles extracted from the page.
+- `assets/app.js`: Application logic loaded as a classic script to preserve existing global handlers.
+- `assets/tailwind-config.js`: Tailwind configuration loaded immediately after the CDN script.
+- `tests/`: Node.js unit tests using synthetic fixtures.
 - `assets/js/portal-v2.js`: Registration portal behavior loaded by the main page.
 - `previews/v3-preview.html`: Isolated experimental V3 interface; it is not the production application.
 - `bot/`: Telegram bot implementation. Never print subscriber records or personal data from its state files.

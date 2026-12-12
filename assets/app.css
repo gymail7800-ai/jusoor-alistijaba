@@ -1,0 +1,15 @@
+body { font-family: 'Tajawal', sans-serif; background: #f8fafc; color: #0f172a; }
+    .card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 1rem; box-shadow: 0 1px 3px rgba(15,23,42,.05); }
+    .ticker-shell { background: linear-gradient(90deg, #064e3b, #065f46, #047857); color: #ecfdf5; border-bottom: 2px solid #10b981; overflow: hidden; }
+    .ticker-viewport { overflow: hidden; width: 100%; position: relative; }
+    .ticker-track { display: inline-flex; align-items: center; gap: 1.5rem; white-space: nowrap; will-change: transform; animation: tickerScroll 42s linear infinite; }
+    .ticker-viewport:hover .ticker-track { animation-play-state: paused; }
+    @keyframes tickerScroll { 0% { transform: translateX(0); } 100% { transform: translateX(50%); } }
+   body, .card, header, nav, input, select, textarea { transition: background-color 0.22s ease, color 0.22s ease, border-color 0.22s ease, box-shadow 0.2s ease; } .card { border-radius: 1.25rem; box-shadow: 0 4px 18px -4px rgba(15, 23, 42, 0.07); } .directory-search-input { border-radius: 1rem !important; box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05); } .gov-dir-card { transition: transform 0.15s ease, box-shadow 0.2s ease, border-color 0.2s ease; cursor: pointer; } .gov-dir-card:hover { transform: translateY(-2px); box-shadow: 0 8px 20px -6px rgba(15, 118, 110, 0.18); } html.dark body { background: #0b1120; color: #f1f5f9; } html.dark .card, html.dark .bg-white { background-color: #111827 !important; border-color: #1e293b !important; color: #f1f5f9 !important; } html.dark header, html.dark nav { background-color: #0f172a !important; border-color: #1e293b !important; } html.dark .bg-slate-50, html.dark .bg-slate-50\/70, html.dark .bg-slate-100 { background-color: #1e293b !important; } html.dark .text-slate-900, html.dark .text-slate-800 { color: #f8fafc !important; } html.dark .text-slate-700, html.dark .text-slate-600 { color: #cbd5e1 !important; } html.dark .text-slate-500 { color: #94a3b8 !important; } html.dark .border-slate-200, html.dark .border-slate-300 { border-color: #334155 !important; } html.dark input, html.dark select, html.dark textarea { background-color: #0f172a !important; color: #f8fafc !important; border-color: #334155 !important; } html.dark .bg-teal-50 { background-color: rgba(15, 118, 110, 0.2) !important; color: #5eead4 !important; border-color: #115e59 !important; } html.dark .bg-emerald-50 { background-color: rgba(16, 185, 129, 0.16) !important; color: #6ee7b7 !important; } html.dark .bg-amber-50 { background-color: rgba(245, 158, 11, 0.16) !important; color: #fcd34d !important; } html.dark .bg-rose-50 { background-color: rgba(244, 63, 94, 0.16) !important; color: #fda4af !important; } html.dark .leaflet-popup-content-wrapper, html.dark .leaflet-popup-tip { background: #1e293b; color: #f8fafc; }
+    #displacedMap { height: 400px; border-radius: .85rem; z-index: 1; }
+
+.card { transition: transform 180ms ease, box-shadow 180ms ease; }
+    .card:hover { transform: translateY(-2px); }
+    @media (prefers-reduced-motion: reduce) {
+      .card, .card:hover { transition: none; transform: none; }
+    }
