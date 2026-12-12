@@ -151,11 +151,17 @@ or session was revoked after enqueue. The session repository separately enforces
 binding/session revocation when a new inbound event is authorized; that does not
 retroactively prove the queued job's original binding remains active.
 
-Do not treat the worker as fully authorized for live dispatch until a reviewed,
-versioned schema draft carries the originating binding/session references into the
-outbox, the approval enqueue contract supplies them from the verified session (never
-from request payload), the worker loads them into ExecutionJob, and the worker
-authorization guard checks both records are still active and match the same
-organization/user. Add denial tests for revoked binding, revoked session, expired
-session, and cross-tenant references before considering any live handler. No live
-migration or worker enablement is part of this change.
+A follow-up, isolated schema draft now exists at
+`supabase/drafts/20261212_execution_channel_session_binding.sql`. It adds paired
+binding/session references to the outbox, restrictive foreign keys, lookup indexes,
+and narrowly scoped read privileges for the execution authorizer. Existing rows
+remain NULL by design and must be denied rather than assigned guessed session data.
+
+**Runtime work still required:** the approval enqueue contract must receive both IDs
+only from a verified `AuthorizedChannelSession` (never request payload), persist
+them atomically with approval consumption, load them into `ExecutionJob`, and have
+the worker guard verify active binding/session status, expiry, organization, user,
+and binding-to-session relationship. Add denial tests for revoked binding, revoked
+session, expired session, NULL legacy references, and cross-tenant references.
+The new SQL is a draft only: no live migration, runtime authorization change,
+worker enablement, or external dispatch is part of this commit.
