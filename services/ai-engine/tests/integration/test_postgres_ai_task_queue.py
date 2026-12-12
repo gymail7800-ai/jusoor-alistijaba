@@ -80,6 +80,7 @@ def test_expired_lease_reclaim_rejects_stale_worker(dsn):
             (task_id,),
         )
 
+    assert queue.complete(task_id, first.lease_token, "worker-old") is False
     second = queue.claim_one("worker-new")
     assert second is not None
     assert second.task_id == task_id

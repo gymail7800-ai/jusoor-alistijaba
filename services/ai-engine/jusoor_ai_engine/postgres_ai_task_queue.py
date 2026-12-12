@@ -155,6 +155,7 @@ class PostgresAITaskQueueRepository:
                              updated_at=clock_timestamp()
                          WHERE id=%s AND status='leased'
                            AND lease_token=%s AND lease_owner=%s
+                           AND lease_expires_at > clock_timestamp()
                          RETURNING id, attempt_count
                        )
                        INSERT INTO public.jusoor_ai_task_events
@@ -204,6 +205,7 @@ class PostgresAITaskQueueRepository:
                              updated_at=clock_timestamp()
                          WHERE id=%s AND status='leased'
                            AND lease_token=%s AND lease_owner=%s
+                           AND lease_expires_at > clock_timestamp()
                          RETURNING id, attempt_count, status
                        ), logged AS (
                          INSERT INTO public.jusoor_ai_task_events
