@@ -57,6 +57,8 @@ CREATE INDEX IF NOT EXISTS gateway_execution_outbox_channel_session_idx
 GRANT INSERT (channel_binding_id, channel_session_id)
   ON TABLE public.gateway_execution_outbox TO jusoor_approval_service;
 GRANT SELECT (channel_binding_id, channel_session_id)
+  ON TABLE public.gateway_execution_outbox TO jusoor_approval_service;
+GRANT SELECT (channel_binding_id, channel_session_id)
   ON TABLE public.gateway_execution_outbox TO jusoor_execution_worker;
 
 -- Approval enqueue validates the verified session under row locks before
