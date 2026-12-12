@@ -15,6 +15,7 @@ from jusoor_ai_engine.channel_sessions import (
     HmacUpstreamSessionHasher,
     PostgresChannelSessionRepository,
 )
+from jusoor_ai_engine.gateway_identity_runtime import PostgresSessionPrincipalResolver
 from jusoor_ai_engine.gateway_bootstrap import (
     GatewayRuntimeDependencies,
     mount_gateway_runtime,
@@ -1525,28 +1526,7 @@ def test_postgres_gateway_ingress_to_approved_worker_is_composed_end_to_end(
         lambda: _role_connection_for_test("jusoor_identity_reader")
     )
 
-    class PrincipalResolver:
-        def __init__(self):
-            self.error = None
-
-        def resolve_for_session(self, session):
-            try:
-                rows = memberships.list_for_subject(session.subject_ref)
-                found = [
-                    item for item in rows
-                    if item.organization_ref == session.organization_ref and item.active
-                ]
-                all_active = [item for item in rows if item.active]
-                if len(found) != 1 or len(all_active) != 1:
-                    raise ValueError(
-                        "exactly one active organization membership required"
-                    )
-                return gateway_actor(
-                    session.subject_ref, found[0].role, session.organization_ref
-                )
-            except Exception as exc:
-                self.error = f"{type(exc).__name__}: {exc}"
-                raise
+    principal_resolver = PostgresSessionPrincipalResolver(memberships)
 
     class RecordAccess:
         def verify_access(self, principal, action, record_ref):
@@ -1610,7 +1590,6 @@ def test_postgres_gateway_ingress_to_approved_worker_is_composed_end_to_end(
         },
     )
     assert response.status_code == 200, response.text
-    assert principal_resolver.error is None, principal_resolver.error
     body = response.json()
     assert body["reason"] == "queued_for_execution"
     assert body["execution_status"] == "queued"
