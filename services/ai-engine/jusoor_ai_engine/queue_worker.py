@@ -44,6 +44,7 @@ def main() -> None:
     logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO"))
     worker = build_worker()
     while True:
+        outcome = "error"
         try:
             outcome = worker.process_one()
             _LOG.info("queue worker outcome=%s", outcome)
