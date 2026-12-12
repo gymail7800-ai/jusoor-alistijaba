@@ -188,6 +188,8 @@ def test_gateway_execution_uses_postgres_approval_and_outbox_atomically(approval
         def resolve_for_session(self, _session):
             return gateway_actor(REQUESTER, "field_agent")
 
+    principal_resolver = PrincipalResolver()
+
     class RecordAccess:
         def verify_access(self, principal, action, record_ref):
             assert principal.subject_ref == REQUESTER
