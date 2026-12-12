@@ -48,10 +48,11 @@ CREATE INDEX IF NOT EXISTS registration_private_phone_fingerprint_idx
 
 CREATE TABLE IF NOT EXISTS jusoor_v3.registration_need_declarations (
   case_id uuid NOT NULL REFERENCES jusoor_v3.registration_cases(id) ON DELETE RESTRICT,
+  version_no integer NOT NULL CHECK (version_no > 0),
   need_code text NOT NULL CHECK (need_code IN
     ('food','water','shelter','health','hygiene','clothing','education','other')),
   created_at timestamptz NOT NULL DEFAULT now(),
-  PRIMARY KEY (case_id, need_code)
+  PRIMARY KEY (case_id, version_no, need_code)
 );
 
 -- Append-only provenance log. evidence contains field codes/reason codes only,
@@ -98,6 +99,11 @@ CREATE TRIGGER registration_events_append_only
 DROP TRIGGER IF EXISTS registration_private_versions_append_only ON jusoor_v3.registration_private_versions;
 CREATE TRIGGER registration_private_versions_append_only
   BEFORE UPDATE OR DELETE ON jusoor_v3.registration_private_versions
+  FOR EACH ROW EXECUTE FUNCTION jusoor_v3.reject_append_only_mutation();
+
+DROP TRIGGER IF EXISTS registration_need_declarations_append_only ON jusoor_v3.registration_need_declarations;
+CREATE TRIGGER registration_need_declarations_append_only
+  BEFORE UPDATE OR DELETE ON jusoor_v3.registration_need_declarations
   FOR EACH ROW EXECUTE FUNCTION jusoor_v3.reject_append_only_mutation();
 
 ALTER TABLE jusoor_v3.registration_cases ENABLE ROW LEVEL SECURITY;
