@@ -1,0 +1,79 @@
+name: Validate Remote Registration Schema Draft
+
+on:
+  push:
+    branches:
+      - feat/bytechef-mock-poc
+      - jusoor-v3-development
+    paths:
+      - "index.html"
+      - "supabase/drafts/20261212_remote_registration_schema.sql"
+      - "supabase/tests/remote_registration_schema_contract.sql"
+      - ".github/workflows/validate-remote-registration-postgres.yml"
+  pull_request:
+    branches:
+      - jusoor-v3-development
+    paths:
+      - "index.html"
+      - "supabase/drafts/20261212_remote_registration_schema.sql"
+      - "supabase/tests/remote_registration_schema_contract.sql"
+      - ".github/workflows/validate-remote-registration-postgres.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  remote-registration-postgres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: jusoor_registration_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d jusoor_registration_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create isolated browser roles
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d jusoor_registration_test -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE ROLE anon NOLOGIN;
+          CREATE ROLE authenticated NOLOGIN;
+          CREATE ROLE service_role NOLOGIN BYPASSRLS;
+          SQL
+      - name: Apply registration schema draft to ephemeral PostgreSQL only
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d jusoor_registration_test -v ON_ERROR_STOP=1 \
+            -f supabase/drafts/20261212_remote_registration_schema.sql
+      - name: Verify schema boundaries and append-only records
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d jusoor_registration_test -v ON_ERROR_STOP=1 \
+            -f supabase/tests/remote_registration_schema_contract.sql
+      - name: Verify remote-only registration UI contract
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          html = Path("index.html").read_text(encoding="utf-8")
+          required = ["registrationForm", "fullName", "phone", "governorate", "household", "name=\"needs\"", "لم تُرسل أي بيانات"]
+          forbidden = ["data-tab=\"donor\"", "data-tab=\"field\"", "data-tab=\"log\"", "initCloud()", "const sb ="]
+          missing = [item for item in required if item not in html]
+          present = [item for item in forbidden if item in html]
+          if missing or present:
+              raise SystemExit(f"UI contract failed; missing={missing}, legacy_markers={present}")
+          print("remote_registration_ui_contract_ok")
+          PY
