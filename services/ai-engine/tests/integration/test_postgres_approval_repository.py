@@ -285,6 +285,7 @@ def test_worker_rechecks_current_membership_before_handler(
         action="submit_for_verification",
         record_ref="case-membership-recheck",
         message_text=message,
+        channel_session=authorized_channel_session(),
     )
     assert receipt is not None and receipt.status == "queued"
 
@@ -707,11 +708,13 @@ def test_approval_consumption_and_outbox_insert_are_atomic_and_idempotent(approv
         requester=principal, organization_ref=ORG,
         action="submit_for_verification", record_ref="case-outbox-01",
         message_text=message,
+        channel_session=authorized_channel_session(),
     )
     second = service.enqueue_approved_execution(
         requester=principal, organization_ref=ORG,
         action="submit_for_verification", record_ref="case-outbox-01",
         message_text=message,
+        channel_session=authorized_channel_session(),
     )
     assert first is not None and second is not None
     assert first.execution_ref == second.execution_ref
@@ -763,6 +766,7 @@ def test_outbox_insert_failure_rolls_back_approval_consumption(approval_service)
                 requester=principal, organization_ref=ORG,
                 action="submit_for_verification", record_ref="case-outbox-01",
                 message_text=message,
+                channel_session=authorized_channel_session(),
     )
     finally:
         with connect() as conn:
@@ -788,6 +792,7 @@ def test_worker_claims_and_completes_once_and_rejects_stale_lease(approval_servi
         requester=principal, organization_ref=ORG,
         action="submit_for_verification", record_ref="case-outbox-01",
         message_text=message,
+        channel_session=authorized_channel_session(),
     )
     worker = PostgresExecutionOutboxWorker(worker_connection)
     job = worker.claim_next(now=NOW, lease_seconds=30)
@@ -821,6 +826,7 @@ def test_worker_claims_and_completes_once_and_rejects_stale_lease(approval_servi
         requester=principal, organization_ref=ORG,
         action="submit_for_verification", record_ref="case-outbox-01",
         message_text=message,
+        channel_session=authorized_channel_session(),
     )
     assert retried is not None
     assert retried.execution_ref == receipt.execution_ref
@@ -835,6 +841,7 @@ def test_expired_worker_lease_becomes_unknown_and_is_not_requeued(approval_servi
         requester=principal, organization_ref=ORG,
         action="submit_for_verification", record_ref="case-outbox-01",
         message_text=message,
+        channel_session=authorized_channel_session(),
     )
     worker = PostgresExecutionOutboxWorker(worker_connection)
     job = worker.claim_next(now=NOW, lease_seconds=5)
@@ -857,6 +864,7 @@ def test_ambiguous_handler_exception_is_recorded_unknown(approval_service):
         requester=principal, organization_ref=ORG,
         action="submit_for_verification", record_ref="case-outbox-01",
         message_text=message,
+        channel_session=authorized_channel_session(),
     )
     worker = PostgresExecutionOutboxWorker(worker_connection)
     result = worker.process_one(
@@ -883,6 +891,7 @@ def test_unknown_execution_reconciles_only_on_provider_confirmed_success(approva
         requester=principal, organization_ref=ORG,
         action="submit_for_verification", record_ref="case-outbox-01",
         message_text=message,
+        channel_session=authorized_channel_session(),
     )
     worker = PostgresExecutionOutboxWorker(worker_connection)
     job = worker.claim_next(now=NOW, lease_seconds=5)
@@ -926,6 +935,7 @@ def test_provider_not_found_leaves_unknown_and_never_requeues(approval_service):
         requester=principal, organization_ref=ORG,
         action="submit_for_verification", record_ref="case-outbox-01",
         message_text=message,
+        channel_session=authorized_channel_session(),
     )
     worker = PostgresExecutionOutboxWorker(worker_connection)
     job = worker.claim_next(now=NOW, lease_seconds=5)
@@ -953,6 +963,7 @@ def test_unknown_execution_reconciles_provider_confirmed_failure(approval_servic
         requester=principal, organization_ref=ORG,
         action="submit_for_verification", record_ref="case-outbox-01",
         message_text=message,
+        channel_session=authorized_channel_session(),
     )
     worker = PostgresExecutionOutboxWorker(worker_connection)
     job = worker.claim_next(now=NOW, lease_seconds=5)
@@ -980,6 +991,7 @@ def test_execution_status_repository_is_scoped_to_requester_and_organization(app
         requester=principal, organization_ref=ORG,
         action="submit_for_verification", record_ref="case-outbox-01",
         message_text=message,
+        channel_session=authorized_channel_session(),
     )
     repository = PostgresExecutionStatusRepository(status_reader_connection)
     own = repository.get_for_requester(
@@ -1011,6 +1023,7 @@ def test_concurrent_approval_enqueue_returns_one_stable_execution(approval_servi
             requester=principal, organization_ref=ORG,
             action="submit_for_verification", record_ref="case-outbox-01",
             message_text=message,
+            channel_session=authorized_channel_session(),
     )
 
     with ThreadPoolExecutor(max_workers=2) as pool:
@@ -1033,6 +1046,7 @@ def test_concurrent_workers_claim_distinct_outbox_rows(approval_service):
         requester=principal, organization_ref=ORG,
         action="submit_for_verification", record_ref="case-outbox-01",
         message_text=message,
+        channel_session=authorized_channel_session(),
     )
     second_pending = service.request(
         actor(REQUESTER, "field_agent"), "submit_for_verification",
@@ -1043,6 +1057,7 @@ def test_concurrent_workers_claim_distinct_outbox_rows(approval_service):
         requester=principal, organization_ref=ORG,
         action="submit_for_verification", record_ref="case-outbox-02",
         message_text="Submit a second synthetic approved case",
+        channel_session=authorized_channel_session(),
     )
     worker = PostgresExecutionOutboxWorker(worker_connection)
     with ThreadPoolExecutor(max_workers=2) as pool:
@@ -1063,6 +1078,7 @@ def test_definitive_worker_failure_is_terminal_and_audited(approval_service):
         requester=principal, organization_ref=ORG,
         action="submit_for_verification", record_ref="case-outbox-01",
         message_text=message,
+        channel_session=authorized_channel_session(),
     )
     worker = PostgresExecutionOutboxWorker(worker_connection)
     job = worker.claim_next(now=NOW + timedelta(seconds=1), lease_seconds=30)
@@ -1099,6 +1115,7 @@ def test_new_identical_intent_uses_new_approved_request_not_old_consumed_receipt
         requester=principal, organization_ref=ORG,
         action="submit_for_verification", record_ref="case-identical",
         message_text=message,
+        channel_session=authorized_channel_session(),
     )
     second = service.request(
         requester, "submit_for_verification", "case-identical", message
@@ -1112,6 +1129,7 @@ def test_new_identical_intent_uses_new_approved_request_not_old_consumed_receipt
         requester=principal, organization_ref=ORG,
         action="submit_for_verification", record_ref="case-identical",
         message_text=message,
+        channel_session=authorized_channel_session(),
     )
     assert first_receipt is not None and second_receipt is not None
     assert first_receipt.execution_ref != second_receipt.execution_ref
@@ -1131,6 +1149,7 @@ def test_success_without_durable_result_reference_is_unknown_not_succeeded(appro
         requester=principal, organization_ref=ORG,
         action="submit_for_verification", record_ref="case-outbox-01",
         message_text=message,
+        channel_session=authorized_channel_session(),
     )
     worker = PostgresExecutionOutboxWorker(worker_connection)
     result = worker.process_one(
@@ -1154,6 +1173,7 @@ def test_execution_authorization_guard_rechecks_requester_and_approver_membershi
         requester=principal, organization_ref=ORG,
         action="submit_for_verification", record_ref="case-outbox-01",
         message_text=message,
+        channel_session=authorized_channel_session(),
     )
     worker = PostgresExecutionOutboxWorker(worker_connection)
     job = worker.claim_next(now=NOW, lease_seconds=30)
@@ -1182,6 +1202,7 @@ def test_worker_does_not_call_handler_when_fresh_authorization_denies(approval_s
         requester=principal, organization_ref=ORG,
         action="submit_for_verification", record_ref="case-outbox-01",
         message_text=message,
+        channel_session=authorized_channel_session(),
     )
     worker = PostgresExecutionOutboxWorker(worker_connection)
     calls = []
@@ -1298,6 +1319,7 @@ def test_composed_api_status_route_reads_postgres_only_for_requester(approval_se
         action="submit_for_verification",
         record_ref="api-status-case",
         message_text=message,
+        channel_session=authorized_channel_session(),
     )
     assert receipt is not None and receipt.status == "queued"
 
@@ -1334,6 +1356,7 @@ def test_composed_api_rejects_invalid_token_and_cross_organization_status(approv
         action="submit_for_verification",
         record_ref="api-tenant-case",
         message_text=message,
+        channel_session=authorized_channel_session(),
     )
     assert receipt is not None
 
@@ -1404,6 +1427,7 @@ def test_composed_api_rechecks_membership_after_suspension(approval_service):
         action="submit_for_verification",
         record_ref="api-status-revocation",
         message_text="Synthetic status membership revocation",
+        channel_session=authorized_channel_session(),
     )
     assert receipt is not None
 
