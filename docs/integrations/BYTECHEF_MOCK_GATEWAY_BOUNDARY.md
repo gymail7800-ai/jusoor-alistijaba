@@ -151,17 +151,27 @@ or session was revoked after enqueue. The session repository separately enforces
 binding/session revocation when a new inbound event is authorized; that does not
 retroactively prove the queued job's original binding remains active.
 
-A follow-up, isolated schema draft now exists at
-`supabase/drafts/20261212_execution_channel_session_binding.sql`. It adds paired
-binding/session references to the outbox, restrictive foreign keys, lookup indexes,
-and narrowly scoped read privileges for the execution authorizer. Existing rows
-remain NULL by design and must be denied rather than assigned guessed session data.
+The originating channel context is now carried through the development-only
+approval/outbox path:
 
-**Runtime work still required:** the approval enqueue contract must receive both IDs
-only from a verified `AuthorizedChannelSession` (never request payload), persist
-them atomically with approval consumption, load them into `ExecutionJob`, and have
-the worker guard verify active binding/session status, expiry, organization, user,
-and binding-to-session relationship. Add denial tests for revoked binding, revoked
-session, expired session, NULL legacy references, and cross-tenant references.
-The new SQL is a draft only: no live migration, runtime authorization change,
-worker enablement, or external dispatch is part of this commit.
+- `GatewayExecutionService` passes the verified `AuthorizedChannelSession` to
+  `HumanApprovalService`; caller-supplied IDs are not accepted as arguments.
+- The approval repository locks and rechecks the referenced binding and session
+  in the same transaction before consuming approval and inserting the outbox row.
+  It verifies binding/session IDs, organization, user, platform, bot reference,
+  active status, and both expiry timestamps.
+- The outbox stores both references; `ExecutionJob` carries them through claim
+  and unknown-outcome reconciliation.
+- The worker authorization guard rejects missing references and rechecks the exact
+  binding/session rows, their organization/user scope, binding relationship,
+  active status, and session expiry immediately before the handler.
+- PostgreSQL integration coverage includes revoked binding, revoked session,
+  expired session, cross-tenant binding substitution, and legacy NULL references.
+  Each denial must record `authorization_denied` without calling the handler.
+
+The schema remains a draft and is applied only to the ephemeral PostgreSQL CI
+service. The CI workflow loads that draft after the identity, channel-session,
+approval, and base outbox schemas. No live Supabase migration, production runtime
+wiring, worker enablement, ByteChef connection, or external dispatch is included.
+The checks must pass on the new commit before this boundary can be considered
+verified.
