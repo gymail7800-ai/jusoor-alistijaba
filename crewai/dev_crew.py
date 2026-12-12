@@ -37,7 +37,7 @@ def main() -> None:
     )
 
     index_html = read_file_safe("index.html", max_chars=45000)
-    prev_report = read_file_safe("docs/DEV_AGENT_REPORT.md", max_chars=8000)
+    prev_report = read_file_safe("docs/audits/DEV_AGENT_REPORT.md", max_chars=8000)
     today_utc = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
 
     reviewer = Agent(
@@ -77,7 +77,7 @@ def main() -> None:
     dev_task = Task(
         description=(
             "بناءً على تقرير المراجعة، اقترح تحسينات برمجية وتوثيقية دقيقة لملفات المشروع، "
-            "وحدّث محتوى التقرير التقني docs/DEV_AGENT_REPORT.md ليشمل خطوات الإصلاح المقترحة.\n\n"
+            "وحدّث محتوى التقرير التقني docs/audits/DEV_AGENT_REPORT.md ليشمل خطوات الإصلاح المقترحة.\n\n"
             f"التقرير السابق (إن وجد):\n{prev_report or 'لا يوجد تقرير سابق.'}"
         ),
         expected_output="مسودة محدثة ومنظمة لتقرير التحسينات البرمجية والتوثيقية.",
@@ -88,10 +88,10 @@ def main() -> None:
     qa_task = Task(
         description=(
             f"دقّق مسودة التقرير والتحسينات وتأكد من دقتها ووضوحها بتاريخ {today_utc}. "
-            "أخرج التقرير النهائي بصيغة Markdown نظيفة وجاهزة للحفظ في docs/DEV_AGENT_REPORT.md، "
+            "أخرج التقرير النهائي بصيغة Markdown نظيفة وجاهزة للحفظ في docs/audits/DEV_AGENT_REPORT.md، "
             "مع قسم موجز في البداية بعنوان '## ملخص التحديث'."
         ),
-        expected_output="التقرير النهائي بصيغة Markdown صالحة وجاهزة للحفظ في docs/DEV_AGENT_REPORT.md.",
+        expected_output="التقرير النهائي بصيغة Markdown صالحة وجاهزة للحفظ في docs/audits/DEV_AGENT_REPORT.md.",
         agent=qa_auditor,
         context=[review_task, dev_task],
     )
@@ -109,7 +109,7 @@ def main() -> None:
     os.makedirs("docs", exist_ok=True)
     header = f"# تقرير وكلاء التطوير التلقائي - جسور الاستجابة\n\n**آخر تحديث:** {today_utc}\n\n"
     full_report = header + report_body + "\n"
-    with open("docs/DEV_AGENT_REPORT.md", "w", encoding="utf-8") as f:
+    with open("docs/audits/DEV_AGENT_REPORT.md", "w", encoding="utf-8") as f:
         f.write(full_report)
 
     summary = f"تحديث وكلاء المطورين (Jusoor Auto Dev) - {today_utc}\n\n{report_body[:1500]}"
