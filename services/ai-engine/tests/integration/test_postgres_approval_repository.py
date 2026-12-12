@@ -38,6 +38,8 @@ LEGACY_USER = "00000000-0000-4000-8000-000000000002"
 REVIEWER = "00000000-0000-4000-8000-000000000003"
 DONOR = "00000000-0000-4000-8000-000000000004"
 OTHER_ORG = "10000000-0000-4000-8000-000000000002"
+CHANNEL_BINDING = "20000000-0000-4000-8000-000000000002"
+CHANNEL_SESSION = "20000000-0000-4000-8000-000000000001"
 NOW = datetime.now(timezone.utc)
 
 
@@ -78,6 +80,17 @@ def gateway_actor(subject, role, organization=ORG):
     )
 
 
+def authorized_channel_session(*, organization=ORG, subject=REQUESTER):
+    return AuthorizedChannelSession(
+        session_ref=CHANNEL_SESSION, organization_ref=organization,
+        subject_ref=subject, binding_ref=CHANNEL_BINDING,
+        platform="http_bot", bot_ref="approval-test-bot",
+        created_at=NOW, last_activity_at=NOW,
+        expires_at=NOW + timedelta(hours=2),
+        idle_expires_at=NOW + timedelta(minutes=20),
+    )
+
+
 @pytest.fixture()
 def approval_service():
     with connect() as conn:
@@ -110,6 +123,31 @@ def approval_service():
              ORG, DONOR, LEGACY_USER, LEGACY_USER, NOW,
              ORG, "00000000-0000-4000-8000-000000000005", LEGACY_USER, LEGACY_USER, NOW,
              OTHER_ORG, REVIEWER, LEGACY_USER, LEGACY_USER, NOW),
+        )
+        conn.execute(
+            """INSERT INTO public.channel_bindings
+               (id, organization_id, user_id, platform, bot_ref, actor_ref_hash,
+                status, activated_at, activated_by)
+               VALUES (%s, %s, %s, 'http_bot', 'approval-test-bot', %s,
+                       'active', %s, %s)
+               ON CONFLICT (id) DO UPDATE SET status='active', revoked_at=NULL,
+                 organization_id=EXCLUDED.organization_id, user_id=EXCLUDED.user_id,
+                 activated_at=EXCLUDED.activated_at""",
+            (CHANNEL_BINDING, ORG, REQUESTER, "a" * 64, NOW, REQUESTER),
+        )
+        conn.execute(
+            """INSERT INTO public.channel_sessions
+               (id, organization_id, user_id, binding_id, platform, bot_ref,
+                upstream_session_hash, status, created_at, last_activity_at,
+                expires_at, idle_expires_at, revoked_at)
+               VALUES (%s, %s, %s, %s, 'http_bot', 'approval-test-bot', %s,
+                       'active', %s, %s, %s, %s, NULL)
+               ON CONFLICT (id) DO UPDATE SET status='active', revoked_at=NULL,
+                 organization_id=EXCLUDED.organization_id, user_id=EXCLUDED.user_id,
+                 binding_id=EXCLUDED.binding_id, expires_at=EXCLUDED.expires_at,
+                 idle_expires_at=EXCLUDED.idle_expires_at""",
+            (CHANNEL_SESSION, ORG, REQUESTER, CHANNEL_BINDING, "b" * 64,
+             NOW, NOW, NOW + timedelta(hours=2), NOW + timedelta(minutes=20)),
         )
     repo = PostgresApprovalRepository(approval_connection)
     digest = HmacApprovalDigest(b"integration-approval-key-material-32bytes")
@@ -162,10 +200,10 @@ def test_gateway_execution_uses_postgres_approval_and_outbox_atomically(approval
         dispatcher=dispatcher,
     )
     authorized_session = AuthorizedChannelSession(
-        session_ref="20000000-0000-4000-8000-000000000001",
+        session_ref=CHANNEL_SESSION,
         organization_ref=ORG,
         subject_ref=REQUESTER,
-        binding_ref="20000000-0000-4000-8000-000000000002",
+        binding_ref=CHANNEL_BINDING,
         platform="http_bot",
         bot_ref="synthetic-test-bot",
         created_at=NOW,
@@ -282,6 +320,91 @@ def test_worker_rechecks_current_membership_before_handler(
         row = conn.execute(
             """SELECT status, error_code FROM public.gateway_execution_outbox
                WHERE id = %s""",
+            (receipt.execution_ref,),
+        ).fetchone()
+    assert row == ("failed", "authorization_denied")
+
+
+
+
+@pytest.mark.parametrize(
+    "mutation",
+    ["binding_revoked", "session_revoked", "session_expired", "cross_tenant_binding", "legacy_null_refs"],
+)
+def test_worker_rechecks_originating_channel_binding_and_session(approval_service, mutation):
+    service, _, _ = approval_service
+    message = "Synthetic channel lifecycle authorization test"
+    pending = service.request(
+        actor(REQUESTER, "field_agent"), "submit_for_verification",
+        "case-channel-lifecycle", message,
+    )
+    service.approve(pending.approval_ref, actor(REVIEWER, "reviewer"))
+    receipt = service.enqueue_approved_execution(
+        requester=gateway_actor(REQUESTER, "field_agent"), organization_ref=ORG,
+        action="submit_for_verification", record_ref="case-channel-lifecycle",
+        message_text=message, channel_session=authorized_channel_session(),
+    )
+    assert receipt is not None
+
+    with connect() as conn:
+        if mutation == "binding_revoked":
+            conn.execute(
+                "UPDATE public.channel_bindings SET status='revoked', revoked_at=%s WHERE id=%s",
+                (NOW, CHANNEL_BINDING),
+            )
+        elif mutation == "session_revoked":
+            conn.execute(
+                "UPDATE public.channel_sessions SET status='revoked', revoked_at=%s WHERE id=%s",
+                (NOW, CHANNEL_SESSION),
+            )
+        elif mutation == "session_expired":
+            conn.execute(
+                "UPDATE public.channel_sessions SET expires_at=%s, idle_expires_at=%s WHERE id=%s",
+                (NOW - timedelta(seconds=1), NOW - timedelta(seconds=1), CHANNEL_SESSION),
+            )
+        elif mutation == "cross_tenant_binding":
+            conn.execute(
+                """INSERT INTO public.organization_memberships
+                   (organization_id, user_id, role, status, created_by, approved_by, approved_at)
+                   VALUES (%s, %s, 'field_agent', 'active', %s, %s, %s)
+                   ON CONFLICT (organization_id, user_id) DO UPDATE SET status='active'""",
+                (OTHER_ORG, REQUESTER, LEGACY_USER, LEGACY_USER, NOW),
+            )
+            other_binding = "30000000-0000-4000-8000-000000000001"
+            conn.execute(
+                """INSERT INTO public.channel_bindings
+                   (id, organization_id, user_id, platform, bot_ref, actor_ref_hash,
+                    status, activated_at, activated_by)
+                   VALUES (%s, %s, %s, 'http_bot', 'approval-test-bot-other', %s,
+                           'active', %s, %s)""",
+                (other_binding, OTHER_ORG, REQUESTER, "c" * 64, NOW, REQUESTER),
+            )
+            conn.execute(
+                "UPDATE public.gateway_execution_outbox SET channel_binding_id=%s WHERE id=%s",
+                (other_binding, receipt.execution_ref),
+            )
+        elif mutation == "legacy_null_refs":
+            conn.execute(
+                "UPDATE public.gateway_execution_outbox SET channel_binding_id=NULL, channel_session_id=NULL WHERE id=%s",
+                (receipt.execution_ref,),
+            )
+
+    worker = PostgresExecutionOutboxWorker(execution_worker_connection)
+    authorizer = PostgresExecutionAuthorizationGuard(
+        execution_authorizer_connection, record_access=lambda _job: True,
+    )
+    handler_calls = []
+    outcome = worker.process_one(
+        lambda job: (handler_calls.append(job) or ExecutionHandlerResult(
+            succeeded=True, result_ref="must-not-be-created"
+        )),
+        authorize=authorizer, now=NOW,
+    )
+    assert outcome == "failed"
+    assert handler_calls == []
+    with connect() as conn:
+        row = conn.execute(
+            "SELECT status, error_code FROM public.gateway_execution_outbox WHERE id=%s",
             (receipt.execution_ref,),
         ).fetchone()
     assert row == ("failed", "authorization_denied")
@@ -640,7 +763,7 @@ def test_outbox_insert_failure_rolls_back_approval_consumption(approval_service)
                 requester=principal, organization_ref=ORG,
                 action="submit_for_verification", record_ref="case-outbox-01",
                 message_text=message,
-            )
+    )
     finally:
         with connect() as conn:
             conn.execute("DROP TRIGGER IF EXISTS test_reject_execution_outbox ON public.gateway_execution_outbox")
@@ -888,7 +1011,7 @@ def test_concurrent_approval_enqueue_returns_one_stable_execution(approval_servi
             requester=principal, organization_ref=ORG,
             action="submit_for_verification", record_ref="case-outbox-01",
             message_text=message,
-        )
+    )
 
     with ThreadPoolExecutor(max_workers=2) as pool:
         receipts = list(pool.map(lambda _n: enqueue(), range(2)))
