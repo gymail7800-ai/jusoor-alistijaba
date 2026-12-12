@@ -121,11 +121,10 @@ class PostgresAITaskQueueRepository:
                          INSERT INTO public.jusoor_ai_task_events
                            (task_id,event_type,attempt_number,worker_ref)
                          SELECT id,'leased',attempt_count,%s FROM claimed
-                         RETURNING task_id
-                       )
+                          )
                        SELECT claimed.id, claimed.task_type, claimed.payload,
                               claimed.attempt_count, claimed.lease_token
-                       FROM claimed JOIN logged ON logged.task_id=claimed.id""",
+                       FROM claimed""",
                     (worker_ref, lease_token, lease_seconds, worker_ref),
                 )
                 row = cur.fetchone()
@@ -161,10 +160,10 @@ class PostgresAITaskQueueRepository:
                        INSERT INTO public.jusoor_ai_task_events
                          (task_id,event_type,attempt_number,worker_ref)
                        SELECT id,'succeeded',attempt_count,%s FROM completed
-                       RETURNING task_id""",
+                       """,
                     (task_id, lease_token, worker_ref, worker_ref),
                 )
-                return cur.fetchone() is not None
+                return cur.rowcount == 1
 
     def retry(
         self,
@@ -215,10 +214,8 @@ class PostgresAITaskQueueRepository:
                              THEN 'dead_lettered' ELSE 'retry_scheduled' END,
                            attempt_count,%s,%s
                          FROM changed
-                         RETURNING task_id
-                       )
-                       SELECT changed.status
-                       FROM changed JOIN logged ON logged.task_id=changed.id""",
+                          )
+                       SELECT changed.status FROM changed""",
                     (
                         base_delay_seconds,
                         error_code,
@@ -248,10 +245,10 @@ class PostgresAITaskQueueRepository:
                        INSERT INTO public.jusoor_ai_task_events
                          (task_id,event_type,attempt_number)
                        SELECT id,'cancelled',attempt_count FROM cancelled
-                       RETURNING task_id""",
+                       """,
                     (task_id,),
                 )
-                return cur.fetchone() is not None
+                return cur.rowcount == 1
 
     @staticmethod
     def retry_delay_seconds(attempt_count: int, *, base: int = 5) -> int:
