@@ -59,7 +59,7 @@ def test_worker_blocks_unknown_or_non_synthetic_tasks():
         repo, {"jusoor.agent.dispatch": lambda claimed: "sha256:synthetic-result"},
         worker_ref="test-worker",
     )
-    assert worker.process_one() == "blocked"
+    assert worker.process_one() == "dead_letter"
     assert repo.dead_lettered[0][3] == "invalid_task"
 
 
