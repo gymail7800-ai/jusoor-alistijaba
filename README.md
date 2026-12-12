@@ -26,7 +26,10 @@
 
 ## البنية التقنية
 
-- واجهة التشغيل الحالية: `index.html`، مع JavaScript مضمّن وتبعيات الواجهة المحمّلة من CDN.
+- `index.html`: هيكل واجهة التشغيل.
+- `assets/app.css`: أنماط الواجهة.
+- `assets/app.js`: منطق واجهة التشغيل (Classic Script للحفاظ على معالجات HTML الحالية).
+- `assets/tailwind-config.js`: إعداد Tailwind قبل تحميل الواجهة.
 - الحالة `state` تُحفظ في `localStorage` وتُزامن سحابيًا في Supabase؛ راجع وثائق البنية والأمان قبل تغيير نموذج البيانات أو سياسات الوصول.
 - الاستضافة: GitHub Pages من فرع `main`، وملف `.nojekyll` يمنع معالجة Jekyll.
 
