@@ -18,7 +18,7 @@ authorization endpoint.
 
 | Component | What the code currently provides | What is still missing for live use |
 |---|---|---|
-| `main.py` + `gateway_bootstrap.py` | Optional gateway mounting when `JUSOOR_GATEWAY_ENABLED=true` and a trusted `JUSOOR_GATEWAY_RUNTIME_FACTORY` are supplied; disabled by default in Settings | No production runtime factory is committed or configured here; deployment-owned secret/connection injection and full integration tests are still required |
+| `main.py` + `gateway_bootstrap.py` | Optional gateway mounting when `JUSOOR_GATEWAY_ENABLED=true` and a trusted `JUSOOR_GATEWAY_RUNTIME_FACTORY` are supplied; disabled by default in Settings | No deployment-owned ingress runtime factory is committed or configured here. `server_runtime.py` does provide a private-service composition builder, but it does not load deployment credentials, create the trusted channel-session ingress resolver, mount the gateway execution route, or provide record/classification adapters |
 | `SupabaseWebChannelAdapterMiddleware` | Verifies a Supabase JWT and derives hashed web actor/session context | The bootstrap currently composes the web adapter only; a separately reviewed Telegram/upstream adapter is not included |
 | `TrustedIdentityMiddleware` + `PostgresTrustedIdentityResolver` | Re-verifies JWT, checks active membership and channel binding, and obtains/touches a durable channel session | Must be composed with real least-privilege connection factories and validated against the deployed schema |
 | `PostgresChannelSessionRepository` | Persists expiring sessions, checks active binding/membership, supports revocation and audit | Dedicated DB role, grants, secrets, and production integration are not provisioned by this POC |
@@ -175,3 +175,13 @@ approval, and base outbox schemas. No live Supabase migration, production runtim
 wiring, worker enablement, ByteChef connection, or external dispatch is included.
 The checks must pass on the new commit before this boundary can be considered
 verified.
+
+
+## Clarified runtime boundary
+
+The repository contains two distinct composition layers that must not be conflated:
+
+- `build_jusoor_server_runtime(...)` composes private identity lifecycle, approval, status, and worker services from injected role-bound connection factories. It does not read environment variables, load secrets, open connections during composition, start a listener, or mount the channel-ingress execution endpoint.
+- `gateway_bootstrap.py` can mount the authenticated web ingress only when the host supplies a complete `GatewayRuntimeDependencies` bundle. No deployment-owned factory currently builds that bundle from private credentials and the live service adapters.
+
+The PostgreSQL end-to-end test added on this branch now composes the real channel-session resolver, approval repository, outbox, and worker against ephemeral PostgreSQL. JWT verification, record-access, data-classification, and the final handler remain synthetic test doubles. This closes a CI composition gap; it does not certify deployment credentials or a live integration.
