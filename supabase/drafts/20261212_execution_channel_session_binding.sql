@@ -53,6 +53,12 @@ CREATE INDEX IF NOT EXISTS gateway_execution_outbox_channel_binding_idx
 CREATE INDEX IF NOT EXISTS gateway_execution_outbox_channel_session_idx
   ON public.gateway_execution_outbox(channel_session_id);
 
+-- Extend the existing role grants only for the new reference columns.
+GRANT INSERT (channel_binding_id, channel_session_id)
+  ON TABLE public.gateway_execution_outbox TO jusoor_approval_service;
+GRANT SELECT (channel_binding_id, channel_session_id)
+  ON TABLE public.gateway_execution_outbox TO jusoor_execution_worker;
+
 -- Approval enqueue validates the verified session under row locks before
 -- consuming the approval. It receives read-only access to the exact scope fields.
 GRANT SELECT (id, organization_id, user_id, status, platform, bot_ref)
