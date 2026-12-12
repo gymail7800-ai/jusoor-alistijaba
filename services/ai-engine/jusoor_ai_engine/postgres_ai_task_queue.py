@@ -194,7 +194,7 @@ class PostgresAITaskQueueRepository:
                              available_at=CASE
                                WHEN attempt_count >= max_attempts THEN available_at
                                ELSE clock_timestamp()
-                                 + (%s * interval '1 second') END,
+                                 + (LEAST(%s * power(2, LEAST(attempt_count - 1, 12)), 3600)::integer * interval '1 second') END,
                              lease_owner=NULL, lease_token=NULL,
                              lease_expires_at=NULL,
                              last_error_code=%s,

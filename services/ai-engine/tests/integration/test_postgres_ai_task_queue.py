@@ -147,3 +147,31 @@ def test_worker_validation_and_retry_delay():
     assert PostgresAITaskQueueRepository.retry_delay_seconds(1000) == 3600
     with pytest.raises(ValueError):
         PostgresAITaskQueueRepository.retry_delay_seconds(0)
+
+
+def test_expired_final_lease_is_dead_lettered(dsn):
+    task_id = insert_task(dsn, max_attempts=1)
+    queue = repo(dsn)
+    claimed = queue.claim_one("worker-last-attempt")
+    assert claimed is not None and claimed.task_id == task_id
+
+    with psycopg.connect(dsn) as conn:
+        conn.execute(
+            """UPDATE public.jusoor_ai_tasks
+               SET lease_expires_at=clock_timestamp()-interval '1 second'
+               WHERE id=%s""",
+            (task_id,),
+        )
+
+    assert queue.claim_one("worker-after-limit") is None
+    with psycopg.connect(dsn) as conn:
+        row = conn.execute(
+            "SELECT status,last_error_code FROM public.jusoor_ai_tasks WHERE id=%s",
+            (task_id,),
+        ).fetchone()
+        events = conn.execute(
+            "SELECT event_type FROM public.jusoor_ai_task_events WHERE task_id=%s ORDER BY id",
+            (task_id,),
+        ).fetchall()
+    assert row == ("dead_letter", "processing_timeout")
+    assert [event[0] for event in events] == ["leased", "dead_lettered"]
