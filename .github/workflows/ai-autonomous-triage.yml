@@ -1,1 +1,25 @@
+name: AI Autonomous Triage Verification
 
+on:
+  workflow_dispatch:
+  pull_request:
+    branches:
+      - jusoor-v3-development
+
+permissions:
+  contents: read
+
+jobs:
+  autonomous-triage-dry-run:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/ai-engine
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: python -m pip install -e ".[test]"
+      - run: python -m pytest tests/test_triage_runner.py tests/test_autonomous_core.py
+      - run: python -m jusoor_ai_engine.triage_runner
