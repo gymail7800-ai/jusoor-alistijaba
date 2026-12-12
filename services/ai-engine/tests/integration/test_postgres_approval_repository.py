@@ -208,7 +208,6 @@ def test_gateway_execution_uses_postgres_approval_and_outbox_atomically(approval
             raise AssertionError("approval-gated action must never dispatch inline")
 
     dispatcher = NoInlineDispatch()
-    principal_resolver = PrincipalResolver()
     gateway = GatewayExecutionService(
         principal_resolver=principal_resolver,
         record_access=RecordAccess(),
