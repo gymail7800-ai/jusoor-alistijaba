@@ -18,6 +18,13 @@ jobs:
         with:
           node-version: "20"
 
+      - name: فحص سكربتات الواجهة
+        run: |
+          node --check assets/js/core.js
+          node --check assets/app.js
+          node --check assets/js/portal-v2.js
+          node --check sw.js
+
       - name: اختبارات وحدات V3
         run: node --test tests/*.test.mjs
 
