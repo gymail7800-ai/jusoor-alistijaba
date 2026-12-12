@@ -43,7 +43,8 @@ class PostgresAITaskQueueProducer:
         record_ref = payload.get("record_ref")
         if not isinstance(record_ref, str) or not re.fullmatch(r"SYN-[A-Za-z0-9-]{3,80}", record_ref):
             raise ValueError("record_ref must be a synthetic SYN- reference")
-        if payload.get("department") not in _DEPARTMENTS:
+        department = payload.get("department")
+        if not isinstance(department, str) or department not in _DEPARTMENTS:
             raise ValueError("unknown department")
         action = payload.get("action")
         if not isinstance(action, str) or not _ACTION.fullmatch(action):
