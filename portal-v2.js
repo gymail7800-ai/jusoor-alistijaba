@@ -13,12 +13,11 @@
       <div class="card p-5 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 class="text-base font-extrabold text-slate-900">بوابة تسجيل ومتابعة النازحين (نموذج المرحلة 1)</h2>
+            <h2 class="text-base font-extrabold text-slate-900">بوابة تسجيل ومتابعة النازحين</h2>
             <p class="text-xs text-slate-500">معالج تسجيل عربي للهاتف، متابعة برقم الطلب، ولوحة مراجعة بشرية للموظفين.</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
-            <span class="px-3 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200">بيانات اصطناعية للتجربة فقط</span>
-            <span class="px-3 py-1 rounded-full text-xs font-bold bg-rose-50 text-rose-800 border border-rose-200">التسجيل الحقيقي مغلق حتى اعتماد الإنتاج</span>
+            <span class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">بوابة التسجيل الرسمية — بيانات محمية</span>
           </div>
         </div>
         <div class="flex flex-wrap gap-2 text-xs">
@@ -32,7 +31,7 @@
             <span id="portalStepProgress" class="text-emerald-700 font-extrabold">25%</span>
           </div>
           <div id="portalStep1" class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
-            <input id="p2HeadName" type="text" placeholder="الاسم الكامل لرب الأسرة (مثال تجريبي)" class="p-2.5 rounded-xl border border-slate-200 bg-white">
+            <input id="p2HeadName" type="text" placeholder="الاسم الكامل لرب الأسرة" class="p-2.5 rounded-xl border border-slate-200 bg-white">
             <input id="p2Phone" type="tel" placeholder="رقم التواصل / واتساب (مثال: 770000000)" class="p-2.5 rounded-xl border border-slate-200 bg-white">
             <input id="p2Gov" type="text" placeholder="المحافظة (مثال: مأرب / تعز / حضرموت)" class="p-2.5 rounded-xl border border-slate-200 bg-white">
             <input id="p2Camp" type="text" placeholder="المديرية / المخيم أو التجمع" class="p-2.5 rounded-xl border border-slate-200 bg-white">
@@ -57,35 +56,33 @@
           </div>
           <div id="portalStep4" class="hidden space-y-2.5">
             <div id="p2ReviewSummary" class="p-3 rounded-xl border border-slate-200 bg-slate-50 space-y-1 text-slate-700"></div>
-            <label class="flex items-center gap-2 text-slate-700"><input id="p2Consent" type="checkbox"><span>أوافق على تسجيل هذه البيانات التجريبية للمراجعة البشرية (وضع تجريبي فقط).</span></label>
+            <label class="flex items-center gap-2 text-slate-700"><input id="p2Consent" type="checkbox"><span>أوافق على تقديم هذه البيانات لفريق جسور للمراجعة الإنسانية والتحقق البشري مع الالتزام بحماية خصوصيتي.</span></label>
           </div>
           <div class="flex items-center justify-between gap-2 pt-1">
             <button type="button" id="p2PrevBtn" class="hidden px-4 py-2 rounded-xl bg-slate-100 text-slate-700 font-bold">السابق</button>
             <button type="button" id="p2NextBtn" class="px-4 py-2 rounded-xl bg-emerald-600 text-white font-bold">التالي</button>
-            <button type="button" id="p2SubmitBtn" class="hidden px-4 py-2 rounded-xl bg-emerald-700 text-white font-bold">إرسال الطلب التجريبي</button>
+            <button type="button" id="p2SubmitBtn" class="hidden px-4 py-2 rounded-xl bg-emerald-700 text-white font-bold">إرسال طلب التسجيل</button>
           </div>
           <div id="p2SubmitResult" class="hidden p-3 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-900 space-y-1"></div>
         </div>
         <div id="portalTab-track" class="hidden space-y-3 text-xs">
           <div class="grid grid-cols-1 md:grid-cols-3 gap-2">
-            <input id="p2TrackCode" type="text" placeholder="رقم المتابعة (مثال: JSR-104288)" class="p-2.5 rounded-xl border border-slate-200 bg-white">
-            <input id="p2TrackPin" type="text" placeholder="رمز التحقق PIN (مثال: 4821)" class="p-2.5 rounded-xl border border-slate-200 bg-white">
+            <input id="p2TrackCode" type="text" placeholder="رقم المتابعة" class="p-2.5 rounded-xl border border-slate-200 bg-white">
+            <input id="p2TrackPin" type="text" placeholder="رمز التحقق PIN" class="p-2.5 rounded-xl border border-slate-200 bg-white">
             <div class="flex gap-2">
               <button type="button" id="p2TrackBtn" class="flex-1 px-3 py-2 rounded-xl bg-emerald-600 text-white font-bold">عرض الحالة</button>
-              <button type="button" id="p2FillDemoBtn" class="px-3 py-2 rounded-xl bg-slate-100 text-slate-700 font-bold">مثال تجريبي</button>
             </div>
           </div>
           <div id="p2TrackOutput" class="space-y-2"></div>
         </div>
         <div id="portalTab-staff" class="hidden space-y-3 text-xs">
           <div class="p-2.5 rounded-xl border border-indigo-200 bg-indigo-50 text-indigo-900">
-            لوحة مراجعة الموظفين (نموذج تجريبي + ربط مباشر عند تسجيل الدخول): كل طلب جديد يدخل بحالة <b>بانتظار المراجعة</b> ولا يُعتمد إلا بقرار بشري.
+            لوحة مراجعة الموظفين: كل طلب جديد يدخل بحالة <b>بانتظار المراجعة</b> ولا يُعتمد إلا بقرار بشري.
           </div>
           <div id="p2StaffList" class="space-y-2.5"></div>
         </div>
       </div>`;
 
-    const STORAGE_KEY = 'jusoor_portal_demo_v1';
     const STATUS_AR = {
       submitted: 'تم الاستلام (بانتظار المراجعة)',
       under_review: 'قيد المراجعة البشرية',
@@ -93,50 +90,6 @@
       approved: 'معتمد بعد التحقق البشري',
       rejected: 'مرفوض'
     };
-
-    function saveRecords(list) {
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(list)); } catch (_) {}
-    }
-
-    function loadRecords() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (Array.isArray(parsed) && parsed.length) return parsed;
-        }
-      } catch (_) {}
-      const seed = [
-        {
-          tracking_code: 'JSR-104288',
-          pin: '4821',
-          head_name: 'أحمد صالح (تجريبي)',
-          phone: '770000111',
-          governorate: 'مأرب',
-          camp: 'مخيم الجفينة',
-          members: [{ relation: 'زوجة', age_group: 'بالغ', special_need: 'لا' }, { relation: 'طفل', age_group: 'أقل من 5 سنوات', special_need: 'لا' }],
-          needs: ['غذاء', 'مأوى'],
-          notes: 'بيانات اصطناعية لاختبار المتابعة',
-          status: 'needs_info',
-          messages: [{ sender: 'staff', text: 'يرجى تأكيد رقم المربع داخل المخيم لاستكمال المراجعة.', at: '2026-12-11' }]
-        },
-        {
-          tracking_code: 'JSR-209514',
-          pin: '7310',
-          head_name: 'فاطمة علي (تجريبي)',
-          phone: '770000222',
-          governorate: 'تعز',
-          camp: 'تجمع المدينة',
-          members: [{ relation: 'طفل', age_group: '6-17 سنة', special_need: 'حالة صحية' }],
-          needs: ['رعاية صحية', 'مياه'],
-          notes: 'بيانات اصطناعية للمراجعة البشرية',
-          status: 'submitted',
-          messages: []
-        }
-      ];
-      saveRecords(seed);
-      return seed;
-    }
 
     let currentStep = 1;
     const membersBox = document.getElementById('p2MembersList');
@@ -189,19 +142,28 @@
     document.getElementById('p2SubmitBtn')?.addEventListener('click', async () => {
       const submitBtn = document.getElementById('p2SubmitBtn');
       const resBox = document.getElementById('p2SubmitResult');
+      const showError = (msg) => {
+        if (resBox) {
+          resBox.className = 'p-3 rounded-xl border border-rose-200 bg-rose-50 text-rose-800 space-y-1';
+          resBox.textContent = msg;
+        }
+      };
+
       const consent = Boolean(document.getElementById('p2Consent')?.checked);
       if (!consent) {
-        if (resBox) { resBox.classList.remove('hidden'); resBox.textContent = 'يرجى تحديد مربع الموافقة قبل إرسال الطلب التجريبي.'; }
+        showError('يرجى تحديد مربع الموافقة قبل إرسال طلب التسجيل.');
         return;
       }
 
       const headName = (document.getElementById('p2HeadName')?.value || '').trim();
       const phone = (document.getElementById('p2Phone')?.value || '').trim();
       if (!headName || !phone) {
-        if (resBox) {
-          resBox.classList.remove('hidden');
-          resBox.textContent = 'يرجى إدخال الاسم الكامل لرب الأسرة ورقم التواصل بشكل صريح قبل إرسال الطلب.';
-        }
+        showError('يرجى إدخال الاسم الكامل لرب الأسرة ورقم التواصل بشكل صريح قبل إرسال الطلب.');
+        return;
+      }
+
+      if (!sb) {
+        showError('تعذر الاتصال بالخادم حالياً. يرجى التحقق من اتصال الإنترنت والمحاولة مرة أخرى.');
         return;
       }
 
@@ -228,59 +190,34 @@
       }
 
       try {
-        if (sb) {
-          try {
-            const { data, error } = await sb.rpc('submit_displaced_request', {
-              p_head_name: headName,
-              p_phone: phone,
-              p_governorate: governorate,
-              p_district: camp,
-              p_camp: camp,
-              p_housing_type: 'camp',
-              p_priority_level: 'normal',
-              p_notes: notes,
-              p_consent: consent,
-              p_members: rpcMembers,
-              p_needs: rpcNeeds
-            });
-            const row = Array.isArray(data) ? data[0] : data;
-            if (!error && row && row.tracking_code && row.pin) {
-              if (resBox) {
-                resBox.classList.remove('hidden');
-                resBox.textContent = 'تم إرسال الطلب بنجاح. رقم المتابعة: ' + row.tracking_code + ' | رمز التحقق PIN: ' + row.pin + ' | الحالة: ' + (STATUS_AR[row.status || 'submitted'] || row.status);
-              }
-              return;
-            }
-          } catch (_) {}
+        const { data, error } = await sb.rpc('submit_displaced_request', {
+          p_head_name: headName,
+          p_phone: phone,
+          p_governorate: governorate,
+          p_district: camp,
+          p_camp: camp,
+          p_housing_type: 'camp',
+          p_priority_level: 'normal',
+          p_notes: notes,
+          p_consent: consent,
+          p_members: rpcMembers,
+          p_needs: rpcNeeds
+        });
+        const row = Array.isArray(data) ? data[0] : data;
+        if (error || !row || !row.tracking_code || !row.pin) {
+          showError('تعذر إرسال الطلب إلى الخادم: ' + (error?.message || 'يرجى المحاولة مرة أخرى لاحقاً.'));
+          return;
         }
-
-        const randArr = new Uint32Array(2);
-        window.crypto.getRandomValues(randArr);
-        const code = 'JSR-' + String(100000 + (randArr[0] % 900000));
-        const pin = String(1000 + (randArr[1] % 9000));
-        const rec = {
-          tracking_code: code, pin,
-          head_name: headName,
-          phone,
-          governorate,
-          camp,
-          members: rawMembers,
-          needs: rawNeeds,
-          notes,
-          status: 'submitted',
-          messages: []
-        };
-        const list = loadRecords();
-        list.unshift(rec);
-        saveRecords(list);
         if (resBox) {
-          resBox.classList.remove('hidden');
-          resBox.textContent = 'تم حفظ الطلب التجريبي محلياً بنجاح. رقم المتابعة: ' + code + ' | رمز التحقق PIN: ' + pin + ' | الحالة: ' + STATUS_AR[rec.status];
+          resBox.className = 'p-3 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-900 space-y-1';
+          resBox.textContent = 'تم إرسال الطلب بنجاح. رقم المتابعة: ' + row.tracking_code + ' | رمز التحقق PIN: ' + row.pin + ' | الحالة: ' + (STATUS_AR[row.status || 'submitted'] || row.status);
         }
+      } catch (_) {
+        showError('تعذر الاتصال بالخادم أثناء إرسال الطلب. يرجى التحقق من الاتصال والمحاولة مرة أخرى.');
       } finally {
         if (submitBtn) {
           submitBtn.disabled = false;
-          submitBtn.textContent = 'إرسال الطلب التجريبي';
+          submitBtn.textContent = 'إرسال طلب التسجيل';
         }
       }
     });
@@ -298,18 +235,27 @@
         return;
       }
 
-      let found = null;
-      let isLive = false;
+      if (!sb) {
+        const err = document.createElement('div');
+        err.className = 'p-3 rounded-xl border border-rose-200 bg-rose-50 text-rose-800';
+        err.textContent = 'تعذر الاتصال بالخادم لمتابعة الطلب. يرجى المحاولة مرة أخرى لاحقاً.';
+        out.appendChild(err);
+        return;
+      }
 
-      if (sb) {
-        try {
-          const { data, error } = await sb.rpc('track_displaced_request', {
-            p_tracking_code: code,
-            p_pin: pin
-          });
+      let found = null;
+      let rpcFailed = false;
+
+      try {
+        const { data, error } = await sb.rpc('track_displaced_request', {
+          p_tracking_code: code,
+          p_pin: pin
+        });
+        if (error) {
+          rpcFailed = true;
+        } else {
           const row = Array.isArray(data) ? data[0] : data;
-          if (!error && row && (row.tracking_code || row.status)) {
-            isLive = true;
+          if (row && (row.tracking_code || row.status)) {
             found = {
               tracking_code: row.tracking_code || code,
               pin,
@@ -322,12 +268,17 @@
               messages: Array.isArray(row.messages) ? row.messages : []
             };
           }
-        } catch (_) {}
+        }
+      } catch (_) {
+        rpcFailed = true;
       }
 
-      if (!found) {
-        const list = loadRecords();
-        found = list.find(x => x.tracking_code === code && x.pin === pin) || null;
+      if (rpcFailed) {
+        const err = document.createElement('div');
+        err.className = 'p-3 rounded-xl border border-rose-200 bg-rose-50 text-rose-800';
+        err.textContent = 'تعذر الاتصال بالخادم أثناء البحث عن الطلب. يرجى المحاولة مرة أخرى لاحقاً.';
+        out.appendChild(err);
+        return;
       }
 
       if (!found) {
@@ -355,6 +306,8 @@
         line.textContent = (isStaff ? 'فريق المراجعة: ' : 'مقدم الطلب: ') + (m.text || m.message || m.body || '');
         msgBox.appendChild(line);
       });
+      const replyErr = document.createElement('div');
+      replyErr.className = 'hidden p-2 rounded-lg border border-rose-200 bg-rose-50 text-rose-800';
       const replyRow = document.createElement('div');
       replyRow.className = 'flex gap-2 pt-1';
       const inp = document.createElement('input');
@@ -368,41 +321,32 @@
       btn.addEventListener('click', async () => {
         const txt = inp.value.trim();
         if (!txt) return;
+        replyErr.classList.add('hidden');
         btn.disabled = true;
         try {
-          if (isLive && sb) {
-            const { error } = await sb.rpc('reply_displaced_request', {
-              p_tracking_code: code,
-              p_pin: pin,
-              p_message: txt
-            });
-            if (!error) {
-              await renderTrack(code, pin);
-              return;
-            }
-          }
-          const list = loadRecords();
-          const localItem = list.find(x => x.tracking_code === code && x.pin === pin);
-          if (localItem) {
-            localItem.messages = localItem.messages || [];
-            localItem.messages.push({ sender: 'applicant', text: txt, at: new Date().toISOString().slice(0, 10) });
-            saveRecords(list);
+          const { error } = await sb.rpc('reply_displaced_request', {
+            p_tracking_code: code,
+            p_pin: pin,
+            p_message: txt
+          });
+          if (error) {
+            replyErr.textContent = 'تعذر إرسال الرد إلى الخادم: ' + (error.message || 'يرجى المحاولة مرة أخرى.');
+            replyErr.classList.remove('hidden');
+            return;
           }
           await renderTrack(code, pin);
+        } catch (_) {
+          replyErr.textContent = 'تعذر الاتصال بالخادم لإرسال الرد. يرجى المحاولة مرة أخرى لاحقاً.';
+          replyErr.classList.remove('hidden');
         } finally {
           btn.disabled = false;
         }
       });
       replyRow.append(inp, btn);
-      card.append(head, meta, msgBox, replyRow);
+      card.append(head, meta, msgBox, replyErr, replyRow);
       out.appendChild(card);
     }
 
-    document.getElementById('p2FillDemoBtn')?.addEventListener('click', () => {
-      const c = document.getElementById('p2TrackCode'); const p = document.getElementById('p2TrackPin');
-      if (c) c.value = 'JSR-104288'; if (p) p.value = '4821';
-      renderTrack('JSR-104288', '4821');
-    });
     document.getElementById('p2TrackBtn')?.addEventListener('click', () => {
       renderTrack((document.getElementById('p2TrackCode')?.value || '').trim().toUpperCase(), (document.getElementById('p2TrackPin')?.value || '').trim());
     });
