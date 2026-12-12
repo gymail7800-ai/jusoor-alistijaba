@@ -58,7 +58,7 @@ def main() -> None:
                 raise SystemExit(1)
         if args.once:
             return
-        if outcome == "empty":
+        if outcome in {"empty", "error"}:
             time.sleep(args.poll_seconds)
 
 
