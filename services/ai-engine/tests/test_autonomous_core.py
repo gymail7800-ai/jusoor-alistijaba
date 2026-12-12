@@ -188,3 +188,22 @@ def test_continuity_guard_rejects_unsafe_retry_configuration() -> None:
         ContinuityGuard(max_retries=-1)
     with pytest.raises(ValueError):
         ContinuityGuard(failure_threshold=0)
+
+
+def test_coordinator_supports_review_gated_and_halted_terminal_states() -> None:
+    coordinator = AiCeoCoordinator()
+    pending = coordinator.dispatch_task(
+        "TASK-PENDING", "OPS-01", "triage_intake", "SYN-PENDING"
+    )
+    review = coordinator.update_status(pending.task_id, "completed_pending_veto")
+    assert review.status == "completed_pending_veto"
+    with pytest.raises(ValueError, match="Invalid task transition"):
+        coordinator.update_status(pending.task_id, "completed")
+
+    halted = coordinator.dispatch_task(
+        "TASK-HALTED", "OPS-01", "triage_intake", "SYN-HALTED"
+    )
+    stopped = coordinator.update_status(halted.task_id, "halted")
+    assert stopped.status == "halted"
+    with pytest.raises(ValueError, match="Invalid task transition"):
+        coordinator.update_status(halted.task_id, "running")
