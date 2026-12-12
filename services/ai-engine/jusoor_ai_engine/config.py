@@ -11,6 +11,9 @@ class Settings:
     llm_api_key: str = ""
     gateway_enabled: bool = False
     gateway_runtime_factory: str = ""
+    queue_ingress_enabled: bool = False
+    queue_ingress_token: str = ""
+    queue_producer_dsn: str = ""
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -37,6 +40,9 @@ class Settings:
             llm_api_key=os.getenv("LLM_API_KEY", ""),
             gateway_enabled=gateway_enabled,
             gateway_runtime_factory=gateway_factory,
+            queue_ingress_enabled=os.getenv("AI_QUEUE_INGRESS_ENABLED", "false").strip().lower() == "true",
+            queue_ingress_token=os.getenv("AI_QUEUE_INGRESS_TOKEN", ""),
+            queue_producer_dsn=os.getenv("JUSOOR_AI_QUEUE_PRODUCER_DSN", ""),
         )
 
     def validate_live_mode(self) -> None:
