@@ -23,6 +23,7 @@ jobs:
           node --check assets/js/core.js
           node --check assets/js/theme.js
           node --check assets/js/navigation.js
+          node --check assets/js/sync.js
           node --check assets/app.js
           node --check assets/js/portal-v2.js
           node --check sw.js

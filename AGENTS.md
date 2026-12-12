@@ -12,6 +12,7 @@
 - `assets/js/core.js`: Pure shared UI helpers; load before `assets/app.js`.
 - `assets/js/theme.js`: Theme initialization and toggling; load after `core.js` and before `app.js`.
 - `assets/js/navigation.js`: Global view navigation; load before `app.js` because callbacks invoke app functions after user interaction.
+- `assets/js/sync.js`: Offline queue and cloud refresh functions; load before `app.js`, with runtime calls deferred until after app initialization.
 - `assets/tailwind-config.js`: Tailwind configuration loaded immediately after the CDN script.
 - `tests/`: Node.js unit tests using synthetic fixtures.
 - `assets/js/portal-v2.js`: Registration portal behavior loaded by the main page.
