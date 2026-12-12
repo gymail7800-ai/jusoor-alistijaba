@@ -44,6 +44,50 @@ authorization endpoint.
    ByteChef adapter be proposed. ByteChef must never become the authorization
    authority or receive direct Supabase credentials.
 
+
+## Runtime composition audit (2026-12-12)
+
+The repository already has a useful isolated composition test in
+`services/ai-engine/tests/test_gateway_bootstrap.py`. It verifies that the
+web JWT adapter, trusted identity resolver, and internal execution route are
+mounted together; that a missing bearer token is rejected before identity or
+execution services are called; and that supplying a runtime does not override
+the default-disabled gateway setting. Its verifier, resolver, and execution
+service are test doubles, so this is a wiring test, not proof of database or
+deployment readiness.
+
+A production factory cannot safely be assembled by simply passing
+`PostgresApprovalRepository` into `GatewayExecutionService`. The service
+expects a `HumanApprovalAuthority` with a principal-oriented
+`enqueue_approved_execution(..., organization_ref, message_text)` contract,
+while the Postgres repository accepts an `ApprovalActor`, a precomputed
+intent digest, and a timestamp. The intended bridge is
+`HumanApprovalService` plus a private digest implementation and a trusted
+principal-to-approval-actor conversion; those pieces must be composed and
+tested together.
+
+The remaining concrete runtime dependencies are:
+
+- A principal resolver that re-reads the active organization membership and
+  role for each authorized channel session.
+- A record-access verifier and data-classification resolver backed by trusted
+  server-side records, not caller-supplied fields.
+- A dispatcher with a strict action allowlist. Consequential actions must
+  remain in the approval/outbox path and must never dispatch inline.
+- A worker authorization callback that rechecks current membership, binding,
+  approval and action scope, plus an effect handler with idempotency at the
+  destination. Neither is currently enabled.
+- Deployment-owned PostgreSQL connection factories using the dedicated
+  least-privilege roles, and private HMAC/JWKS configuration supplied at runtime.
+- A separately authenticated Telegram adapter before Telegram can use this
+  gateway. The current bootstrap's web adapter cannot be reused as proof of
+  Telegram sender authenticity.
+
+Until these dependencies exist and pass isolated PostgreSQL integration tests,
+the safe next step is test-only composition work. Do not add a production
+factory with placeholder implementations, permissive dispatchers, or guessed
+credentials.
+
 ## Readiness decision
 
 **Not ready for live integration.** The repository contains more implementation
