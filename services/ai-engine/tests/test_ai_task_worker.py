@@ -9,6 +9,11 @@ class FakeRepository:
         self.task = task
         self.completed = []
         self.retried = []
+        self.dead_lettered = []
+
+    def dead_letter(self, task_id, lease_token, worker_ref, error_code):
+        self.dead_lettered.append((task_id, lease_token, worker_ref, error_code))
+        return True
 
     def claim_one(self, worker_ref, *, lease_seconds):
         return self.task
@@ -55,7 +60,7 @@ def test_worker_blocks_unknown_or_non_synthetic_tasks():
         worker_ref="test-worker",
     )
     assert worker.process_one() == "blocked"
-    assert repo.retried[0][3] == "invalid_task"
+    assert repo.dead_lettered[0][3] == "invalid_task"
 
 
 def test_worker_retries_failed_handler_without_logging_details():
