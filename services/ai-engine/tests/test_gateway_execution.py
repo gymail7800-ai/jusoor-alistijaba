@@ -233,6 +233,7 @@ def test_human_approval_is_consumed_and_action_is_queued_not_dispatched():
     assert result.execution_status == "queued"
     assert len(approvals.calls) == 1
     assert approvals.calls[0]["requester"].subject_ref == "user-alpha"
+    assert approvals.calls[0]["channel_session"] == session()
     assert dispatcher.calls == []
 
 
