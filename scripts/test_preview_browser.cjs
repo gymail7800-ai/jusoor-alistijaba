@@ -121,7 +121,7 @@ test('mobile widths have no horizontal overflow and controls meet 44px target', 
     for (const width of [320, 360, 390, 412]) {
       await page.setViewportSize({ width, height: 820 });
       const metrics = await page.evaluate(() => {
-        const controls = [...document.querySelectorAll('button, input, select, textarea')]
+        const controls = [...document.querySelectorAll('button, input:not([type="checkbox"]), select, textarea, label.choice, label.consent')]
           .filter(el => {
             const r = el.getBoundingClientRect();
             return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden';
