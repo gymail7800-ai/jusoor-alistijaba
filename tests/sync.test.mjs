@@ -33,9 +33,10 @@ function createSyncEnvironment(items = []) {
     showRegFeedback(...args) { feedback.push(args); }
   };
   vm.runInNewContext(source, context, { timeout: 1000 });
+  const originalLoadBenCloud = context.loadBenCloud;
   context.updateNetAndQueueUI = async () => { calls.push('updateNetAndQueueUI'); };
   context.loadBenCloud = async () => { calls.push('loadBenCloud'); };
-  return { context, queueItems, deleted, added, calls, feedback };
+  return { context, queueItems, deleted, added, calls, feedback, originalLoadBenCloud };
 }
 
 test('enqueueOffline adds a timestamped item and refreshes queue status', async () => {
@@ -69,6 +70,6 @@ test('loadBenCloud keeps local rendering available while offline', async () => {
   const env = createSyncEnvironment();
   env.context.navigator.onLine = false;
   env.context.sb = null;
-  await env.context.loadBenCloud();
+  await env.originalLoadBenCloud();
   assert.deepEqual(env.calls, ['renderDisplacedTicker', 'updateStats']);
 });
