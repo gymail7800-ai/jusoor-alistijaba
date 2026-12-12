@@ -75,3 +75,8 @@ Example advisory request:
 ## Phase boundaries
 
 A configured gateway runtime is a server-side integration boundary, not permission to deploy it publicly. Keep it behind private ingress. Passing unit or integration tests does not prove that a deployment's secret manager, database login, domain dispatcher, or human approval operations are configured correctly.
+
+
+## Internal AI task queue
+
+The PostgreSQL queue ingress and worker are disabled by default. The API accepts synthetic-only envelopes at `/v1/internal/ai-tasks` only when a private bearer token and dedicated producer DSN are configured. The worker is a separate process and must not be started inside the web service. See `docs/AI_QUEUE_SERVER_CONNECTION.md` for role and secret requirements.
