@@ -106,6 +106,7 @@ def approval_service():
                      approved_by = EXCLUDED.approved_by,
                      approved_at = EXCLUDED.approved_at""",
             (ORG, REVIEWER, LEGACY_USER, LEGACY_USER, NOW,
+             ORG, REQUESTER, LEGACY_USER, LEGACY_USER, NOW,
              ORG, DONOR, LEGACY_USER, LEGACY_USER, NOW,
              ORG, "00000000-0000-4000-8000-000000000005", LEGACY_USER, LEGACY_USER, NOW,
              OTHER_ORG, REVIEWER, LEGACY_USER, LEGACY_USER, NOW),
