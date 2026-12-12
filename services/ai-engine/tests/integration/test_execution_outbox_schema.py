@@ -109,6 +109,37 @@ def test_outbox_declares_unique_approval_and_strict_lease_state_constraints():
 
 
 
+
+def test_execution_outbox_channel_refs_and_authorizer_privileges_are_present():
+    with connect() as conn:
+        columns = {
+            row[0] for row in conn.execute(
+                """SELECT column_name FROM information_schema.columns
+                   WHERE table_schema='public' AND table_name='gateway_execution_outbox'"""
+            ).fetchall()
+        }
+        assert {"channel_binding_id", "channel_session_id"}.issubset(columns)
+        for table, column in (
+            ("public.channel_bindings", "status"),
+            ("public.channel_bindings", "organization_id"),
+            ("public.channel_bindings", "user_id"),
+            ("public.channel_sessions", "status"),
+            ("public.channel_sessions", "binding_id"),
+            ("public.channel_sessions", "expires_at"),
+            ("public.channel_sessions", "idle_expires_at"),
+        ):
+            assert conn.execute(
+                "SELECT has_column_privilege('jusoor_execution_authorizer', %s, %s, 'SELECT')",
+                (table, column),
+            ).fetchone()[0] is True
+        assert conn.execute(
+            "SELECT has_column_privilege('jusoor_execution_worker', 'public.gateway_execution_outbox', 'channel_session_id', 'SELECT')"
+        ).fetchone()[0] is True
+        assert conn.execute(
+            "SELECT has_column_privilege('jusoor_approval_service', 'public.gateway_execution_outbox', 'channel_binding_id', 'INSERT')"
+        ).fetchone()[0] is True
+
+
 def test_execution_status_reader_is_read_only_and_sees_only_minimal_columns():
     with connect() as conn:
         assert conn.execute(
