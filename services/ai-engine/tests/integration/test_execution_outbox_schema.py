@@ -138,6 +138,9 @@ def test_execution_outbox_channel_refs_and_authorizer_privileges_are_present():
         assert conn.execute(
             "SELECT has_column_privilege('jusoor_approval_service', 'public.gateway_execution_outbox', 'channel_binding_id', 'INSERT')"
         ).fetchone()[0] is True
+        assert conn.execute(
+            "SELECT has_column_privilege('jusoor_approval_service', 'public.gateway_execution_outbox', 'channel_session_id', 'SELECT')"
+        ).fetchone()[0] is True
 
 
 def test_execution_status_reader_is_read_only_and_sees_only_minimal_columns():
