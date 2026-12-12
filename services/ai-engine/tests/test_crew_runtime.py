@@ -62,8 +62,9 @@ def test_live_multi_agent_pipeline_is_sequential_and_has_no_tools(monkeypatch):
     assert result.writes_performed is False
     assert result.requires_human_approval is True
     assert result.summary == "synthetic crew analysis only"
-    assert len(fake.agents) == len(PIPELINE) == 5
-    assert len(fake.tasks) == 5
+    assert len(fake.agents) == len(PIPELINE) == 6
+    assert PIPELINE == ("executive", "ux", "data", "partnerships", "response", "quality")
+    assert len(fake.tasks) == 6
     assert fake.llms == [{"model": "synthetic-test-model", "api_key": "synthetic-test-key"}]
     assert fake.crew_kwargs["process"] == "sequential"
     assert fake.crew_kwargs["agents"] is not None
