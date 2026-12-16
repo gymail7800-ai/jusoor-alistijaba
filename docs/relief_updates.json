@@ -1,7 +1,17 @@
 {
-  "updated_utc": "2026-12-15 02:32 UTC",
+  "updated_utc": "2026-12-16 02:34 UTC",
   "source": "ReliefWeb (Yemen)",
   "items": [
+    {
+      "title": "Yemen: Agrometeorological Early Warning Bulletin (11 - 20 December 2026)",
+      "url": "https://reliefweb.int/report/yemen/yemen-agrometeorological-early-warning-bulletin-11-20-december-2026",
+      "published": "Tue, 15 Dec 2026 11:01:23 +0000"
+    },
+    {
+      "title": "Yemen: Gaps and Needs Analysis (GNA) - Assessment and recommendations report (August 2026)",
+      "url": "https://reliefweb.int/report/yemen/yemen-gaps-and-needs-analysis-gna-assessment-and-recommendations-report-august-2026",
+      "published": "Mon, 14 Dec 2026 16:40:09 +0000"
+    },
     {
       "title": "UNICEF Yemen Humanitarian Situation Update No.3 (Escalation of Conflict in Yemen), 3 December 2026",
       "url": "https://reliefweb.int/report/yemen/unicef-yemen-humanitarian-situation-update-no3-escalation-conflict-yemen-3-december-2026",
@@ -21,16 +31,6 @@
       "title": "Yemen: Ad Dale' Governorate Humanitarian Presence (4Ws) October 2026",
       "url": "https://reliefweb.int/report/yemen/yemen-ad-dale-governorate-humanitarian-presence-4ws-october-2026",
       "published": "Sun, 13 Dec 2026 20:43:16 +0000"
-    },
-    {
-      "title": "Yemen Agrometeorological Update: Food Security and Early Warning Information System (01 - 30 November 2026) [EN/AR]",
-      "url": "https://reliefweb.int/report/yemen/yemen-agrometeorological-update-food-security-and-early-warning-information-system-01-30-november-2026-enar",
-      "published": "Sun, 13 Dec 2026 18:37:48 +0000"
-    },
-    {
-      "title": "Yemen Humanitarian Fund: First Standard and Reserve Allocations and CERF Rapid Response (December 2026)",
-      "url": "https://reliefweb.int/report/yemen/yemen-humanitarian-fund-first-standard-and-reserve-allocations-and-cerf-rapid-response-december-2026",
-      "published": "Sat, 12 Dec 2026 18:41:43 +0000"
     }
   ]
 }
