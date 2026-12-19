@@ -1,0 +1,31 @@
+name: Setup Staff Admin Tmp
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feat/staff-admin-atomic-crm
+      - name: Unpack admin files
+        run: |
+          python3 - << 'PY'
+          import json, os
+          data = json.load(open('admin-bundle.txt', encoding='utf-8'))
+          for path, content in data.items():
+              os.makedirs(os.path.dirname(path) or '.', exist_ok=True)
+              with open(path, 'w', encoding='utf-8') as f:
+                  f.write(content)
+          print('Unpacked', len(data), 'files')
+          PY
+      - name: Remove temp files and commit
+        run: |
+          rm -f admin-bundle.txt .github/workflows/setup-admin-tmp.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "feat(admin): scaffold Arabic RTL staff review dashboard for Supabase"
+          git push origin feat/staff-admin-atomic-crm
