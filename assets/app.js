@@ -21,18 +21,14 @@
       const track = document.getElementById('tickerTrack');
       const countEl = document.getElementById('tickerCount');
       const list = benState.list || [];
-      countEl.textContent = String(list.length);
-      if (!list.length) {
-        track.innerHTML = '<span class="ticker-pill">لا توجد حالات مسجلة بعد — بادر بتسجيل أول نازح عبر النموذج</span>';
-        return;
+      if (countEl) countEl.textContent = String(list.length);
+      // Keep this legacy summary aggregate-only. Never render beneficiary names,
+      // phone identifiers, or camp names in a public scrolling component.
+      if (track) {
+        track.textContent = list.length
+          ? `إجمالي التسجيلات المسجلة: ${list.length}`
+          : 'لا توجد تسجيلات متاحة حالياً';
       }
-      const pills = list.slice(0, 30).map(b => {
-        const name = esc(b.head_name || b.full_name || b.beneficiary_ref || 'نازح مسجل');
-        const gov = esc(b.governorate || 'غير محدد');
-        const camp = esc(b.camp || 'مخيم غير محدد');
-        return `<span class="ticker-pill"><span class="font-bold">${name}</span><span>•</span><span>${gov}</span><span>•</span><span class="text-emerald-200">${camp}</span></span>`;
-      }).join('');
-      track.innerHTML = pills + pills;
     }
 
     function updateStats() {
