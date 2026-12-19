@@ -1,2 +1,2 @@
-crewai[google-genai]
-requests
+crewai[google-genai]==1.15.51
+requests==2.34.2
