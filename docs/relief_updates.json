@@ -1,16 +1,11 @@
 {
-  "updated_utc": "2026-12-18 13:14 UTC",
+  "updated_utc": "2026-12-19 12:40 UTC",
   "source": "ReliefWeb (Yemen)",
   "items": [
     {
-      "title": "Yemen: Plus de 400 000 personnes contraintes de fuir au Yémen, tandis que l'accès humanitaire se complique",
-      "url": "https://reliefweb.int/report/yemen/plus-de-400-000-personnes-contraintes-de-fuir-au-yemen-tandis-que-lacces-humanitaire-se-complique",
-      "published": "Fri, 18 Dec 2026 07:04:33 +0000"
-    },
-    {
-      "title": "Yemen Displacement Tops 400,000 as Humanitarian Access Narrows",
-      "url": "https://reliefweb.int/report/yemen/yemen-displacement-tops-400000-humanitarian-access-narrows",
-      "published": "Fri, 18 Dec 2026 07:03:53 +0000"
+      "title": "Nearly 400,000 people displaced as Yemen crisis deepens, with families sleeping in the open and children going hungry, warns action for humanity",
+      "url": "https://reliefweb.int/report/yemen/nearly-400000-people-displaced-yemen-crisis-deepens-families-sleeping-open-and-children-going-hungry-warns-action-humanity",
+      "published": "Fri, 18 Dec 2026 14:43:17 +0000"
     },
     {
       "title": "Más de 400.000 personas desplazadas en Yemen mientras se restringe el acceso humanitario",
@@ -31,6 +26,11 @@
       "title": "Yemen Minimum Expenditure Basket (MEB) and Multipurpose Cash Assistance (MPCA) Transfer Value Update for Encircled Ta’iz - December 2026 Summary Note",
       "url": "https://reliefweb.int/report/yemen/yemen-minimum-expenditure-basket-meb-and-multipurpose-cash-assistance-mpca-transfer-value-update-encircled-taiz-december-2026-summary-note",
       "published": "Thu, 17 Dec 2026 16:18:39 +0000"
+    },
+    {
+      "title": "Yemen DIEM-Monitoring Preliminary Results, November 2026,",
+      "url": "https://reliefweb.int/report/yemen/yemen-diem-monitoring-preliminary-results-november-2026",
+      "published": "Thu, 17 Dec 2026 13:12:36 +0000"
     }
   ]
 }
