@@ -19,23 +19,37 @@
   
   <link rel="stylesheet" href="assets/app.css" />
   <link rel="stylesheet" href="assets/marib-identity.css" />
+  <link rel="stylesheet" href="assets/energy-dome.css" />
   <link rel="manifest" href="manifest.json" />
 <link rel="icon" href="icon.svg" type="image/svg+xml" />
 <meta name="theme-color" content="#286b4b" />
 </head>
   <body class="min-h-screen flex flex-col">
-  <section id="displacedTickerSection" class="ticker-shell py-2 px-4">
-    <div class="max-w-6xl mx-auto flex items-center gap-3">
-      <div class="flex items-center gap-2 shrink-0 font-bold text-xs sm:text-sm bg-emerald-950/50 px-3 py-1 rounded-full border border-emerald-400/30">
-        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-        <span>النازحون المسجلون</span>
-        <span id="tickerCount" class="bg-emerald-500 text-slate-950 font-extrabold px-2 py-0.5 rounded-full text-xs">0</span>
+  <section id="displacedTickerSection" class="energy-dome-section" aria-labelledby="energyDomeTitle">
+    <div class="energy-dome-shell">
+      <div class="energy-dome-orbit energy-dome-orbit-one" aria-hidden="true"></div>
+      <div class="energy-dome-orbit energy-dome-orbit-two" aria-hidden="true"></div>
+      <div class="energy-dome-heading">
+        <span class="energy-dome-kicker">✦ جسور تحتفي بأهل مأرب ✦</span>
+        <h2 id="energyDomeTitle">أضواء الأثر والإنجاز</h2>
+        <p>وجوه العطاء… وأسماء اختارت أن تُضيء لوحة المجتمع</p>
       </div>
-      <div class="ticker-viewport flex-1">
-        <div id="tickerTrack" class="ticker-track">
-          <span class="ticker-pill">جاري تحميل بيانات النازحين المسجلين...</span>
+      <div class="energy-dome-wall" aria-live="polite" aria-atomic="true">
+        <div class="energy-dome-wall-glow" aria-hidden="true"></div>
+        <div id="tickerTrack" class="energy-dome-cards">
+          <article class="energy-name-card"><span class="energy-card-star">✦</span><strong>كل مشاركة تصنع أثراً</strong><small>ستظهر هنا أسماء العرض التي وافق أصحابها على النشر</small></article>
         </div>
       </div>
+      <div class="energy-dome-footer">
+        <span class="energy-count"><b id="tickerCount">0</b> مشاركة ظاهرة</span>
+        <div class="energy-dome-controls">
+          <button type="button" id="tickerPrev" aria-label="الصفحة السابقة">‹</button>
+          <span id="tickerPageLabel">1 / 1</span>
+          <button type="button" id="tickerNext" aria-label="الصفحة التالية">›</button>
+        </div>
+        <span class="energy-celebrate" aria-hidden="true">🎉 ✨ 🌟</span>
+      </div>
+      <p class="energy-privacy-note">تُعرض أسماء العرض بموافقة أصحابها فقط، دون أرقام تواصل أو مواقع أو تفاصيل أسرية.</p>
     </div>
   </section>
 
