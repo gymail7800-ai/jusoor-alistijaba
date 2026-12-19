@@ -1,0 +1,1277 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>جسور — بوابة الاستجابة الإنسانية والتسجيل عن بُعد</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <style>
+    :root {
+      --bg-deep: #061316;
+      --bg-surface: #0b1f24;
+      --bg-card: rgba(13, 33, 38, 0.78);
+      --gold: #eab367;
+      --gold-soft: rgba(234, 179, 103, 0.16);
+      --gold-border: rgba(234, 179, 103, 0.32);
+      --teal-line: rgba(148, 210, 206, 0.14);
+      --text-main: #f4f7f6;
+      --text-muted: #9cb3b5;
+      --ok: #34d399;
+      --warn: #f59e0b;
+      --danger: #f87171;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      background: var(--bg-deep);
+      color: var(--text-main);
+    }
+
+    body {
+      margin: 0;
+      font-family: "Tajawal", "Cairo", "Segoe UI", "Noto Sans Arabic", Tahoma, sans-serif;
+      background:
+        radial-gradient(circle at 20% 0%, rgba(234, 179, 103, 0.08), transparent 36%),
+        radial-gradient(circle at 85% 20%, rgba(22, 92, 98, 0.22), transparent 42%),
+        var(--bg-deep);
+      color: var(--text-main);
+      overflow-x: hidden;
+      line-height: 1.65;
+    }
+
+    /* Subtle viewfinder frame corners inspired by agency editorial design */
+    .viewfinder-corner {
+      position: absolute;
+      width: 26px;
+      height: 26px;
+      pointer-events: none;
+      border-color: rgba(234, 179, 103, 0.55);
+      border-style: solid;
+      border-width: 0;
+      z-index: 25;
+      transition: transform 0.35s ease;
+    }
+    .vf-tr { top: 20px; right: 20px; border-top-width: 1.5px; border-right-width: 1.5px; }
+    .vf-tl { top: 20px; left: 20px; border-top-width: 1.5px; border-left-width: 1.5px; }
+    .vf-br { bottom: 20px; right: 20px; border-bottom-width: 1.5px; border-right-width: 1.5px; }
+    .vf-bl { bottom: 20px; left: 20px; border-bottom-width: 1.5px; border-left-width: 1.5px; }
+
+    /* Hero parallax layers */
+    .hero-section {
+      position: relative;
+      min-height: 100svh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+      background: #051114;
+    }
+
+    .hero-img-layer {
+      position: absolute;
+      inset: -4%;
+      z-index: 1;
+      will-change: transform;
+      transition: transform 0.12s linear;
+    }
+
+    .hero-img-layer img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 68%;
+      filter: contrast(1.06) brightness(0.88);
+    }
+
+    .hero-vignette {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      background:
+        linear-gradient(180deg, rgba(5, 17, 20, 0.86) 0%, rgba(5, 17, 20, 0.25) 45%, rgba(5, 17, 20, 0.72) 82%, #061316 100%),
+        radial-gradient(circle at 50% 62%, transparent 25%, rgba(5, 17, 20, 0.65) 100%);
+    }
+
+    /* Giant layered display title behind foreground bridge glow */
+    .hero-mega-title {
+      position: absolute;
+      top: 12%;
+      left: 0;
+      right: 0;
+      text-align: center;
+      font-size: clamp(4.8rem, 19vw, 15rem);
+      font-weight: 900;
+      line-height: 0.9;
+      letter-spacing: -0.02em;
+      color: transparent;
+      background: linear-gradient(180deg, rgba(234, 179, 103, 0.95) 0%, rgba(234, 179, 103, 0.38) 65%, rgba(234, 179, 103, 0.04) 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      z-index: 3;
+      pointer-events: none;
+      user-select: none;
+      will-change: transform, opacity;
+    }
+
+    .hero-glow-orb {
+      position: absolute;
+      width: 42vw;
+      height: 42vw;
+      max-width: 520px;
+      max-height: 520px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(234, 179, 103, 0.14), transparent 68%);
+      top: 42%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 4;
+      pointer-events: none;
+    }
+
+    /* Glass panels */
+    .glass-card {
+      background: var(--bg-card);
+      border: 1px solid var(--teal-line);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+
+    .glass-card-gold {
+      background: rgba(15, 34, 38, 0.82);
+      border: 1px solid var(--gold-border);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+    }
+
+    /* Portal reveal transition section */
+    .portal-reveal-wrap {
+      position: relative;
+      height: 120vh;
+      min-height: 680px;
+    }
+
+    .portal-sticky {
+      position: sticky;
+      top: 0;
+      height: 100svh;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #061316;
+    }
+
+    .portal-frame {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      border-radius: 0px;
+      will-change: transform, border-radius;
+      box-shadow: 0 30px 90px rgba(0, 0, 0, 0.55);
+    }
+
+    .portal-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      will-change: transform;
+    }
+
+    .portal-overlay {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(6, 19, 22, 0.42) 0%, rgba(6, 19, 22, 0.55) 55%, rgba(6, 19, 22, 0.92) 100%);
+    }
+
+    /* Smooth buttons */
+    .btn-gold {
+      background: linear-gradient(135deg, #f3c47e 0%, #dca04d 100%);
+      color: #0b191c;
+      font-weight: 800;
+      transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+      box-shadow: 0 10px 28px rgba(234, 179, 103, 0.24);
+    }
+    .btn-gold:hover {
+      transform: translateY(-1px);
+      filter: brightness(1.06);
+      box-shadow: 0 14px 34px rgba(234, 179, 103, 0.34);
+    }
+
+    .btn-ghost {
+      border: 1px solid rgba(244, 247, 246, 0.24);
+      background: rgba(11, 31, 36, 0.45);
+      color: var(--text-main);
+      backdrop-filter: blur(8px);
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+    .btn-ghost:hover {
+      border-color: rgba(234, 179, 103, 0.6);
+      background: rgba(234, 179, 103, 0.1);
+    }
+
+    /* Inputs */
+    .field-input {
+      width: 100%;
+      border-radius: 12px;
+      border: 1px solid rgba(148, 210, 206, 0.2);
+      background: rgba(5, 17, 20, 0.72);
+      color: var(--text-main);
+      padding: 12px 14px;
+      font-size: 0.96rem;
+      outline: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .field-input:focus {
+      border-color: var(--gold);
+      box-shadow: 0 0 0 3px rgba(234, 179, 103, 0.16);
+    }
+
+    /* Subtle scroll cue animation */
+    @keyframes floatDown {
+      0%, 100% { transform: translateY(0); opacity: 0.7; }
+      50% { transform: translateY(6px); opacity: 1; }
+    }
+    .scroll-cue {
+      animation: floatDown 2.2s ease-in-out infinite;
+    }
+
+    /* Reveal on scroll */
+    .reveal-item {
+      opacity: 0;
+      transform: translateY(20px);
+      transition: opacity 0.65s ease, transform 0.65s ease;
+    }
+    .reveal-item.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #061316; }
+    ::-webkit-scrollbar-thumb { background: rgba(234, 179, 103, 0.28); border-radius: 99px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(234, 179, 103, 0.45); }
+
+    @media (max-width: 640px) {
+      .viewfinder-corner { width: 18px; height: 18px; }
+      .vf-tr { top: 12px; right: 12px; }
+      .vf-tl { top: 12px; left: 12px; }
+      .vf-br { bottom: 12px; right: 12px; }
+      .vf-bl { bottom: 12px; left: 12px; }
+      .hero-mega-title { top: 15%; font-size: clamp(4.2rem, 23vw, 6.2rem); }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Floating Glass Header -->
+  <header id="site-header" class="fixed top-0 inset-x-0 z-50 transition-all duration-300">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <a href="#top" class="flex items-center gap-2.5 shrink-0">
+        <span class="w-9 h-9 rounded-xl flex items-center justify-center border border-[#eab367]/40 bg-[#0b1f24]/80 text-[#eab367] font-black text-lg">ج</span>
+        <span class="leading-tight">
+          <span class="block font-extrabold text-sm sm:text-base tracking-tight text-white">جسور</span>
+          <span class="block text-[10px] sm:text-[11px] text-[#9cb3b5]">بوابة الاستجابة الإنسانية</span>
+        </span>
+      </a>
+
+      <nav class="hidden md:flex items-center gap-6 text-sm text-[#c7d6d7]">
+        <a href="#vision" class="hover:text-[#eab367] transition-colors">الرؤية</a>
+        <a href="#portal" class="hover:text-[#eab367] transition-colors">البوابة</a>
+        <a href="#team" class="hover:text-[#eab367] transition-colors">منظومة AI</a>
+        <a href="#governance" class="hover:text-[#eab367] transition-colors">الحوكمة</a>
+      </nav>
+
+      <div class="flex items-center gap-2">
+        <span class="hidden sm:inline-flex items-center gap-1.5 text-[11px] px-2.5 py-1 rounded-full bg-[#eab367]/12 border border-[#eab367]/30 text-[#eab367]">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+          معاينة ببيانات اصطناعية
+        </span>
+        <button id="hdr-register-btn" type="button" class="btn-gold text-xs sm:text-sm px-3.5 py-2 rounded-full whitespace-nowrap">
+          تسجيل طلب
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Toast Notification -->
+  <div id="toast-box" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[80] hidden max-w-[92vw]">
+    <div id="toast-inner" class="px-4 py-2.5 rounded-full text-sm font-semibold shadow-2xl border backdrop-blur-md"></div>
+  </div>
+
+  <!-- HERO: Layered Agency Parallax -->
+  <section id="top" class="hero-section">
+    <div class="viewfinder-corner vf-tr"></div>
+    <div class="viewfinder-corner vf-tl"></div>
+    <div class="viewfinder-corner vf-br"></div>
+    <div class="viewfinder-corner vf-bl"></div>
+
+    <!-- Background image layer -->
+    <div id="hero-bg-layer" class="hero-img-layer">
+      <img src="./assets/hero-bridge.jpg" alt="جسر ضوئي معماري يرمز إلى جسور للاستجابة الإنسانية" />
+    </div>
+    <div class="hero-vignette"></div>
+
+    <!-- Giant editorial Arabic typography layered behind the focal glow -->
+    <div id="hero-title-layer" class="hero-mega-title" aria-hidden="true">جسور</div>
+    <div class="hero-glow-orb"></div>
+
+    <!-- Top spacer -->
+    <div class="h-20 relative z-10"></div>
+
+    <!-- Bottom editorial copy block -->
+    <div class="relative z-10 max-w-6xl w-full mx-auto px-5 sm:px-8 pb-10 sm:pb-14 pt-24">
+      <div class="max-w-2xl">
+        <div class="inline-flex items-center gap-2 text-xs text-[#eab367] mb-3 px-3 py-1 rounded-full border border-[#eab367]/30 bg-[#07191d]/70">
+          <span>منصة إنسانية رقمية</span>
+          <span class="opacity-40">•</span>
+          <span>عن بُعد 100%</span>
+        </div>
+
+        <h1 class="text-3xl sm:text-5xl lg:text-6xl font-black leading-[1.15] text-white mb-4">
+          نصل الاحتياج بالدعم<br />
+          <span class="text-[#eab367]">بكرامة وشفافية كاملة</span>
+        </h1>
+
+        <p class="text-sm sm:text-lg text-[#c7d7d8] max-w-xl mb-7 leading-relaxed">
+          بوابة عربية سريعة ومصممة للهواتف تتيح للنازحين التسجيل عن بُعد، ومتابعة الطلب برقم خاص، مع فرز ذكي ومراجعة بشرية موثّقة تحفظ خصوصية كل أسرة.
+        </p>
+
+        <div class="flex flex-wrap items-center gap-3">
+          <button id="hero-cta-register" type="button" class="btn-gold px-6 py-3 rounded-full text-sm sm:text-base">
+            ابدأ التسجيل عن بُعد
+          </button>
+          <button id="hero-cta-track" type="button" class="btn-ghost px-6 py-3 rounded-full text-sm sm:text-base font-semibold">
+            متابعة طلب سابق
+          </button>
+        </div>
+      </div>
+
+      <!-- Subtle scroll indicator -->
+      <div class="mt-10 flex items-center justify-between text-[11px] sm:text-xs text-[#9cb3b5]/80">
+        <div class="flex items-center gap-2 scroll-cue">
+          <span class="inline-block w-4 h-6 rounded-full border border-[#eab367]/50 relative">
+            <span class="block w-1 h-1.5 rounded-full bg-[#eab367] mx-auto mt-1"></span>
+          </span>
+          <span>مرّر لاستكشاف البوابة</span>
+        </div>
+        <div class="hidden sm:flex items-center gap-4">
+          <span>RTL عربي</span>
+          <span>•</span>
+          <span>Supabase RLS</span>
+          <span>•</span>
+          <span>GitHub Pages مجاناً</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCROLL-THROUGH PORTAL SECTION (Inspired by the lens transition into a new scene) -->
+  <section id="vision" class="portal-reveal-wrap">
+    <div class="portal-sticky px-0 sm:px-4">
+      <div id="portal-frame" class="portal-frame">
+        <img id="portal-img" src="./assets/vision-shelters.jpg" alt="مشهد جوي هادئ لمجمع مجتمعي مضاء بالطاقة الشمسية في المرتفعات" />
+        <div class="portal-overlay"></div>
+
+        <div class="relative z-10 h-full max-w-6xl mx-auto px-6 sm:px-10 flex flex-col justify-end pb-14 sm:pb-20">
+          <div class="max-w-2xl">
+            <p class="text-xs sm:text-sm font-bold text-[#eab367] tracking-wide mb-2">من التسجيل إلى التحقق والتسليم</p>
+            <h2 class="text-2xl sm:text-4xl lg:text-5xl font-black text-white leading-tight mb-4">
+              كل طلب يُراجع بدقة، وكل قرار يترك أثراً موثّقاً
+            </h2>
+            <p class="text-sm sm:text-base text-[#d2e0e1] max-w-xl mb-6">
+              تعمل الإدارات الست بالذكاء الاصطناعي على مدار الساعة لفرز الحالات واكتشاف مؤشرات التكرار دون اتهام المستفيد، بينما يظل القرار النهائي للأهلية أو الصرف بيد المراجعة البشرية الموثّقة.
+            </p>
+            <div class="grid grid-cols-3 gap-3 sm:gap-5 max-w-lg">
+              <div class="glass-card rounded-2xl p-3 sm:p-4 text-center">
+                <div class="text-xl sm:text-2xl font-black text-[#eab367]">4</div>
+                <div class="text-[11px] sm:text-xs text-[#b5c7c9]">خطوات تسجيل</div>
+              </div>
+              <div class="glass-card rounded-2xl p-3 sm:p-4 text-center">
+                <div class="text-xl sm:text-2xl font-black text-[#eab367]">6</div>
+                <div class="text-[11px] sm:text-xs text-[#b5c7c9]">جداول محمية بـ RLS</div>
+              </div>
+              <div class="glass-card rounded-2xl p-3 sm:p-4 text-center">
+                <div class="text-xl sm:text-2xl font-black text-[#eab367]">0$</div>
+                <div class="text-[11px] sm:text-xs text-[#b5c7c9]">بدون بطاقة بنكية</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- INTERACTIVE PORTAL: Registration + Tracking + Staff Kanban Review -->
+  <section id="portal" class="py-16 sm:py-24 px-4 sm:px-6 max-w-6xl mx-auto">
+    <div class="reveal-item mb-8 sm:mb-10 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+      <div>
+        <span class="text-xs font-bold text-[#eab367]">التجربة التفاعلية المباشرة</span>
+        <h2 class="text-2xl sm:text-4xl font-black text-white mt-1">بوابة جسور الموحدة</h2>
+        <p class="text-sm text-[#9cb3b5] mt-1">جرّب التسجيل عن بُعد، ومتابعة الطلب برمز PIN، ولوحة المراجعة البشرية (`Kanban`).</p>
+      </div>
+      <div class="inline-flex items-center gap-2 text-xs px-3 py-1.5 rounded-full bg-[#eab367]/10 border border-[#eab367]/30 text-[#eab367] self-start">
+        <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+        <span>بيئة معاينة آمنة (بيانات اصطناعية داخل الجلسة فقط)</span>
+      </div>
+    </div>
+
+    <!-- Portal Tabs -->
+    <div class="grid grid-cols-3 gap-2 p-1.5 rounded-2xl glass-card mb-6 max-w-2xl" role="tablist">
+      <button type="button" data-portal-tab="register" class="portal-tab-btn py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition-all">
+        1. تسجيل طلب
+      </button>
+      <button type="button" data-portal-tab="track" class="portal-tab-btn py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition-all">
+        2. متابعة طلب
+      </button>
+      <button type="button" data-portal-tab="staff" class="portal-tab-btn py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition-all">
+        3. لوحة المراجعة
+      </button>
+    </div>
+
+    <!-- TAB 1: 4-Step Registration Wizard -->
+    <div id="tab-register" class="portal-panel glass-card-gold rounded-3xl p-5 sm:p-8">
+      <!-- Stepper Progress -->
+      <div class="mb-7">
+        <div class="flex items-center justify-between text-xs text-[#9cb3b5] mb-2">
+          <span id="wizard-step-label" class="font-bold text-[#eab367]">الخطوة 1 من 4: بيانات مقدم الطلب</span>
+          <span id="wizard-step-pct">25%</span>
+        </div>
+        <div class="h-2 rounded-full bg-[#061316] overflow-hidden border border-white/5">
+          <div id="wizard-progress-bar" class="h-full bg-gradient-to-l from-[#eab367] to-[#f6d39c] transition-all duration-300" style="width: 25%"></div>
+        </div>
+      </div>
+
+      <!-- Step 1 -->
+      <div id="w-step-1" class="wizard-step space-y-4">
+        <div class="grid sm:grid-cols-2 gap-4">
+          <div>
+            <label for="inp-name" class="block text-xs font-semibold text-[#c7d6d7] mb-1.5">الاسم الكامل لرب الأسرة *</label>
+            <input id="inp-name" type="text" class="field-input" placeholder="مثال: أحمد سالم (تجريبي)" />
+          </div>
+          <div>
+            <label for="inp-phone" class="block text-xs font-semibold text-[#c7d6d7] mb-1.5">رقم الهاتف للتواصل *</label>
+            <input id="inp-phone" type="tel" class="field-input" placeholder="مثال: 770000123" />
+          </div>
+          <div>
+            <label for="inp-gov" class="block text-xs font-semibold text-[#c7d6d7] mb-1.5">المحافظة *</label>
+            <select id="inp-gov" class="field-input">
+              <option value="حضرموت">حضرموت</option>
+              <option value="مأرب">مأرب</option>
+              <option value="عدن">عدن</option>
+              <option value="تعز">تعز</option>
+              <option value="صنعاء">صنعاء</option>
+              <option value="شبوة">شبوة</option>
+              <option value="الحديدة">الحديدة</option>
+            </select>
+          </div>
+          <div>
+            <label for="inp-camp" class="block text-xs font-semibold text-[#c7d6d7] mb-1.5">المديرية / المخيم / المنطقة</label>
+            <input id="inp-camp" type="text" class="field-input" placeholder="مثال: سيئون - موقع الاستقبال التجريبي" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 2 -->
+      <div id="w-step-2" class="wizard-step hidden space-y-4">
+        <div class="flex items-center justify-between gap-3">
+          <div>
+            <h3 class="font-bold text-white">أفراد الأسرة</h3>
+            <p class="text-xs text-[#9cb3b5]">أضف أفراد الأسرة لتقدير حجم الاحتياج بدقة.</p>
+          </div>
+          <button id="add-member-btn" type="button" class="btn-ghost px-3.5 py-2 rounded-xl text-xs font-bold">+ إضافة فرد</button>
+        </div>
+        <div id="members-list" class="space-y-3"></div>
+      </div>
+
+      <!-- Step 3 -->
+      <div id="w-step-3" class="wizard-step hidden space-y-5">
+        <div>
+          <h3 class="font-bold text-white mb-2">اختر الاحتياجات الأساسية *</h3>
+          <div id="needs-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5"></div>
+        </div>
+        <div class="grid sm:grid-cols-2 gap-4">
+          <div>
+            <label for="inp-priority" class="block text-xs font-semibold text-[#c7d6d7] mb-1.5">درجة الاستعجال</label>
+            <select id="inp-priority" class="field-input">
+              <option value="high">عاجلة جداً (خلال 48 ساعة)</option>
+              <option value="medium" selected>متوسطة (خلال أسبوع)</option>
+              <option value="low">اعتيادية</option>
+            </select>
+          </div>
+          <div>
+            <label for="inp-notes" class="block text-xs font-semibold text-[#c7d6d7] mb-1.5">ملاحظات إضافية (اختياري)</label>
+            <input id="inp-notes" type="text" class="field-input" placeholder="أي ظروف خاصة تساعد فريق المراجعة" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 4 -->
+      <div id="w-step-4" class="wizard-step hidden space-y-5">
+        <div id="wizard-summary" class="rounded-2xl bg-[#061316]/80 border border-white/10 p-4 text-sm space-y-2"></div>
+
+        <label class="flex items-start gap-3 p-4 rounded-2xl bg-[#eab367]/8 border border-[#eab367]/25 cursor-pointer">
+          <input id="inp-consent" type="checkbox" class="mt-1 accent-[#eab367] w-4 h-4 shrink-0" />
+          <span class="text-xs sm:text-sm text-[#dbe6e7]">
+            أوافق على تقديم هذه البيانات الاصطناعية للتجربة في معاينة بوابة جسور، وأفهم أن بيانات المستفيدين الحقيقية تُحمى بسياسات عزل صارمة (`RLS`) ولا تُعرض إلا للمراجعين الموثّقين.
+          </span>
+        </label>
+      </div>
+
+      <!-- Confirmation Card (shown after submit) -->
+      <div id="wizard-success" class="hidden text-center py-6 space-y-4">
+        <div class="w-14 h-14 mx-auto rounded-full bg-emerald-500/15 border border-emerald-400/40 flex items-center justify-center text-emerald-300 text-2xl font-black">✓</div>
+        <h3 class="text-xl sm:text-2xl font-black text-white">تم تسجيل الطلب التجريبي بنجاح</h3>
+        <p class="text-sm text-[#b2c6c8] max-w-md mx-auto">احتفظ برقم المتابعة ورمز PIN للتحقق من حالة الطلب والتواصل مع فريق المراجعة:</p>
+
+        <div class="max-w-sm mx-auto grid grid-cols-2 gap-3 text-center">
+          <div class="p-4 rounded-2xl bg-[#061316] border border-[#eab367]/35">
+            <div class="text-[11px] text-[#9cb3b5] mb-1">رقم المتابعة</div>
+            <div id="out-code" class="font-mono font-black text-lg text-[#eab367] tracking-wider"></div>
+          </div>
+          <div class="p-4 rounded-2xl bg-[#061316] border border-[#eab367]/35">
+            <div class="text-[11px] text-[#9cb3b5] mb-1">رمز PIN</div>
+            <div id="out-pin" class="font-mono font-black text-lg text-white tracking-widest"></div>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap justify-center gap-3 pt-2">
+          <button id="go-track-created-btn" type="button" class="btn-gold px-5 py-2.5 rounded-full text-sm">متابعة هذا الطلب الآن</button>
+          <button id="reset-wizard-btn" type="button" class="btn-ghost px-5 py-2.5 rounded-full text-sm">تقديم طلب جديد</button>
+        </div>
+      </div>
+
+      <!-- Wizard Nav Buttons -->
+      <div id="wizard-nav" class="flex items-center justify-between gap-3 pt-6 mt-6 border-t border-white/10">
+        <button id="wizard-prev" type="button" class="btn-ghost px-5 py-2.5 rounded-xl text-sm font-bold disabled:opacity-40" disabled>السابق</button>
+        <button id="wizard-next" type="button" class="btn-gold px-6 py-2.5 rounded-xl text-sm">التالي</button>
+        <button id="wizard-submit" type="button" class="btn-gold px-6 py-2.5 rounded-xl text-sm hidden">إرسال الطلب التجريبي</button>
+      </div>
+    </div>
+
+    <!-- TAB 2: Request Tracking -->
+    <div id="tab-track" class="portal-panel hidden glass-card-gold rounded-3xl p-5 sm:p-8 space-y-6">
+      <div class="grid sm:grid-cols-3 gap-3 items-end">
+        <div>
+          <label for="trk-code" class="block text-xs font-semibold text-[#c7d6d7] mb-1.5">رقم المتابعة</label>
+          <input id="trk-code" type="text" class="field-input font-mono uppercase" placeholder="JSR-213855" />
+        </div>
+        <div>
+          <label for="trk-pin" class="block text-xs font-semibold text-[#c7d6d7] mb-1.5">رمز PIN</label>
+          <input id="trk-pin" type="password" inputmode="numeric" class="field-input font-mono" placeholder="6648" />
+        </div>
+        <button id="trk-search-btn" type="button" class="btn-gold py-3 px-5 rounded-xl text-sm">عرض حالة الطلب</button>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 text-xs text-[#9cb3b5]">
+        <span>مثال فوري للتجربة:</span>
+        <button id="fill-demo-track" type="button" class="px-2.5 py-1 rounded-full bg-white/5 border border-white/15 hover:border-[#eab367]/50 text-[#eab367] font-mono">
+          JSR-213855 / 6648
+        </button>
+      </div>
+
+      <div id="trk-result" class="hidden space-y-4"></div>
+    </div>
+
+    <!-- TAB 3: Staff Review Mini-Kanban (Atomic CRM + shadcn-admin inspired) -->
+    <div id="tab-staff" class="portal-panel hidden glass-card-gold rounded-3xl p-5 sm:p-8 space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h3 class="text-lg font-black text-white">لوحة المراجعة البشرية (نموذج Atomic CRM)</h3>
+          <p class="text-xs text-[#9cb3b5]">مراقبة الحالات بدون عرض البيانات الشخصية (`PII`) في القائمة العامة؛ كل تغيير يُسجَّل في سجل التدقيق.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <select id="staff-filter-gov" class="field-input py-2 text-xs w-auto">
+            <option value="all">كل المحافظات</option>
+            <option value="حضرموت">حضرموت</option>
+            <option value="مأرب">مأرب</option>
+            <option value="عدن">عدن</option>
+            <option value="تعز">تعز</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Kanban Columns -->
+      <div id="kanban-board" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3.5"></div>
+
+      <!-- Audit Log Preview -->
+      <div class="rounded-2xl bg-[#061316]/85 border border-white/10 p-4">
+        <div class="flex items-center justify-between mb-3">
+          <h4 class="text-sm font-bold text-[#eab367]">سجل التدقيق الحي (`request_audit_log`)</h4>
+          <span id="audit-count" class="text-[11px] text-[#9cb3b5]"></span>
+        </div>
+        <div id="audit-list" class="space-y-2 max-h-48 overflow-y-auto text-xs"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- AUTONOMOUS AI TEAM & GOVERNANCE -->
+  <section id="team" class="py-14 sm:py-20 px-4 sm:px-6 max-w-6xl mx-auto">
+    <div class="reveal-item mb-8">
+      <span class="text-xs font-bold text-[#eab367]">هيكل الشركة الرقمية</span>
+      <h2 class="text-2xl sm:text-4xl font-black text-white mt-1">ست إدارات ذكية، وحوكمة بشرية واضحة</h2>
+      <p class="text-sm text-[#9cb3b5] mt-2 max-w-2xl">
+        ينجز فريق الذكاء الاصطناعي الأعمال الروتينية والفرز على مدار الساعة، بينما تبقى قرارات الاستحقاق والرفض النهائي والصرف المالي محميةً بموافقة بشرية موثّقة.
+      </p>
+    </div>
+
+    <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+      <article class="reveal-item glass-card rounded-2xl p-5 hover:border-[#eab367]/40 transition-colors">
+        <div class="text-[11px] font-mono text-[#eab367] mb-2">OPS-01</div>
+        <h3 class="font-extrabold text-white mb-1.5">المدير التنفيذي ومنسق العمليات</h3>
+        <p class="text-xs sm:text-sm text-[#a8bdbf]">توزيع المهام بين الإدارات، مراقبة صحة المنصة اليومية، ورفع الاستثناءات للمشرف.</p>
+      </article>
+      <article class="reveal-item glass-card rounded-2xl p-5 hover:border-[#eab367]/40 transition-colors">
+        <div class="text-[11px] font-mono text-[#eab367] mb-2">UX-02</div>
+        <h3 class="font-extrabold text-white mb-1.5">تجربة المستخدم وتطوير الواجهة</h3>
+        <p class="text-xs sm:text-sm text-[#a8bdbf]">ضمان سرعة التسجيل عبر الهواتف البسيطة والإنترنت الضعيف بدعم `RTL` عربي كامل.</p>
+      </article>
+      <article class="reveal-item glass-card rounded-2xl p-5 hover:border-[#eab367]/40 transition-colors">
+        <div class="text-[11px] font-mono text-[#eab367] mb-2">DATA-03</div>
+        <h3 class="font-extrabold text-white mb-1.5">البيانات والشفافية ومنع التكرار</h3>
+        <p class="text-xs sm:text-sm text-[#a8bdbf]">فحص مؤشرات التكرار مع توثيق أسباب الاشتباه دون اتهام تلقائي، وحماية سجل التدقيق.</p>
+      </article>
+      <article class="reveal-item glass-card rounded-2xl p-5 hover:border-[#eab367]/40 transition-colors">
+        <div class="text-[11px] font-mono text-[#eab367] mb-2">REV-04</div>
+        <h3 class="font-extrabold text-white mb-1.5">الشراكات والاستدامة المالية</h3>
+        <p class="text-xs sm:text-sm text-[#a8bdbf]">إعداد تقارير مجمّعة مجهولة الهوية للمانحين ودراسة الميزانيات دون أي صرف تلقائي.</p>
+      </article>
+      <article class="reveal-item glass-card rounded-2xl p-5 hover:border-[#eab367]/40 transition-colors">
+        <div class="text-[11px] font-mono text-[#eab367] mb-2">FIELD-05</div>
+        <h3 class="font-extrabold text-white mb-1.5">الاحتياجات والاستجابة السريعة</h3>
+        <p class="text-xs sm:text-sm text-[#a8bdbf]">تحليل فجوات المأوى والغذاء والمياه والطاقة لمدة 7 أيام وترتيب أولويات الاستجابة.</p>
+      </article>
+      <article class="reveal-item glass-card rounded-2xl p-5 hover:border-[#eab367]/40 transition-colors">
+        <div class="text-[11px] font-mono text-[#eab367] mb-2">QA-06</div>
+        <h3 class="font-extrabold text-white mb-1.5">الجودة والتدريب والتدقيق</h3>
+        <p class="text-xs sm:text-sm text-[#a8bdbf]">رصد الطلبات المعلّقة، مراجعة جودة الردود المعتمدة، ومراقبة التزام جميع الوكلاء.</p>
+      </article>
+    </div>
+  </section>
+
+  <!-- GOVERNANCE BOUNDARIES -->
+  <section id="governance" class="pb-16 sm:pb-24 px-4 sm:px-6 max-w-6xl mx-auto">
+    <div class="reveal-item glass-card rounded-3xl p-6 sm:p-10 grid md:grid-cols-2 gap-6 items-center">
+      <div>
+        <span class="text-xs font-bold text-[#eab367]">ميثاق الثقة والأمان</span>
+        <h2 class="text-2xl sm:text-3xl font-black text-white mt-1 mb-3">خصوصية النازح خط أحمر</h2>
+        <p class="text-sm text-[#b2c6c8] leading-relaxed">
+          صُممت البنية الهندسية لتعمل بالكامل على الخطط المجانية (**GitHub Pages + GitHub Actions + Supabase**) بدون بطاقة بنكية، مع عزل تام للبيانات الشخصية في جدول `request_pii` ورفض أي وصول غير موثّق.
+        </p>
+      </div>
+      <div class="space-y-2.5 text-sm">
+        <div class="flex items-center gap-3 p-3 rounded-xl bg-emerald-500/8 border border-emerald-400/20">
+          <span class="text-emerald-300 font-black">✓</span>
+          <span>الاستقبال، الاكتمال، والتصنيف الأولي: <strong>مؤتمت بالكامل</strong></span>
+        </div>
+        <div class="flex items-center gap-3 p-3 rounded-xl bg-[#eab367]/8 border border-[#eab367]/25">
+          <span class="text-[#eab367] font-black">!</span>
+          <span>الاستحقاق، الرفض النهائي، أو الاشتباه: <strong>قرار بشري موثّق</strong></span>
+        </div>
+        <div class="flex items-center gap-3 p-3 rounded-xl bg-rose-500/8 border border-rose-400/20">
+          <span class="text-rose-300 font-black">✕</span>
+          <span>الصرف المالي أو مشاركة `PII` عاماً: <strong>محظور على الذكاء الاصطناعي</strong></span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer class="border-t border-white/10 py-8 px-4 sm:px-6 text-center text-xs text-[#8ea5a7]">
+    <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
+      <div class="font-bold text-[#c7d6d7]">جسور للاستجابة الإنسانية — تصميم واجهة معاينة احترافية (`RTL`)</div>
+      <div>تعمل ببيانات اصطناعية داخل هذه المعاينة • بدون بطاقة بنكية • استضافة مجانية</div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ---------- Helpers ----------
+      function esc(str) {
+        return String(str == null ? '' : str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function cryptoDigits(len) {
+        var out = '';
+        if (window.crypto && window.crypto.getRandomValues) {
+          var arr = new Uint32Array(len);
+          window.crypto.getRandomValues(arr);
+          for (var i = 0; i < len; i++) {
+            out += String(arr[i] % 10);
+          }
+          return out;
+        }
+        return String(Date.now()).slice(-len);
+      }
+
+      function showToast(msg, tone) {
+        var box = document.getElementById('toast-box');
+        var inner = document.getElementById('toast-inner');
+        if (!box || !inner) return;
+        inner.textContent = msg;
+        if (tone === 'error') {
+          inner.className = 'px-4 py-2.5 rounded-full text-sm font-semibold shadow-2xl border backdrop-blur-md bg-rose-950/90 border-rose-400/50 text-rose-100';
+        } else if (tone === 'ok') {
+          inner.className = 'px-4 py-2.5 rounded-full text-sm font-semibold shadow-2xl border backdrop-blur-md bg-emerald-950/90 border-emerald-400/50 text-emerald-100';
+        } else {
+          inner.className = 'px-4 py-2.5 rounded-full text-sm font-semibold shadow-2xl border backdrop-blur-md bg-[#0b1f24]/95 border-[#eab367]/50 text-[#f4f7f6]';
+        }
+        box.classList.remove('hidden');
+        clearTimeout(showToast._timer);
+        showToast._timer = setTimeout(function () {
+          box.classList.add('hidden');
+        }, 3200);
+      }
+
+      // ---------- Synthetic In-Memory Store (Zero PII persisted) ----------
+      var NEEDS_CATALOG = [
+        { id: 'مأوى طارئ', icon: '⌂' },
+        { id: 'سلة غذائية', icon: '◈' },
+        { id: 'مياه شرب', icon: '◉' },
+        { id: 'دعم صحي', icon: '✚' },
+        { id: 'ملابس وبطانيات', icon: '▣' },
+        { id: 'دعم نقدي مشروط', icon: '◆' }
+      ];
+
+      var STATUS_META = {
+        submitted: { label: 'جديد', color: 'border-sky-400/35 bg-sky-500/10 text-sky-200' },
+        under_review: { label: 'قيد المراجعة', color: 'border-amber-400/35 bg-amber-500/10 text-amber-200' },
+        needs_info: { label: 'بانتظار معلومات', color: 'border-violet-400/35 bg-violet-500/10 text-violet-200' },
+        approved: { label: 'معتمد بشرياً', color: 'border-emerald-400/35 bg-emerald-500/10 text-emerald-200' }
+      };
+
+      var PRIORITY_LABELS = {
+        high: 'عاجلة',
+        medium: 'متوسطة',
+        low: 'اعتيادية'
+      };
+
+      var state = {
+        activeTab: 'register',
+        wizardStep: 1,
+        members: [{ name: 'فرد تجريبي 1', relation: 'زوج/ة', age: '32', special: false }],
+        selectedNeeds: ['مأوى طارئ', 'سلة غذائية'],
+        lastCreated: null,
+        requests: [
+          {
+            tracking_code: 'JSR-213855',
+            pin: '6648',
+            status: 'under_review',
+            governorate: 'حضرموت',
+            camp: 'سيئون - موقع الاستقبال التجريبي',
+            priority_level: 'high',
+            members_count: 5,
+            needs: ['مأوى طارئ', 'مياه شرب'],
+            updated_at: '2026-12-18 14:10',
+            messages: [
+              { from: 'فريق المراجعة', text: 'تم استلام طلبكم الاصطناعي وتحويله للمراجعة البشرية.' }
+            ]
+          },
+          {
+            tracking_code: 'JSR-482910',
+            pin: '3104',
+            status: 'submitted',
+            governorate: 'مأرب',
+            camp: 'مخيم السويداء (تجريبي)',
+            priority_level: 'high',
+            members_count: 4,
+            needs: ['سلة غذائية', 'دعم صحي'],
+            updated_at: '2026-12-18 15:20',
+            messages: [
+              { from: 'النظام', text: 'الطلب مكتمل الحقول وبانتظار المراجع الموثّق.' }
+            ]
+          },
+          {
+            tracking_code: 'JSR-774129',
+            pin: '9052',
+            status: 'needs_info',
+            governorate: 'تعز',
+            camp: 'موقع التجمع الغربي (تجريبي)',
+            priority_level: 'medium',
+            members_count: 3,
+            needs: ['ملابس وبطانيات'],
+            updated_at: '2026-12-18 12:45',
+            messages: [
+              { from: 'فريق المراجعة', text: 'يرجى تأكيد عدد الأطفال دون سن الخامسة لاستكمال التقييم.' }
+            ]
+          },
+          {
+            tracking_code: 'JSR-901543',
+            pin: '2271',
+            status: 'approved',
+            governorate: 'عدن',
+            camp: 'مركز الضيافة المؤقت (تجريبي)',
+            priority_level: 'medium',
+            members_count: 6,
+            needs: ['مأوى طارئ', 'سلة غذائية'],
+            updated_at: '2026-12-18 11:05',
+            messages: [
+              { from: 'فريق المراجعة', text: 'تم الاعتماد البشري وتوجيه الطلب لخطة التوزيع.' }
+            ]
+          }
+        ],
+        auditLog: [
+          { time: '14:10', code: 'JSR-213855', actor: 'DATA-03 (فرز آلي)', note: 'اكتمال الحقول سليم — لا توجد مؤشرات تكرار حاسمة' },
+          { time: '11:05', code: 'JSR-901543', actor: 'المراجع البشري', note: 'تحديث الحالة إلى معتمد بشرياً بعد التحقق' }
+        ]
+      };
+
+      // ---------- Parallax & Scroll Choreography ----------
+      var header = document.getElementById('site-header');
+      var heroBg = document.getElementById('hero-bg-layer');
+      var heroTitle = document.getElementById('hero-title-layer');
+      var visionSec = document.getElementById('vision');
+      var portalFrame = document.getElementById('portal-frame');
+      var portalImg = document.getElementById('portal-img');
+
+      function updateScrollEffects() {
+        var y = window.scrollY || 0;
+        var vh = window.innerHeight || 800;
+
+        // Header glass transition
+        if (header) {
+          if (y > 40) {
+            header.style.background = 'rgba(6, 19, 22, 0.84)';
+            header.style.backdropFilter = 'blur(14px)';
+            header.style.borderBottom = '1px solid rgba(148, 210, 206, 0.14)';
+          } else {
+            header.style.background = 'transparent';
+            header.style.backdropFilter = 'none';
+            header.style.borderBottom = '1px solid transparent';
+          }
+        }
+
+        // Hero parallax layers
+        if (y < vh * 1.2) {
+          if (heroBg) {
+            heroBg.style.transform = 'translate3d(0,' + (y * 0.24).toFixed(1) + 'px,0) scale(' + (1 + Math.min(y / vh, 1) * 0.08).toFixed(3) + ')';
+          }
+          if (heroTitle) {
+            heroTitle.style.transform = 'translate3d(0,' + (y * 0.42).toFixed(1) + 'px,0)';
+            heroTitle.style.opacity = String(Math.max(0.08, 1 - y / (vh * 0.9)));
+          }
+        }
+
+        // Scroll-through framed portal expansion
+        if (visionSec && portalFrame && portalImg) {
+          var rect = visionSec.getBoundingClientRect();
+          var progress = Math.max(0, Math.min(1, (vh - rect.top) / (vh * 0.95)));
+          var scale = 0.88 + progress * 0.12;
+          var radius = Math.round((1 - progress) * 28);
+          portalFrame.style.transform = 'scale(' + scale.toFixed(3) + ')';
+          portalFrame.style.borderRadius = radius + 'px';
+          portalImg.style.transform = 'scale(' + (1.12 - progress * 0.08).toFixed(3) + ')';
+        }
+      }
+
+      window.addEventListener('scroll', updateScrollEffects, { passive: true });
+      window.addEventListener('load', updateScrollEffects);
+
+      // Reveal observer
+      if ('IntersectionObserver' in window) {
+        var obs = new IntersectionObserver(function (entries) {
+          entries.forEach(function (e) {
+            if (e.isIntersecting) e.target.classList.add('is-visible');
+          });
+        }, { threshold: 0.12 });
+        document.querySelectorAll('.reveal-item').forEach(function (el) { obs.observe(el); });
+      } else {
+        document.querySelectorAll('.reveal-item').forEach(function (el) { el.classList.add('is-visible'); });
+      }
+
+      // ---------- Portal Tab Switching ----------
+      function switchTab(name) {
+        state.activeTab = name;
+        document.querySelectorAll('.portal-tab-btn').forEach(function (btn) {
+          var active = btn.getAttribute('data-portal-tab') === name;
+          btn.className = active
+            ? 'portal-tab-btn py-2.5 px-3 rounded-xl text-xs sm:text-sm font-extrabold transition-all bg-[#eab367] text-[#08171a] shadow-lg'
+            : 'portal-tab-btn py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition-all text-[#b2c6c8] hover:text-white';
+        });
+        document.querySelectorAll('.portal-panel').forEach(function (panel) {
+          panel.classList.toggle('hidden', panel.id !== 'tab-' + name);
+        });
+        if (name === 'staff') {
+          renderKanban();
+          renderAudit();
+        }
+      }
+
+      document.querySelectorAll('.portal-tab-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          switchTab(btn.getAttribute('data-portal-tab'));
+        });
+      });
+
+      function scrollToPortal(tab) {
+        switchTab(tab);
+        var el = document.getElementById('portal');
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+
+      document.getElementById('hdr-register-btn').addEventListener('click', function () { scrollToPortal('register'); });
+      document.getElementById('hero-cta-register').addEventListener('click', function () { scrollToPortal('register'); });
+      document.getElementById('hero-cta-track').addEventListener('click', function () { scrollToPortal('track'); });
+
+      // ---------- Wizard Logic ----------
+      var STEP_TITLES = [
+        'الخطوة 1 من 4: بيانات مقدم الطلب',
+        'الخطوة 2 من 4: أفراد الأسرة',
+        'الخطوة 3 من 4: الاحتياجات والأولوية',
+        'الخطوة 4 من 4: المراجعة والموافقة'
+      ];
+
+      function renderMembers() {
+        var box = document.getElementById('members-list');
+        if (!box) return;
+        box.innerHTML = '';
+        state.members.forEach(function (m, idx) {
+          var row = document.createElement('div');
+          row.className = 'grid grid-cols-12 gap-2 items-center p-3 rounded-xl bg-[#061316]/75 border border-white/10';
+          row.innerHTML =
+            '<input data-mi="' + idx + '" data-mf="name" class="field-input col-span-5 py-2 text-xs" placeholder="الاسم" value="' + esc(m.name) + '" />' +
+            '<input data-mi="' + idx + '" data-mf="relation" class="field-input col-span-3 py-2 text-xs" placeholder="الصلة" value="' + esc(m.relation) + '" />' +
+            '<input data-mi="' + idx + '" data-mf="age" type="number" min="0" max="120" class="field-input col-span-2 py-2 text-xs" placeholder="العمر" value="' + esc(m.age) + '" />' +
+            '<button type="button" data-rm="' + idx + '" class="col-span-2 py-2 rounded-lg text-xs border border-rose-400/30 text-rose-300 hover:bg-rose-500/15">حذف</button>';
+          box.appendChild(row);
+        });
+        box.querySelectorAll('input[data-mi]').forEach(function (inp) {
+          inp.addEventListener('input', function () {
+            var i = Number(inp.getAttribute('data-mi'));
+            var f = inp.getAttribute('data-mf');
+            if (state.members[i]) state.members[i][f] = inp.value;
+          });
+        });
+        box.querySelectorAll('button[data-rm]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var i = Number(btn.getAttribute('data-rm'));
+            state.members.splice(i, 1);
+            renderMembers();
+          });
+        });
+      }
+
+      function renderNeeds() {
+        var grid = document.getElementById('needs-grid');
+        if (!grid) return;
+        grid.innerHTML = '';
+        NEEDS_CATALOG.forEach(function (n) {
+          var selected = state.selectedNeeds.indexOf(n.id) !== -1;
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = selected
+            ? 'p-3 rounded-xl border border-[#eab367] bg-[#eab367]/15 text-[#f6d9a8] text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition-all'
+            : 'p-3 rounded-xl border border-white/10 bg-[#061316]/60 text-[#b2c6c8] text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 hover:border-[#eab367]/40 transition-all';
+          btn.textContent = n.icon + ' ' + n.id;
+          btn.addEventListener('click', function () {
+            var pos = state.selectedNeeds.indexOf(n.id);
+            if (pos === -1) state.selectedNeeds.push(n.id);
+            else state.selectedNeeds.splice(pos, 1);
+            renderNeeds();
+          });
+          grid.appendChild(btn);
+        });
+      }
+
+      function renderSummary() {
+        var box = document.getElementById('wizard-summary');
+        if (!box) return;
+        var name = document.getElementById('inp-name').value.trim();
+        var phone = document.getElementById('inp-phone').value.trim();
+        var gov = document.getElementById('inp-gov').value;
+        var camp = document.getElementById('inp-camp').value.trim() || 'غير محدد';
+        var pr = document.getElementById('inp-priority').value;
+
+        box.innerHTML =
+          '<div class="grid sm:grid-cols-2 gap-2">' +
+          '<div><span class="text-[#9cb3b5]">مقدم الطلب:</span> <strong>' + esc(name) + '</strong></div>' +
+          '<div><span class="text-[#9cb3b5]">الهاتف:</span> <strong class="font-mono">' + esc(phone) + '</strong></div>' +
+          '<div><span class="text-[#9cb3b5]">المحافظة:</span> <strong>' + esc(gov) + '</strong></div>' +
+          '<div><span class="text-[#9cb3b5]">الموقع:</span> <strong>' + esc(camp) + '</strong></div>' +
+          '<div><span class="text-[#9cb3b5]">عدد الأفراد:</span> <strong>' + (state.members.length + 1) + '</strong></div>' +
+          '<div><span class="text-[#9cb3b5]">الأولوية:</span> <strong>' + esc(PRIORITY_LABELS[pr] || pr) + '</strong></div>' +
+          '</div>' +
+          '<div class="pt-2 border-t border-white/10"><span class="text-[#9cb3b5]">الاحتياجات:</span> <strong class="text-[#eab367]">' + esc(state.selectedNeeds.join('، ')) + '</strong></div>';
+      }
+
+      function setWizardStep(step) {
+        state.wizardStep = step;
+        document.querySelectorAll('.wizard-step').forEach(function (el, idx) {
+          el.classList.toggle('hidden', idx + 1 !== step);
+        });
+        document.getElementById('wizard-success').classList.add('hidden');
+        document.getElementById('wizard-nav').classList.remove('hidden');
+
+        document.getElementById('wizard-step-label').textContent = STEP_TITLES[step - 1];
+        var pct = step * 25;
+        document.getElementById('wizard-step-pct').textContent = pct + '%';
+        document.getElementById('wizard-progress-bar').style.width = pct + '%';
+
+        document.getElementById('wizard-prev').disabled = step === 1;
+        document.getElementById('wizard-next').classList.toggle('hidden', step === 4);
+        document.getElementById('wizard-submit').classList.toggle('hidden', step !== 4);
+
+        if (step === 2) renderMembers();
+        if (step === 3) renderNeeds();
+        if (step === 4) renderSummary();
+      }
+
+      document.getElementById('add-member-btn').addEventListener('click', function () {
+        state.members.push({ name: '', relation: 'ابن/ابنة', age: '', special: false });
+        renderMembers();
+      });
+
+      document.getElementById('wizard-prev').addEventListener('click', function () {
+        if (state.wizardStep > 1) setWizardStep(state.wizardStep - 1);
+      });
+
+      document.getElementById('wizard-next').addEventListener('click', function () {
+        if (state.wizardStep === 1) {
+          var name = document.getElementById('inp-name').value.trim();
+          var phone = document.getElementById('inp-phone').value.trim();
+          if (!name || !phone) {
+            showToast('يرجى إدخال اسم رب الأسرة ورقم الهاتف للمتابعة.', 'error');
+            return;
+          }
+        }
+        if (state.wizardStep === 3 && state.selectedNeeds.length === 0) {
+          showToast('اختر احتياجاً أساسياً واحداً على الأقل.', 'error');
+          return;
+        }
+        if (state.wizardStep < 4) setWizardStep(state.wizardStep + 1);
+      });
+
+      document.getElementById('wizard-submit').addEventListener('click', function () {
+        if (!document.getElementById('inp-consent').checked) {
+          showToast('يرجى تأكيد الموافقة الصريحة قبل الإرسال.', 'error');
+          return;
+        }
+        var code = 'JSR-' + cryptoDigits(6);
+        var pin = cryptoDigits(4);
+        var gov = document.getElementById('inp-gov').value;
+        var camp = document.getElementById('inp-camp').value.trim() || 'موقع تجريبي';
+        var pr = document.getElementById('inp-priority').value;
+        var now = new Date();
+        var hm = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+
+        var record = {
+          tracking_code: code,
+          pin: pin,
+          status: 'submitted',
+          governorate: gov,
+          camp: camp,
+          priority_level: pr,
+          members_count: state.members.length + 1,
+          needs: state.selectedNeeds.slice(),
+          updated_at: 'اليوم ' + hm,
+          messages: [{ from: 'النظام', text: 'تم استلام طلبك الاصطناعي وإحالته لقائمة الفرز الآلي.' }]
+        };
+        state.requests.unshift(record);
+        state.auditLog.unshift({
+          time: hm,
+          code: code,
+          actor: 'DATA-03 (استقبال آلي)',
+          note: 'إنشاء طلب اصطناعي جديد وإصدار رقم متابعة بدون تخزين PII عام'
+        });
+        state.lastCreated = record;
+
+        document.querySelectorAll('.wizard-step').forEach(function (el) { el.classList.add('hidden'); });
+        document.getElementById('wizard-nav').classList.add('hidden');
+        document.getElementById('out-code').textContent = code;
+        document.getElementById('out-pin').textContent = pin;
+        document.getElementById('wizard-success').classList.remove('hidden');
+        showToast('تم إنشاء الطلب التجريبي ' + code, 'ok');
+      });
+
+      document.getElementById('go-track-created-btn').addEventListener('click', function () {
+        if (!state.lastCreated) return;
+        document.getElementById('trk-code').value = state.lastCreated.tracking_code;
+        document.getElementById('trk-pin').value = state.lastCreated.pin;
+        switchTab('track');
+        runTrackSearch();
+      });
+
+      document.getElementById('reset-wizard-btn').addEventListener('click', function () {
+        document.getElementById('inp-name').value = '';
+        document.getElementById('inp-phone').value = '';
+        document.getElementById('inp-camp').value = '';
+        document.getElementById('inp-notes').value = '';
+        document.getElementById('inp-consent').checked = false;
+        state.members = [{ name: 'فرد تجريبي 1', relation: 'زوج/ة', age: '32', special: false }];
+        state.selectedNeeds = ['مأوى طارئ', 'سلة غذائية'];
+        setWizardStep(1);
+      });
+
+      // ---------- Tracking Logic ----------
+      function runTrackSearch() {
+        var code = document.getElementById('trk-code').value.trim().toUpperCase();
+        var pin = document.getElementById('trk-pin').value.trim();
+        var out = document.getElementById('trk-result');
+        if (!code || !pin) {
+          showToast('أدخل رقم المتابعة ورمز PIN معاً.', 'error');
+          return;
+        }
+        var found = state.requests.find(function (r) {
+          return r.tracking_code === code && r.pin === pin;
+        });
+        out.classList.remove('hidden');
+        if (!found) {
+          out.innerHTML = '<div class="p-4 rounded-2xl bg-rose-500/10 border border-rose-400/30 text-sm text-rose-200">لم يُعثر على طلب مطابق لرقم المتابعة ورمز PIN المدخلين.</div>';
+          return;
+        }
+        var meta = STATUS_META[found.status] || STATUS_META.submitted;
+        var msgsHtml = found.messages.map(function (m) {
+          return '<div class="p-3 rounded-xl bg-[#061316]/80 border border-white/10 text-xs sm:text-sm">' +
+            '<span class="font-bold text-[#eab367]">' + esc(m.from) + ':</span> ' +
+            '<span class="text-[#dbe6e7]">' + esc(m.text) + '</span></div>';
+        }).join('');
+
+        out.innerHTML =
+          '<div class="p-5 rounded-2xl bg-[#061316]/80 border border-white/10 space-y-4">' +
+          '<div class="flex flex-wrap items-center justify-between gap-2">' +
+          '<div><div class="text-xs text-[#9cb3b5]">رقم المتابعة</div><div class="font-mono text-xl font-black text-[#eab367]">' + esc(found.tracking_code) + '</div></div>' +
+          '<span class="px-3 py-1 rounded-full text-xs font-bold border ' + meta.color + '">' + esc(meta.label) + '</span>' +
+          '</div>' +
+          '<div class="grid sm:grid-cols-3 gap-2 text-xs text-[#b2c6c8]">' +
+          '<div>المحافظة: <strong class="text-white">' + esc(found.governorate) + '</strong></div>' +
+          '<div>الأفراد: <strong class="text-white">' + found.members_count + '</strong></div>' +
+          '<div>آخر تحديث: <strong class="text-white">' + esc(found.updated_at) + '</strong></div>' +
+          '</div>' +
+          '<div class="space-y-2 pt-2 border-t border-white/10">' + msgsHtml + '</div>' +
+          '<div class="flex gap-2 pt-1">' +
+          '<input id="trk-reply-input" type="text" class="field-input py-2 text-xs sm:text-sm" placeholder="اكتب رداً أو توضيحاً لفريق المراجعة..." />' +
+          '<button id="trk-reply-btn" type="button" class="btn-gold px-4 py-2 rounded-xl text-xs sm:text-sm shrink-0">إرسال</button>' +
+          '</div></div>';
+
+        var replyBtn = document.getElementById('trk-reply-btn');
+        if (replyBtn) {
+          replyBtn.addEventListener('click', function () {
+            var inp = document.getElementById('trk-reply-input');
+            var text = inp.value.trim();
+            if (!text) return;
+            found.messages.push({ from: 'مقدم الطلب', text: text });
+            showToast('تمت إضافة رسالتك ضمن هذه المعاينة.', 'ok');
+            runTrackSearch();
+          });
+        }
+      }
+
+      document.getElementById('trk-search-btn').addEventListener('click', runTrackSearch);
+      document.getElementById('fill-demo-track').addEventListener('click', function () {
+        document.getElementById('trk-code').value = 'JSR-213855';
+        document.getElementById('trk-pin').value = '6648';
+        runTrackSearch();
+      });
+
+      // ---------- Staff Kanban Review ----------
+      function renderKanban() {
+        var board = document.getElementById('kanban-board');
+        if (!board) return;
+        var filterGov = document.getElementById('staff-filter-gov').value;
+        var cols = ['submitted', 'under_review', 'needs_info', 'approved'];
+        board.innerHTML = '';
+
+        cols.forEach(function (st) {
+          var meta = STATUS_META[st];
+          var items = state.requests.filter(function (r) {
+            return r.status === st && (filterGov === 'all' || r.governorate === filterGov);
+          });
+          var colEl = document.createElement('div');
+          colEl.className = 'rounded-2xl bg-[#061316]/75 border border-white/10 p-3 flex flex-col gap-2.5 min-h-[190px]';
+          var head = document.createElement('div');
+          head.className = 'flex items-center justify-between text-xs font-extrabold pb-2 border-b border-white/10';
+          head.innerHTML = '<span class="text-white">' + esc(meta.label) + '</span>' +
+            '<span class="px-2 py-0.5 rounded-full border ' + meta.color + '">' + items.length + '</span>';
+          colEl.appendChild(head);
+
+          if (items.length === 0) {
+            var empty = document.createElement('div');
+            empty.className = 'text-[11px] text-[#7b9396] py-6 text-center';
+            empty.textContent = 'لا توجد طلبات في هذه المرحلة';
+            colEl.appendChild(empty);
+          } else {
+            items.forEach(function (item) {
+              var card = document.createElement('div');
+              card.className = 'p-3 rounded-xl bg-[#0d2227] border border-white/10 space-y-2';
+              card.innerHTML =
+                '<div class="flex items-center justify-between gap-1">' +
+                '<span class="font-mono text-xs font-black text-[#eab367]">' + esc(item.tracking_code) + '</span>' +
+                '<span class="text-[10px] px-1.5 py-0.5 rounded bg-white/5 text-[#c7d6d7]">' + esc(PRIORITY_LABELS[item.priority_level] || '') + '</span>' +
+                '</div>' +
+                '<div class="text-xs text-[#c7d6d7]">' + esc(item.governorate) + ' • ' + item.members_count + ' أفراد</div>' +
+                '<div class="text-[11px] text-[#9cb3b5] truncate">' + esc(item.needs.join('، ')) + '</div>' +
+                '<select data-move="' + esc(item.tracking_code) + '" class="field-input py-1.5 px-2 text-[11px] mt-1">' +
+                '<option value="submitted"' + (st === 'submitted' ? ' selected' : '') + '>جديد</option>' +
+                '<option value="under_review"' + (st === 'under_review' ? ' selected' : '') + '>قيد المراجعة</option>' +
+                '<option value="needs_info"' + (st === 'needs_info' ? ' selected' : '') + '>بانتظار معلومات</option>' +
+                '<option value="approved"' + (st === 'approved' ? ' selected' : '') + '>معتمد بشرياً</option>' +
+                '</select>';
+              colEl.appendChild(card);
+            });
+          }
+          board.appendChild(colEl);
+        });
+
+        board.querySelectorAll('select[data-move]').forEach(function (sel) {
+          sel.addEventListener('change', function () {
+            var code = sel.getAttribute('data-move');
+            var nextSt = sel.value;
+            var rec = state.requests.find(function (r) { return r.tracking_code === code; });
+            if (!rec) return;
+            var oldLabel = STATUS_META[rec.status].label;
+            rec.status = nextSt;
+            var now = new Date();
+            var hm = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+            rec.updated_at = 'اليوم ' + hm;
+            state.auditLog.unshift({
+              time: hm,
+              code: code,
+              actor: 'المراجع البشري',
+              note: 'نقل الحالة من "' + oldLabel + '" إلى "' + STATUS_META[nextSt].label + '"'
+            });
+            showToast('تم تحديث ' + code + ' وتوثيقه في سجل التدقيق.', 'ok');
+            renderKanban();
+            renderAudit();
+          });
+        });
+      }
+
+      function renderAudit() {
+        var list = document.getElementById('audit-list');
+        var cnt = document.getElementById('audit-count');
+        if (!list) return;
+        if (cnt) cnt.textContent = state.auditLog.length + ' أحداث';
+        list.innerHTML = state.auditLog.map(function (a) {
+          return '<div class="flex flex-wrap items-center gap-2 p-2 rounded-lg bg-white/[0.03] border border-white/5">' +
+            '<span class="font-mono text-[#eab367]">' + esc(a.time) + '</span>' +
+            '<span class="font-mono text-white font-bold">' + esc(a.code) + '</span>' +
+            '<span class="text-[#9cb3b5]">[' + esc(a.actor) + ']</span>' +
+            '<span class="text-[#d2e0e1]">' + esc(a.note) + '</span></div>';
+        }).join('');
+      }
+
+      document.getElementById('staff-filter-gov').addEventListener('change', renderKanban);
+
+      // Initialize
+      switchTab('register');
+      renderMembers();
+      renderNeeds();
+      renderKanban();
+      renderAudit();
+    })();
+  </script>
+</body>
+</html>
