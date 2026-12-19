@@ -17,23 +17,68 @@
 
     const benState = { list: [], piiMap: {}, user: null, map: null, markers: null };
 
+    let tickerPage = 0;
+    let tickerRotationTimer = null;
     function renderDisplacedTicker() {
       const track = document.getElementById('tickerTrack');
       const countEl = document.getElementById('tickerCount');
+      const pageLabel = document.getElementById('tickerPageLabel');
       const list = benState.list || [];
-      countEl.textContent = String(list.length);
-      if (!list.length) {
-        track.innerHTML = '<span class="ticker-pill">لا توجد حالات مسجلة بعد — بادر بتسجيل أول نازح عبر النموذج</span>';
-        return;
+      // Public display is strictly opt-in. Full beneficiary names and operational
+      // location/contact fields are never used by this public celebration board.
+      const publicNames = list
+        .filter(b => b && b.public_display_consent === true && typeof b.public_display_name === 'string')
+        .map(b => b.public_display_name.trim())
+        .filter(name => name.length > 0 && name.length <= 48)
+        .slice(0, 120);
+      const pageSize = 3;
+      const pageCount = Math.max(1, Math.ceil(publicNames.length / pageSize));
+      tickerPage = ((tickerPage % pageCount) + pageCount) % pageCount;
+      if (countEl) countEl.textContent = String(publicNames.length);
+      if (pageLabel) pageLabel.textContent = (tickerPage + 1) + ' / ' + pageCount;
+      if (track) {
+        track.replaceChildren();
+        const pageItems = publicNames.slice(tickerPage * pageSize, (tickerPage + 1) * pageSize);
+        if (!pageItems.length) {
+          const card = document.createElement('article');
+          card.className = 'energy-name-card energy-name-card-empty';
+          const title = document.createElement('strong');
+          title.textContent = 'كل مشاركة تصنع أثراً';
+          const note = document.createElement('small');
+          note.textContent = 'ستظهر هنا أسماء العرض التي وافق أصحابها على النشر';
+          card.append(title, note);
+          track.appendChild(card);
+        } else {
+          pageItems.forEach((name, index) => {
+            const card = document.createElement('article');
+            card.className = 'energy-name-card';
+            const star = document.createElement('span');
+            star.className = 'energy-card-star';
+            star.setAttribute('aria-hidden', 'true');
+            star.textContent = '✦';
+            const title = document.createElement('strong');
+            title.textContent = name;
+            const note = document.createElement('small');
+            note.textContent = 'مشاركة مضيئة في مجتمع جسور';
+            card.append(star, title, note);
+            track.appendChild(card);
+          });
+        }
       }
-      const pills = list.slice(0, 30).map(b => {
-        const name = esc(b.head_name || b.full_name || b.beneficiary_ref || 'نازح مسجل');
-        const gov = esc(b.governorate || 'غير محدد');
-        const camp = esc(b.camp || 'مخيم غير محدد');
-        return `<span class="ticker-pill"><span class="font-bold">${name}</span><span>•</span><span>${gov}</span><span>•</span><span class="text-emerald-200">${camp}</span></span>`;
-      }).join('');
-      track.innerHTML = pills + pills;
     }
+
+    function moveTickerPage(step) {
+      tickerPage += step;
+      renderDisplacedTicker();
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('tickerPrev')?.addEventListener('click', () => moveTickerPage(-1));
+      document.getElementById('tickerNext')?.addEventListener('click', () => moveTickerPage(1));
+      if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        tickerRotationTimer = window.setInterval(() => moveTickerPage(1), 6500);
+      }
+    });
 
     function updateStats() {
       const list = benState.list || [];

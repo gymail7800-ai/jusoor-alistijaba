@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>جسور | منصة الاستجابة المجتمعية في مأرب</title>
-  <meta name="description" content="جسور منصة مجتمعية لربط احتياجات النازحين في مأرب بالاستجابة، مع تسجيل ميداني ومتابعة آمنة ودعم العمل دون اتصال." />
+  <title>جسور | الاستجابة المجتمعية للنازحين في مأرب</title>
+  <meta name="description" content="جسور منصة مجتمعية في مأرب لربط احتياجات الأسر النازحة بالاستجابة الإنسانية، مع تسجيل ميداني ومتابعة تراعي الخصوصية والعمل دون اتصال." />
   <script src="https://cdn.tailwindcss.com"></script><meta name="theme-color" id="themeColorMeta" content="#0f766e" /><script src="assets/tailwind-config.js"></script>
   
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -19,30 +19,44 @@
   
   <link rel="stylesheet" href="assets/app.css" />
   <link rel="stylesheet" href="assets/marib-identity.css" />
+  <link rel="stylesheet" href="assets/energy-dome.css" />
   <link rel="manifest" href="manifest.json" />
 <link rel="icon" href="icon.svg" type="image/svg+xml" />
-<meta name="theme-color" content="#059669" />
+<meta name="theme-color" content="#286b4b" />
 </head>
   <body class="min-h-screen flex flex-col">
-  <section id="displacedTickerSection" class="ticker-shell py-2 px-4">
-    <div class="max-w-6xl mx-auto flex items-center gap-3">
-      <div class="flex items-center gap-2 shrink-0 font-bold text-xs sm:text-sm bg-emerald-950/50 px-3 py-1 rounded-full border border-emerald-400/30">
-        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-        <span>النازحون المسجلون</span>
-        <span id="tickerCount" class="bg-emerald-500 text-slate-950 font-extrabold px-2 py-0.5 rounded-full text-xs">0</span>
+  <section id="displacedTickerSection" class="energy-dome-section" aria-labelledby="energyDomeTitle">
+    <div class="energy-dome-shell">
+      <div class="energy-dome-orbit energy-dome-orbit-one" aria-hidden="true"></div>
+      <div class="energy-dome-orbit energy-dome-orbit-two" aria-hidden="true"></div>
+      <div class="energy-dome-heading">
+        <span class="energy-dome-kicker">✦ جسور تحتفي بأهل مأرب ✦</span>
+        <h2 id="energyDomeTitle">أضواء الأثر والإنجاز</h2>
+        <p>وجوه العطاء… وأسماء اختارت أن تُضيء لوحة المجتمع</p>
       </div>
-      <div class="ticker-viewport flex-1">
-        <div id="tickerTrack" class="ticker-track">
-          <span class="ticker-pill">جاري تحميل بيانات النازحين المسجلين...</span>
+      <div class="energy-dome-wall" aria-live="polite" aria-atomic="true">
+        <div class="energy-dome-wall-glow" aria-hidden="true"></div>
+        <div id="tickerTrack" class="energy-dome-cards">
+          <article class="energy-name-card"><span class="energy-card-star">✦</span><strong>كل مشاركة تصنع أثراً</strong><small>ستظهر هنا أسماء العرض التي وافق أصحابها على النشر</small></article>
         </div>
       </div>
+      <div class="energy-dome-footer">
+        <span class="energy-count"><b id="tickerCount">0</b> مشاركة ظاهرة</span>
+        <div class="energy-dome-controls">
+          <button type="button" id="tickerPrev" aria-label="الصفحة السابقة">‹</button>
+          <span id="tickerPageLabel">1 / 1</span>
+          <button type="button" id="tickerNext" aria-label="الصفحة التالية">›</button>
+        </div>
+        <span class="energy-celebrate" aria-hidden="true">🎉 ✨ 🌟</span>
+      </div>
+      <p class="energy-privacy-note">تُعرض أسماء العرض بموافقة أصحابها فقط، دون أرقام تواصل أو مواقع أو تفاصيل أسرية.</p>
     </div>
   </section>
 
   <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
     <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-extrabold text-lg shadow-sm">ج</div>
+        <img src="icon.svg" alt="شعار جسور" class="jusoor-brand-mark w-10 h-10 rounded-xl shadow-sm" width="40" height="40" />
         <div>
           <h1 class="text-lg sm:text-xl font-extrabold text-slate-900">جسور | الاستجابة المجتمعية في مأرب</h1>
           <p class="text-xs text-slate-500">نصل الاحتياج بمن يستطيع المساعدة</p>
@@ -56,8 +70,8 @@
       </div>
     </div>
     <nav class="max-w-6xl mx-auto px-4 pb-2.5 flex flex-wrap gap-2">
-      <button data-tab="register" onclick="switchTab('register')" class="tab-btn px-4 py-2 rounded-xl text-sm font-bold bg-emerald-600 text-white">تسجيل نازح</button>
-      <button data-tab="registry" onclick="switchTab('registry')" class="tab-btn px-4 py-2 rounded-xl text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">سجل النازحين والخريطة</button>
+      <button data-tab="register" onclick="switchTab('register')" class="tab-btn px-4 py-2 rounded-xl text-sm font-bold bg-emerald-600 text-white">تسجيل أسرة نازحة</button>
+      <button data-tab="registry" onclick="switchTab('registry')" class="tab-btn px-4 py-2 rounded-xl text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">السجل الميداني</button>
       <button data-tab="admin" onclick="switchTab('admin')" class="tab-btn px-4 py-2 rounded-xl text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">دخول المندوب/المدير</button>
     </nav>
   </header>
@@ -100,18 +114,25 @@
       <div class="card p-5 sm:p-6">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b border-slate-100">
           <div>
-            <h2 class="text-lg font-extrabold text-slate-900">نموذج تسجيل النازح</h2>
-            <p class="text-xs text-slate-500">يتم فحص التشابه الآمن تلقائياً وحفظ البيانات في Supabase أو طابور Dexie.js عند انقطاع الإنترنت</p>
+            <h2 class="text-lg font-extrabold text-slate-900">تسجيل أسرة نازحة في مأرب</h2>
+            <p class="text-xs text-slate-500">نموذج ميداني لتوثيق بيانات الأسرة واحتياجها، مع حفظ التسجيل عند توفر الاتصال أو مزامنته لاحقاً.</p>
           </div>
           <button type="button" onclick="runSimilarityCheckUI()" class="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold border border-indigo-200">فحص التشابه الآمن الآن</button>
         </div>
 
+        <aside class="marib-form-note mb-4" role="note" aria-label="تنبيه قبل التسجيل">
+          <span class="marib-form-note-icon" aria-hidden="true">i</span>
+          <div>
+            <strong>قبل البدء بالتسجيل</strong>
+            <p>تأكد من موافقة رب الأسرة قبل إدخال بياناته ورقم التواصل. أدخل المعلومات الضرورية والدقيقة فقط، واستخدم البيانات لغرض التسجيل والمتابعة الميدانية.</p>
+          </div>
+        </aside>
         <div id="similarityAlertBox" class="hidden mb-4 p-3.5 rounded-xl text-xs font-bold border"></div>
         <div id="regFeedbackBox" class="hidden mb-4 p-3.5 rounded-xl text-xs font-bold border"></div>
 
         <form id="displacedRegForm" onsubmit="submitBeneficiary(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           <div class="sm:col-span-2 lg:col-span-1">
-            <label class="block text-xs font-bold text-slate-700 mb-1">الاسم الكامل للنازح / رب الأسرة *</label>
+            <label class="block text-xs font-bold text-slate-700 mb-1">اسم رب الأسرة أو ممثلها *</label>
             <input id="regFullName" type="text" required placeholder="الاسم الرباعي كاملاً" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
           </div>
 
@@ -200,12 +221,12 @@
             </label>
             <label class="flex items-center gap-2 text-xs text-slate-700 font-medium cursor-pointer">
               <input id="regConsent" type="checkbox" required class="rounded text-emerald-600 focus:ring-emerald-500" />
-              <span>أقر بصحة البيانات المدخلة وأوافق على حفظها ومعالجتها لأغراض تسجيل النازحين</span>
+              <span>أقر بصحة البيانات وأوافق على حفظها ومعالجتها لأغراض التسجيل والمتابعة الميدانية، وهذا لا يعني الموافقة على نشر اسمي أو بيانات أسرتي</span>
             </label>
           </div>
 
           <div class="sm:col-span-2 lg:col-span-3 flex flex-wrap items-center gap-3 pt-2">
-            <button id="regSubmitBtn" type="submit" class="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm shadow-sm transition">تسجيل النازح وحفظ البيانات</button>
+            <button id="regSubmitBtn" type="submit" class="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm shadow-sm transition">حفظ تسجيل الأسرة</button>
             <button type="reset" onclick="clearRegAlerts()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition">مسح الحقول</button>
           </div>
         </form>
@@ -217,7 +238,7 @@
       <div class="card p-4 sm:p-5 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 class="text-lg font-extrabold text-slate-900">سجل النازحين والخريطة التفاعلية</h2>
+            <h2 class="text-lg font-extrabold text-slate-900">الخريطة والسجل الميداني</h2>
             <p class="text-xs text-slate-500">بحث ضبابي فوري عبر Fuse.js، خريطة توزيع النازحين عبر Leaflet، وتصدير Excel</p>
           </div>
           <div class="flex flex-wrap gap-2">

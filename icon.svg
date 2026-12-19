@@ -1,4 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192">
-  <rect width="192" height="192" rx="36" fill="#059669"/>
-  <text x="96" y="122" font-size="108" font-family="sans-serif" font-weight="bold" text-anchor="middle" fill="#ffffff">ج</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" role="img" aria-label="شعار جسور">
+  <rect width="192" height="192" rx="38" fill="#286b4b"/>
+  <path d="M28 126h136" fill="none" stroke="#d9c69b" stroke-width="8" stroke-linecap="round"/>
+  <path d="M42 126V91c0-29 24-53 54-53s54 24 54 53v35" fill="none" stroke="#fffefa" stroke-width="12" stroke-linecap="round"/>
+  <path d="M68 126V99c0-15 12-28 28-28s28 13 28 28v27" fill="none" stroke="#d9c69b" stroke-width="8" stroke-linecap="round"/>
+  <circle cx="96" cy="39" r="7" fill="#d9c69b"/>
 </svg>
