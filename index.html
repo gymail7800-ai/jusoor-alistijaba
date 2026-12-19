@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>منصة جسور لتسجيل النازحين</title>
-  <meta name="description" content="منصة جسور الإلكترونية لتسجيل النازحين والمهجرين في اليمن، إدارة السجل الميداني، فحص التشابه الآمن، والمزامنة الذكية دون اتصال بالإنترنت." />
+  <title>جسور | منصة الاستجابة المجتمعية في مأرب</title>
+  <meta name="description" content="جسور منصة مجتمعية لربط احتياجات النازحين في مأرب بالاستجابة، مع تسجيل ميداني ومتابعة آمنة ودعم العمل دون اتصال." />
   <script src="https://cdn.tailwindcss.com"></script><meta name="theme-color" id="themeColorMeta" content="#0f766e" /><script src="assets/tailwind-config.js"></script>
   
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -18,6 +18,7 @@
   
   
   <link rel="stylesheet" href="assets/app.css" />
+  <link rel="stylesheet" href="assets/marib-identity.css" />
   <link rel="manifest" href="manifest.json" />
 <link rel="icon" href="icon.svg" type="image/svg+xml" />
 <meta name="theme-color" content="#059669" />
@@ -43,8 +44,8 @@
       <div class="flex items-center gap-3">
         <div class="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-extrabold text-lg shadow-sm">ج</div>
         <div>
-          <h1 class="text-lg sm:text-xl font-extrabold text-slate-900">منصة جسور لتسجيل النازحين</h1>
-          <p class="text-xs text-slate-500">نظام تسجيل النازحين الميداني وفحص التشابه والمزامنة دون اتصال</p>
+          <h1 class="text-lg sm:text-xl font-extrabold text-slate-900">جسور | الاستجابة المجتمعية في مأرب</h1>
+          <p class="text-xs text-slate-500">نصل الاحتياج بمن يستطيع المساعدة</p>
         </div>
       </div>
       <div class="flex flex-wrap items-center gap-2 text-xs">
@@ -62,6 +63,24 @@
   </header>
 
   <main id="mainContent" class="flex-1 max-w-6xl w-full mx-auto px-4 py-6 space-y-6">
+    <section class="marib-hero" aria-labelledby="maribHeroTitle">
+      <div class="marib-hero-content">
+        <span class="marib-eyebrow"><span class="marib-live-dot"></span> منصة مجتمعية من قلب مأرب</span>
+        <h2 id="maribHeroTitle">في مأرب، لكل احتياج حكاية…<br><em>ولكل استجابة أثر.</em></h2>
+        <p>نصل صوت الأسر النازحة باحتياجاتها، ونقرّب المسافة بينها وبين الجهات والأفراد القادرين على المساندة، بخصوصية وكرامة.</p>
+        <div class="marib-hero-actions">
+          <button type="button" onclick="switchTab('register')" class="marib-primary-btn">سجّل احتياجاً أو أسرة <span aria-hidden="true">←</span></button>
+          <button type="button" onclick="switchTab('registry')" class="marib-secondary-btn">استكشف السجل الميداني</button>
+        </div>
+        <div class="marib-hero-note"><span aria-hidden="true">⌖</span> مأرب — استجابة أقرب إلى الناس وأكثر اتصالاً بالميدان</div>
+      </div>
+      <div class="marib-hero-stamp" aria-hidden="true"><span>جسور</span><small>معاً نحو استجابة تحفظ الكرامة</small></div>
+    </section>
+    <section class="marib-intro-strip" aria-label="مبادئ جسور">
+      <div><span class="marib-mini-icon">01</span><strong>نسمع الاحتياج</strong><small>بيانات ميدانية واضحة</small></div>
+      <div><span class="marib-mini-icon">02</span><strong>نراجع الطلب</strong><small>تحقق ومراجعة مسؤولة</small></div>
+      <div><span class="marib-mini-icon">03</span><strong>نتابع الاستجابة</strong><small>من التسجيل حتى المتابعة</small></div>
+    </section>
     <section id="view-register" class="view space-y-5">
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div class="card p-4">
