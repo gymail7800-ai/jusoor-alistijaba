@@ -256,3 +256,40 @@ html.dark .text-slate-700, html.dark .text-slate-600 { color: #c8d6ca !important
 html.dark .text-slate-500 { color: #9eafa1 !important; }
 html.dark .border-slate-200, html.dark .border-slate-300 { border-color: #354a3a !important; }
 html.dark .leaflet-popup-content-wrapper, html.dark .leaflet-popup-tip { background: #1c2c22; color: #edf4ee; }
+
+/* Field registration guidance */
+.marib-form-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 15px;
+  border: 1px solid #d8e4d7;
+  border-inline-start: 4px solid var(--jusoor-green);
+  border-radius: 14px;
+  background: #f0f5ed;
+  color: #294333;
+}
+.marib-form-note-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 25px;
+  width: 25px;
+  height: 25px;
+  border-radius: 50%;
+  background: var(--jusoor-green);
+  color: white;
+  font-size: 13px;
+  font-weight: 800;
+}
+.marib-form-note strong { display: block; margin-bottom: 2px; color: var(--jusoor-green-deep); font-size: 12px; }
+.marib-form-note p { margin: 0; color: #526657; font-size: 11px; line-height: 1.85; }
+#displacedRegForm label { font-size: 12px; }
+#displacedRegForm button[type="submit"] { min-height: 48px; border-radius: 13px; }
+#displacedRegForm button[type="reset"] { min-height: 44px; border-radius: 13px; }
+html.dark .marib-form-note { background: #1c3022; border-color: #35533b; color: #dbe9dc; }
+html.dark .marib-form-note strong { color: #dcebdc; }
+html.dark .marib-form-note p { color: #b7c8b8; }
+@media (max-width: 640px) {
+  .marib-form-note { padding: 12px; gap: 9px; }
+  .marib-form-note p { font-size: 11px; }
+}
