@@ -1,0 +1,77 @@
+/* Jusoor Marib — celebratory holographic energy dome */
+.energy-dome-section {
+  position: relative;
+  isolation: isolate;
+  margin: 18px auto 8px;
+  padding: 12px 16px 0;
+  overflow: hidden;
+}
+.energy-dome-shell {
+  position: relative;
+  max-width: 1160px;
+  margin: 0 auto;
+  padding: clamp(20px,3vw,34px);
+  overflow: hidden;
+  border: 1px solid rgba(111,236,220,.34);
+  border-radius: 30px 30px 22px 22px;
+  color: #f2fbff;
+  background:
+    radial-gradient(ellipse at 50% 0%,rgba(91,80,207,.34),transparent 48%),
+    radial-gradient(ellipse at 10% 100%,rgba(14,177,164,.22),transparent 42%),
+    linear-gradient(145deg,#07172b 0%,#10233d 48%,#171b3b 100%);
+  box-shadow: 0 18px 55px rgba(12,34,59,.24), inset 0 0 45px rgba(88,203,230,.07);
+}
+.energy-dome-shell::before {
+  content:""; position:absolute; inset:8px; pointer-events:none;
+  border:1px solid rgba(160,242,255,.12); border-radius:24px 24px 17px 17px;
+}
+.energy-dome-heading { position:relative; z-index:2; text-align:center; }
+.energy-dome-kicker { color:#a7f6e9; font-size:11px; font-weight:800; letter-spacing:.7px; }
+.energy-dome-heading h2 { margin:7px 0 2px; color:#fff; font-size:clamp(22px,3vw,32px); font-weight:800; text-shadow:0 0 20px rgba(107,235,255,.38); }
+.energy-dome-heading p { margin:0; color:#c3d9ec; font-size:12px; }
+.energy-dome-wall {
+  position:relative; display:grid; place-items:center; min-height:170px;
+  margin:22px auto 14px; padding:22px 14px;
+  border:1px solid rgba(132,241,255,.3); border-radius:48% 48% 20px 20px / 25% 25% 20px 20px;
+  background:linear-gradient(180deg,rgba(37,83,123,.18),rgba(6,19,42,.72));
+  box-shadow:inset 0 0 42px rgba(65,223,240,.11),0 0 28px rgba(51,211,233,.1);
+}
+.energy-dome-wall-glow { position:absolute; inset:0; pointer-events:none; background:radial-gradient(ellipse at 50% 10%,rgba(118,255,236,.18),transparent 66%); }
+.energy-dome-cards { position:relative; z-index:1; display:grid; width:100%; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
+.energy-name-card {
+  display:flex; min-height:112px; flex-direction:column; align-items:center; justify-content:center; gap:7px;
+  padding:13px 10px; text-align:center; border:1px solid rgba(143,240,255,.52); border-radius:17px;
+  background:linear-gradient(145deg,rgba(48,91,137,.64),rgba(24,37,79,.72));
+  box-shadow:0 0 17px rgba(76,225,246,.16),inset 0 0 18px rgba(163,126,255,.12);
+  animation:energy-card-in .55s ease both;
+}
+.energy-name-card:nth-child(2) { border-color:rgba(255,184,231,.58); box-shadow:0 0 18px rgba(239,119,213,.17),inset 0 0 18px rgba(255,180,218,.1); }
+.energy-name-card:nth-child(3) { border-color:rgba(255,220,143,.58); box-shadow:0 0 18px rgba(255,201,104,.16),inset 0 0 18px rgba(255,221,154,.1); }
+.energy-name-card strong { color:#fff; font-size:clamp(14px,2vw,19px); font-weight:800; overflow-wrap:anywhere; text-shadow:0 0 12px rgba(111,239,255,.65); }
+.energy-name-card small { color:#c5d9ef; font-size:10px; }
+.energy-card-star { color:#a8fff0; font-size:19px; text-shadow:0 0 13px #5fffe8; }
+.energy-name-card-empty { grid-column:1/-1; max-width:440px; width:100%; margin:auto; }
+.energy-dome-orbit { position:absolute; width:390px; height:390px; border:1px solid rgba(92,238,231,.1); border-radius:50%; pointer-events:none; }
+.energy-dome-orbit-one { top:-290px; left:-100px; }
+.energy-dome-orbit-two { right:-180px; bottom:-300px; border-color:rgba(200,133,255,.13); }
+.energy-dome-footer { position:relative; z-index:2; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+.energy-count { color:#c4d8ea; font-size:11px; }
+.energy-count b { color:#9fffe8; font-size:16px; }
+.energy-dome-controls { display:flex; align-items:center; gap:12px; color:#cce5f4; font-size:11px; }
+.energy-dome-controls button { width:32px; height:32px; border:1px solid rgba(154,234,255,.35); border-radius:50%; color:#fff; background:rgba(75,128,170,.2); font-size:23px; line-height:1; }
+.energy-dome-controls button:focus-visible { outline:2px solid #fff; outline-offset:3px; }
+.energy-celebrate { font-size:17px; letter-spacing:3px; }
+.energy-privacy-note { position:relative; z-index:2; margin:12px 0 0; color:#9db8ce; font-size:10px; text-align:center; }
+@keyframes energy-card-in { from { opacity:0; transform:translateY(9px) scale(.98); } to { opacity:1; transform:translateY(0) scale(1); } }
+@media (max-width:650px) {
+ .energy-dome-section { padding:8px 10px 0; }
+ .energy-dome-shell { padding:20px 13px; border-radius:23px 23px 17px 17px; }
+ .energy-dome-wall { min-height:155px; margin:18px auto 12px; border-radius:38% 38% 16px 16px / 17% 17% 16px 16px; }
+ .energy-dome-cards { grid-template-columns:1fr; gap:8px; }
+ .energy-name-card { min-height:76px; padding:9px; }
+ .energy-name-card:nth-child(n+2) { display:none; }
+ .energy-dome-footer { justify-content:center; }
+ .energy-count { margin-inline-end:auto; }
+ .energy-privacy-note { font-size:9px; }
+}
+@media (prefers-reduced-motion:reduce) { .energy-name-card { animation:none; } }
