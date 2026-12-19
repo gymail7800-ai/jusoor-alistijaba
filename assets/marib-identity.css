@@ -1,0 +1,62 @@
+:root {
+  --marib-green: #246b4a;
+  --marib-green-deep: #173f30;
+  --marib-sand: #d8c6a0;
+  --marib-ink: #20352b;
+}
+body { background: #f5f4ef; color: var(--marib-ink); }
+.ticker-shell { background: linear-gradient(100deg,#183f30,#286b4c 58%,#a17d4d); border-bottom-color: #c5a875; }
+header { box-shadow: 0 5px 24px rgba(32,53,43,.06); }
+header .w-10.h-10 { background: var(--marib-green) !important; border-radius: 14px; }
+.tab-btn { border-radius: 999px !important; }
+.tab-btn.bg-emerald-600 { background: var(--marib-green) !important; }
+.marib-hero {
+  position: relative; isolation: isolate; overflow: hidden; min-height: 410px;
+  display: flex; align-items: center; border-radius: 28px; padding: clamp(24px,5vw,58px);
+  color: #fff; background: #203f31 url("../agency-preview/assets/hero-bridge.jpg") center 48%/cover no-repeat;
+  box-shadow: 0 18px 50px rgba(25,54,39,.17);
+}
+.marib-hero::before { content:""; position:absolute; inset:0; z-index:-1; background:linear-gradient(90deg,rgba(15,39,29,.94) 0%,rgba(22,55,39,.86) 52%,rgba(29,57,40,.38) 100%); }
+.marib-hero-content { max-width: 680px; position:relative; z-index:1; }
+.marib-eyebrow { display:inline-flex; align-items:center; gap:9px; padding:8px 13px; border:1px solid rgba(255,255,255,.25); border-radius:999px; background:rgba(255,255,255,.1); font-size:12px; font-weight:800; }
+.marib-live-dot { width:8px; height:8px; border-radius:50%; background:#d9c28e; box-shadow:0 0 0 4px rgba(217,194,142,.16); }
+.marib-hero h2 { margin:22px 0 14px; font-size:clamp(30px,5vw,53px); line-height:1.35; font-weight:800; letter-spacing:-.8px; }
+.marib-hero h2 em { color:#e5cf9e; font-style:normal; }
+.marib-hero p { max-width:570px; color:rgba(255,255,255,.88); font-size:clamp(14px,1.7vw,17px); line-height:2; }
+.marib-hero-actions { display:flex; flex-wrap:wrap; gap:11px; margin-top:25px; }
+.marib-primary-btn,.marib-secondary-btn { min-height:47px; border-radius:13px; padding:0 19px; font:inherit; font-size:13px; font-weight:800; cursor:pointer; transition:transform .18s,background .18s; }
+.marib-primary-btn { background:#e4cf9e; color:#233d2e; box-shadow:0 7px 18px rgba(0,0,0,.12); }
+.marib-secondary-btn { color:#fff; background:rgba(255,255,255,.1); border:1px solid rgba(255,255,255,.45); }
+.marib-primary-btn:hover,.marib-secondary-btn:hover { transform:translateY(-2px); }
+.marib-hero-note { margin-top:23px; color:rgba(255,255,255,.76); font-size:11px; }
+.marib-hero-stamp { position:absolute; left:30px; bottom:28px; display:flex; flex-direction:column; gap:5px; padding:13px 17px; border:1px solid rgba(255,255,255,.25); border-radius:15px; background:rgba(17,45,32,.52); backdrop-filter:blur(8px); }
+.marib-hero-stamp span { font-size:20px; font-weight:800; }
+.marib-hero-stamp small { font-size:10px; color:#e5cf9e; }
+.marib-intro-strip { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin:16px 0 4px; }
+.marib-intro-strip>div { display:grid; grid-template-columns:38px 1fr; align-items:center; column-gap:10px; padding:15px; border:1px solid #e7e3d8; border-radius:17px; background:#fff; }
+.marib-mini-icon { grid-row:span 2; display:grid; place-items:center; width:36px; height:36px; border-radius:12px; background:#edf2e9; color:#326747; font-size:11px; font-weight:800; }
+.marib-intro-strip strong { font-size:13px; color:#274634; }
+.marib-intro-strip small { margin-top:3px; color:#7b8178; font-size:10px; }
+.card { border-color:#e7e5dc; box-shadow:0 8px 26px rgba(39,58,44,.045); }
+button.bg-emerald-600, .bg-emerald-600 { background-color:var(--marib-green) !important; }
+.text-emerald-700 { color:var(--marib-green) !important; }
+input:focus,select:focus,textarea:focus { --tw-ring-color:#7ba889 !important; border-color:#7ba889 !important; }
+@media (max-width:640px) {
+  .marib-hero { min-height:440px; border-radius:21px; padding:25px 20px 78px; background-position:58% center; }
+  .marib-hero::before { background:linear-gradient(180deg,rgba(15,39,29,.91),rgba(22,55,39,.82)); }
+  .marib-hero h2 { font-size:31px; }
+  .marib-hero-actions { flex-direction:column; align-items:stretch; }
+  .marib-primary-btn,.marib-secondary-btn { width:100%; }
+  .marib-hero-stamp { left:17px; bottom:15px; padding:8px 12px; }
+  .marib-intro-strip { grid-template-columns:1fr; gap:8px; }
+  .marib-intro-strip>div { padding:11px 13px; }
+  header .max-w-6xl { gap:9px; }
+  header nav { flex-wrap:nowrap !important; overflow-x:auto; padding-bottom:9px; scrollbar-width:thin; }
+  header nav .tab-btn { flex:0 0 auto; white-space:nowrap; }
+}
+@media (prefers-reduced-motion:reduce) { .marib-primary-btn,.marib-secondary-btn { transition:none; } }
+html.dark body { background:#0d1712; }
+html.dark .marib-intro-strip>div { background:#15251c; border-color:#2b4134; }
+html.dark .marib-intro-strip strong { color:#dce9dd; }
+html.dark .marib-intro-strip small { color:#a7b6aa; }
+html.dark .marib-mini-icon { background:#233b2b; color:#c9dfc9; }
