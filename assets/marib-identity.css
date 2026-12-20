@@ -323,3 +323,54 @@ body.jusoor-hybrid-experience > header { background:rgba(255,254,250,.88)!import
   body.jusoor-hybrid-experience > main { backdrop-filter:none; }
 }
 @media(prefers-reduced-motion:reduce) { #jusoor-3d-stage { display:none; } }
+
+
+/* Hybrid navigation and responsive operational panels. */
+#displacedTickerSection { position:relative; z-index:1; }
+body.jusoor-hybrid-experience > main { position:relative; z-index:1; }
+body.jusoor-hybrid-experience header nav {
+  position:relative; isolation:isolate; gap:8px;
+  scrollbar-width:thin; scrollbar-color:rgba(40,107,75,.35) transparent;
+}
+body.jusoor-hybrid-experience .tab-btn {
+  position:relative; min-height:44px; border:1px solid rgba(40,107,75,.12);
+  border-radius:14px; transition:background .2s ease,color .2s ease,transform .2s ease,box-shadow .2s ease;
+}
+body.jusoor-hybrid-experience .tab-btn[aria-pressed="true"] {
+  background:linear-gradient(135deg,#286b4b,#174b36)!important;
+  color:#fff!important; border-color:rgba(220,184,112,.7);
+  box-shadow:0 7px 20px rgba(27,83,56,.22),inset 0 1px rgba(255,255,255,.2);
+}
+body.jusoor-hybrid-experience .tab-btn[aria-pressed="true"]::after {
+  content:''; position:absolute; inset:auto 18% -3px; height:2px;
+  background:linear-gradient(90deg,transparent,#e7c47e,transparent);
+}
+body.jusoor-hybrid-experience .view:not(.hidden) { animation:jusoorPanelIn .24s ease-out both; }
+@keyframes jusoorPanelIn { from { opacity:0; transform:translateY(7px); } to { opacity:1; transform:translateY(0); } }
+body.jusoor-hybrid-experience .view .card {
+  border-color:rgba(40,107,75,.15)!important;
+  box-shadow:0 8px 26px rgba(27,55,39,.055),0 1px 2px rgba(27,55,39,.04);
+  background:rgba(255,255,252,.94);
+}
+body.jusoor-hybrid-experience #view-register > .grid > .card,
+body.jusoor-hybrid-experience #view-registry > .card,
+body.jusoor-hybrid-experience #view-admin > .card { backdrop-filter:blur(5px); }
+body.jusoor-hybrid-experience input,
+body.jusoor-hybrid-experience select,
+body.jusoor-hybrid-experience textarea,
+body.jusoor-hybrid-experience button { scroll-margin-top:90px; }
+@media(max-width:640px) {
+  body.jusoor-hybrid-experience header nav { margin-inline:0; padding-inline:12px; }
+  body.jusoor-hybrid-experience .tab-btn { min-height:43px; padding-inline:13px; font-size:12px; }
+  body.jusoor-hybrid-experience .view .card { box-shadow:0 5px 18px rgba(27,55,39,.055); }
+  body.jusoor-hybrid-experience .view:not(.hidden) { animation:none; }
+  #jusoor-3d-stage iframe { opacity:.16; }
+}
+@media(max-width:360px) { #jusoor-3d-stage { display:none; } }
+@media(prefers-reduced-motion:reduce) {
+  body.jusoor-hybrid-experience .view:not(.hidden) { animation:none; }
+  body.jusoor-hybrid-experience .tab-btn { transition:none; }
+}
+html.dark body.jusoor-hybrid-experience .view .card {
+  background:rgba(23,37,28,.94)!important; border-color:rgba(120,160,125,.2)!important;
+}
