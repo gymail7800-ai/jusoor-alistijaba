@@ -145,7 +145,7 @@ jobs:
 
             if [[ -n "$TELEGRAM_BOT_TOKEN" && -n "$TELEGRAM_CHAT_ID" ]]; then
               export PR_URL
-    python3 -c 'import os, requests; tok = os.environ["TELEGRAM_BOT_TOKEN"]; cid = os.environ["TELEGRAM_CHAT_ID"]; pr = os.environ["PR_URL"]; num = os.environ["ISSUE_NUMBER"]; summary = open("docs/LAST_ISSUE_SUMMARY.md", encoding="utf-8").read().strip() if os.path.exists("docs/LAST_ISSUE_SUMMARY.md") else ""; text = f"🤖 تم تنفيذ Issue #{num} وفتح PR للمراجعة:\n" + (f"{summary}\n" if summary else "") + pr; requests.post(f"https://api.telegram.org/bot{tok}/sendMessage", json={"chat_id": cid, "text": text}, timeout=30).raise_for_status()'
+              python3 -c 'import os, requests; tok = os.environ["TELEGRAM_BOT_TOKEN"]; cid = os.environ["TELEGRAM_CHAT_ID"]; pr = os.environ["PR_URL"]; num = os.environ["ISSUE_NUMBER"]; summary = open("docs/LAST_ISSUE_SUMMARY.md", encoding="utf-8").read().strip() if os.path.exists("docs/LAST_ISSUE_SUMMARY.md") else ""; text = f"🤖 تم تنفيذ Issue #{num} وفتح PR للمراجعة:\n" + (f"{summary}\n" if summary else "") + pr; requests.post(f"https://api.telegram.org/bot{tok}/sendMessage", json={"chat_id": cid, "text": text}, timeout=30).raise_for_status()'
             fi
           else
             gh issue comment "$ISSUE_NUMBER" --body "⚠️ لم يتم تطبيق أي تعديلات برمجية لهذه المهمة. يرجى توضيح التفاصيل وإعادة وضع وسم AI_APPROVED."
