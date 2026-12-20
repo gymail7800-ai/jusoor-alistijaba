@@ -16,6 +16,8 @@ function switchTab(tab) {
   document.querySelectorAll('.tab-btn').forEach(button => {
     const active = button.dataset.tab === tab;
     button.setAttribute('aria-pressed', String(active));
+    button.setAttribute('aria-selected', String(active));
+    button.setAttribute('tabindex', active ? '0' : '-1');
     button.className = 'tab-btn px-4 py-2 rounded-xl text-sm font-bold ' +
       (active ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200');
   });
@@ -32,13 +34,37 @@ function switchTab(tab) {
   if (tab === 'admin') renderAdminViews();
 }
 
+document.addEventListener('keydown', event => {
+  const button = event.target?.closest?.('.tab-btn');
+  if (!button) return;
+  if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+  const buttons = Array.from(document.querySelectorAll('.tab-btn'));
+  const currentIndex = buttons.indexOf(button);
+  if (currentIndex < 0 || !buttons.length) return;
+  event.preventDefault();
+  const rtl = document.documentElement?.dir === 'rtl';
+  let nextIndex = currentIndex;
+  if (event.key === 'Home') nextIndex = 0;
+  else if (event.key === 'End') nextIndex = buttons.length - 1;
+  else {
+    const forward = rtl ? event.key === 'ArrowLeft' : event.key === 'ArrowRight';
+    nextIndex = (currentIndex + (forward ? 1 : -1) + buttons.length) % buttons.length;
+  }
+  const nextButton = buttons[nextIndex];
+  switchTab(nextButton.dataset.tab);
+  nextButton.focus();
+});
+
 document.addEventListener('DOMContentLoaded', () => {
   const initialTab = document.body.dataset.activeSection || 'register';
   document.querySelectorAll('.view').forEach(view => {
     view.setAttribute('aria-hidden', String(view.id !== 'view-' + initialTab));
   });
   document.querySelectorAll('.tab-btn').forEach(button => {
-    button.setAttribute('aria-pressed', String(button.dataset.tab === initialTab));
+    const active = button.dataset.tab === initialTab;
+    button.setAttribute('aria-pressed', String(active));
+    button.setAttribute('aria-selected', String(active));
+    button.setAttribute('tabindex', active ? '0' : '-1');
   });
   document.body.dataset.activeSection = initialTab;
 
