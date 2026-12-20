@@ -1,0 +1,1156 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>مكتب جسور ثلاثي الأبعاد — مقر الشركة الرقمية</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    :root {
+      --bg: #070b14;
+      --panel: rgba(11, 18, 32, 0.84);
+      --panel-border: rgba(212, 170, 92, 0.34);
+      --gold: #d9a94e;
+      --gold-soft: #f2cf84;
+      --teal: #38bdf8;
+      --emerald: #34d399;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 20%, #152238 0%, #070b14 68%);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+    }
+
+    #scene-wrap {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .hud-top {
+      position: fixed;
+      top: 12px;
+      right: 12px;
+      left: 12px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      pointer-events: none;
+      z-index: 20;
+    }
+
+    .brand-card {
+      pointer-events: auto;
+      background: var(--panel);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--panel-border);
+      border-radius: 16px;
+      padding: 10px 14px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
+      max-width: 72vw;
+    }
+
+    .brand-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--gold-soft);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--emerald);
+      box-shadow: 0 0 10px var(--emerald);
+      flex-shrink: 0;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 3px;
+      line-height: 1.4;
+    }
+
+    .top-actions {
+      pointer-events: auto;
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .btn {
+      border: 1px solid var(--panel-border);
+      background: var(--panel);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 8px 11px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      backdrop-filter: blur(10px);
+      transition: transform 0.15s ease, border-color 0.2s ease, background 0.2s ease;
+      white-space: nowrap;
+    }
+
+    .btn:active {
+      transform: scale(0.96);
+    }
+
+    .btn:hover {
+      border-color: var(--gold);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #b8842e, #e3b760);
+      color: #0b101b;
+      border-color: rgba(255, 224, 150, 0.7);
+    }
+
+    .sim-banner {
+      position: fixed;
+      top: 76px;
+      right: 50%;
+      transform: translateX(50%);
+      z-index: 20;
+      background: rgba(10, 18, 32, 0.9);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 11px;
+      color: #e0f2fe;
+      display: none;
+      align-items: center;
+      gap: 8px;
+      backdrop-filter: blur(10px);
+      max-width: 92vw;
+      text-align: center;
+    }
+
+    .sim-banner.show {
+      display: inline-flex;
+    }
+
+    .hud-bottom {
+      position: fixed;
+      right: 12px;
+      left: 12px;
+      bottom: 12px;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .dept-bar {
+      pointer-events: auto;
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      scrollbar-width: none;
+    }
+
+    .dept-bar::-webkit-scrollbar {
+      display: none;
+    }
+
+    .chip {
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      background: rgba(11, 18, 32, 0.85);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 7px 12px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      backdrop-filter: blur(8px);
+      transition: all 0.2s ease;
+    }
+
+    .chip .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+    }
+
+    .chip.active {
+      border-color: var(--gold);
+      background: rgba(217, 169, 78, 0.2);
+      color: var(--gold-soft);
+    }
+
+    .drawer {
+      pointer-events: auto;
+      background: var(--panel);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--panel-border);
+      border-radius: 18px;
+      padding: 13px 15px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.5);
+      display: none;
+      max-height: 44vh;
+      overflow-y: auto;
+    }
+
+    .drawer.open {
+      display: block;
+      animation: drawerUp 0.22s ease;
+    }
+
+    @keyframes drawerUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .drawer-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+
+    .drawer-code {
+      font-size: 10.5px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      display: inline-block;
+      margin-bottom: 4px;
+      background: rgba(217, 169, 78, 0.16);
+      color: var(--gold-soft);
+      border: 1px solid rgba(217, 169, 78, 0.4);
+    }
+
+    .drawer-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: #fff;
+    }
+
+    .close-btn {
+      background: rgba(255, 255, 255, 0.08);
+      border: none;
+      color: var(--text);
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      font-size: 16px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .drawer-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .info-box {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      border-radius: 12px;
+      padding: 8px 10px;
+    }
+
+    .info-label {
+      font-size: 10.5px;
+      color: var(--gold-soft);
+      font-weight: 700;
+      margin-bottom: 3px;
+    }
+
+    .info-text {
+      font-size: 12px;
+      color: #e2e8f0;
+      line-height: 1.45;
+    }
+
+    .gate-box {
+      margin-top: 8px;
+      background: rgba(245, 158, 11, 0.1);
+      border: 1px solid rgba(245, 158, 11, 0.38);
+      border-radius: 12px;
+      padding: 8px 10px;
+      font-size: 11.5px;
+      color: #fde68a;
+      line-height: 1.45;
+    }
+
+    @media (max-width: 520px) {
+      .brand-title { font-size: 13.5px; }
+      .btn { padding: 7px 9px; font-size: 11px; }
+      .brand-card { padding: 8px 11px; }
+      .sim-banner { top: 70px; font-size: 10.5px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .drawer.open { animation: none; }
+      .btn { transition: none; }
+    }
+  </style>
+</head>
+<body>
+  <div id="scene-wrap" aria-label="مشهد ثلاثي الأبعاد لمكتب شركة جسور الرقمي"></div>
+
+  <div class="hud-top">
+    <div class="brand-card">
+      <div class="brand-title">
+        <span class="status-dot"></span>
+        <span>مقر شركة جسور الرقمي (3D)</span>
+      </div>
+      <div class="brand-sub">6 أقسام متصلة + ذاكرة Supabase + بوت تيليجرام + بوابة موافقة المؤسس (معاينة هيكلية بلا بيانات نازحين)</div>
+    </div>
+
+    <div class="top-actions">
+      <button id="btnSim" class="btn btn-primary" type="button">محاكاة طلب</button>
+      <button id="btnRotate" class="btn" type="button">إيقاف الدوران</button>
+      <button id="btnReset" class="btn" type="button">منظور شامل</button>
+    </div>
+  </div>
+
+  <div id="simBanner" class="sim-banner" role="status" aria-live="polite"></div>
+
+  <div class="hud-bottom">
+    <div id="deptBar" class="dept-bar" aria-label="أقسام شركة جسور"></div>
+
+    <section id="infoDrawer" class="drawer" aria-live="polite">
+      <div class="drawer-head">
+        <div>
+          <span id="dCode" class="drawer-code"></span>
+          <h2 id="dTitle" class="drawer-title"></h2>
+        </div>
+        <button id="dClose" class="close-btn" type="button" aria-label="إغلاق">×</button>
+      </div>
+      <p id="dSummary" class="info-text"></p>
+      <div class="drawer-grid">
+        <div class="info-box">
+          <div class="info-label">يستلم من ← يسلّم إلى</div>
+          <div id="dFlow" class="info-text"></div>
+        </div>
+        <div class="info-box">
+          <div class="info-label">الأدوات السحابية المجانية</div>
+          <div id="dTools" class="info-text"></div>
+        </div>
+      </div>
+      <div id="dGate" class="gate-box"></div>
+    </section>
+  </div>
+
+  <script>
+    (function () {
+      const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+      const DEPARTMENTS = [
+        {
+          id: "GATE",
+          code: "المؤسس",
+          name: "بوابة الموافقة البشرية",
+          short: "بوابة المؤسس",
+          color: 0xf2cf84,
+          hex: "#f2cf84",
+          pos: [0, 0, 0],
+          isCenter: true,
+          summary: "مركز القرار النهائي في شركة جسور؛ لا يُصرف مبلغ ولا يُدمج تعديل إنتاجي ولا يُنشر اسم أي نازح دون قرارك الصريح بكلمة واحدة.",
+          flow: "يستلم ملخصات التحقق من الأقسام الـ 6 ← يصدر قرار (موافقة / تعديل / رفض).",
+          tools: "لوحة الموظفين + بوت تيليجرام @ioioiiiiiiiiibot + مراجعات GitHub PR",
+          gate: "نقطة توقف إلزامية: الدمج إلى main، نشر الأسماء، الصرف المالي، تعديل قاعدة البيانات."
+        },
+        {
+          id: "OPS-01",
+          code: "OPS-01",
+          name: "مدير العمليات الرقمية",
+          short: "العمليات",
+          color: 0x38bdf8,
+          hex: "#38bdf8",
+          pos: [0, 0, -5.2],
+          summary: "يحوّل الأهداف إلى مهام أسبوعية وسير عمل مؤتمت، ويراقب تشغيل GitHub Actions وPRs والمخاطر.",
+          flow: "يستلم قرارات المؤسس ← يوزّع المهام على الأقسام الـ 5 ويدير الإطلاق.",
+          tools: "GitHub Actions + إدارة الفروع وPRs + سجل القرارات",
+          gate: "يقف قبل دمج أي PR إلى main أو حذف فروع أو تشغيل هجرة بيانات."
+        },
+        {
+          id: "UX-02",
+          code: "UX-02",
+          name: "المصمم ومنتج الواجهة",
+          short: "التصميم RTL",
+          color: 0xa78bfa,
+          hex: "#a78bfa",
+          pos: [4.8, 0, -2.1],
+          summary: "يبني واجهات عربية RTL خفيفة لهواتف Android والاتصال الضعيف مع بوابة القبة الطاقية وتدفق التسجيل.",
+          flow: "يستلم نتائج الفجوات من FIELD-05 ← يسلّم واجهات جاهزة للفحص إلى QA-06.",
+          tools: "GitHub Pages + Tailwind + CSS RTL + Three.js",
+          gate: "يقف قبل إضافة أي حقل جديد لنموذج التسجيل أو إظهار بيانات شخصية."
+        },
+        {
+          id: "DATA-03",
+          code: "DATA-03",
+          name: "مهندس النزاهة والبيانات",
+          short: "البيانات",
+          color: 0x34d399,
+          hex: "#34d399",
+          pos: [3.2, 0, 3.8],
+          summary: "يدير الذاكرة السحابية الموحدة، يمنع التكرار، يحمي الخصوصية بـ RLS، ويسجّل كل إجراء في سجل تدقيق لا يُحذف.",
+          flow: "يستلم الطلبات من بوابة النزوح / الميدان ← يسلّم سجلات موثّقة إلى QA-06.",
+          tools: "Supabase (6 جداول RLS) + request_audit_log + RPCs",
+          gate: "يقف قبل تعديل سياسات RLS أو كشف أي مفاتيح خدمة أو حذف سجلات."
+        },
+        {
+          id: "REV-04",
+          code: "REV-04",
+          name: "الشراكات والمنح والشفافية",
+          short: "المانحون",
+          color: 0xf59e0b,
+          hex: "#f59e0b",
+          pos: [-3.2, 0, 3.8],
+          summary: "يجهّز ملفات المانحين وتقارير الشفافية ومقارنة الموردين (بديل التسويق والمحاسب في الفيديو) بلغة موثّقة.",
+          flow: "يستلم الأرقام الموثّقة من DATA-03 ← يرفع عروض الشراكة والتقارير إلى بوابة المؤسس.",
+          tools: "تقارير PDF/Excel/Slides آلية + فصل مالي شفاف للمبادرة",
+          gate: "يقف قبل أي التزام مالي أو توقيع عقد أو إرسال مخاطبة خارجية."
+        },
+        {
+          id: "FIELD-05",
+          code: "FIELD-05",
+          name: "الاستجابة الميدانية والبحث",
+          short: "الميدان",
+          color: 0xfb7185,
+          hex: "#fb7185",
+          pos: [-4.8, 0, -2.1],
+          summary: "يحلّل الفجوات الميدانية (بديل الباحث في الفيديو)، يطبّق مسار الاستجابة خلال 7 أيام ويحترم مبدأ عدم الإضرار.",
+          flow: "يرصد الاحتياج الميداني ← يسلّم أولويات الفرز إلى DATA-03 وUX-02.",
+          tools: "قوائم أولويات الاستجابة + تقارير الفجوات + مسار 7 أيام",
+          gate: "يقف عند الحالات الحرجة أو تعارض الاستحقاق أو أي قرار يتعلق بالنازحين."
+        },
+        {
+          id: "QA-06",
+          code: "QA-06",
+          name: "الجودة والتدقيق والتدريب",
+          short: "الجودة",
+          color: 0x60a5fa,
+          hex: "#60a5fa",
+          pos: [0, 0, 5.4],
+          summary: "يراجع كل مخرج قبل وصوله للنازحين أو المانحين (بديل المدير الفني)، ويدير الشكاوى وقوائم التحقق والتدريب.",
+          flow: "يراجع مخرجات UX-02 وDATA-03 ← يسلّم شهادة جاهزية إلى OPS-01 والمؤسس.",
+          tools: "فحوص GitHub Actions (HTML/JS/CSS) + قوائم تحقق الجودة",
+          gate: "يرفض تمرير أي تحديث يفشل في الفحص أو يخالف خصوصية الأسماء."
+        }
+      ];
+
+      const HANDOFFS = [
+        ["FIELD-05", "DATA-03"],
+        ["DATA-03", "QA-06"],
+        ["FIELD-05", "UX-02"],
+        ["UX-02", "QA-06"],
+        ["DATA-03", "REV-04"],
+        ["QA-06", "OPS-01"],
+        ["REV-04", "GATE"],
+        ["OPS-01", "GATE"],
+        ["QA-06", "GATE"],
+        ["DATA-03", "GATE"]
+      ];
+
+      const SIM_STEPS = [
+        { from: "FIELD-05", to: "DATA-03", msg: "1/5 رصد طلب جديد ← فحص عدم التكرار وحفظه برقم مرجعي مشفّر (محاكاة)" },
+        { from: "DATA-03", to: "QA-06", msg: "2/5 تدقيق البيانات وخصوصية الاسم وعدم النشر إلا بموافقة صريحة" },
+        { from: "QA-06", to: "GATE", msg: "3/5 رفع ملخص جاهز إلى بوابة موافقة المؤسس لاتخاذ القرار" },
+        { from: "GATE", to: "OPS-01", msg: "4/5 موافقة المؤسس ← تحويل الأمر إلى العمليات لمتابعة التنفيذ" },
+        { from: "OPS-01", to: "REV-04", msg: "5/5 تحديث مؤشرات الشفافية وتقارير المانحين دون كشف أي بيانات شخصية" }
+      ];
+
+      // Build UI chips
+      const deptBar = document.getElementById("deptBar");
+      const infoDrawer = document.getElementById("infoDrawer");
+      const dCode = document.getElementById("dCode");
+      const dTitle = document.getElementById("dTitle");
+      const dSummary = document.getElementById("dSummary");
+      const dFlow = document.getElementById("dFlow");
+      const dTools = document.getElementById("dTools");
+      const dGate = document.getElementById("dGate");
+      const dClose = document.getElementById("dClose");
+      const simBanner = document.getElementById("simBanner");
+      const btnSim = document.getElementById("btnSim");
+      const btnRotate = document.getElementById("btnRotate");
+      const btnReset = document.getElementById("btnReset");
+
+      let selectedId = null;
+      let autoRotate = !reducedMotion;
+      let simActive = false;
+      let simTimer = null;
+
+      function createChip(dept) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "chip";
+        b.dataset.id = dept.id;
+        b.innerHTML = `<span class="dot" style="background:${dept.hex};box-shadow:0 0 8px ${dept.hex}"></span><span>${dept.short}</span>`;
+        b.addEventListener("click", () => selectDept(dept.id));
+        deptBar.appendChild(b);
+      }
+      DEPARTMENTS.forEach(createChip);
+
+      function updateChipState() {
+        deptBar.querySelectorAll(".chip").forEach((c) => {
+          c.classList.toggle("active", c.dataset.id === selectedId);
+        });
+      }
+
+      // Three.js Setup
+      const container = document.getElementById("scene-wrap");
+      const scene = new THREE.Scene();
+      scene.fog = new THREE.FogExp2(0x070b14, 0.032);
+
+      const camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.1, 100);
+      const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      container.appendChild(renderer.domElement);
+
+      // Lights (Broncolor-inspired soft warm key + cool rim)
+      const ambient = new THREE.AmbientLight(0xdbeafe, 0.58);
+      scene.add(ambient);
+
+      const keyLight = new THREE.PointLight(0xf6cf86, 2.2, 34);
+      keyLight.position.set(0, 9.5, 4);
+      scene.add(keyLight);
+
+      const rimLight = new THREE.PointLight(0x38bdf8, 1.35, 30);
+      rimLight.position.set(-9, 6, -8);
+      scene.add(rimLight);
+
+      const backLight = new THREE.PointLight(0x34d399, 0.9, 26);
+      backLight.position.set(9, 4, 7);
+      scene.add(backLight);
+
+      // Floor grid & platform
+      const floorGeo = new THREE.CylinderGeometry(8.6, 9.2, 0.36, 48);
+      const floorMat = new THREE.MeshStandardMaterial({
+        color: 0x0f172a,
+        metalness: 0.45,
+        roughness: 0.52
+      });
+      const floor = new THREE.Mesh(floorGeo, floorMat);
+      floor.position.y = -0.22;
+      scene.add(floor);
+
+      const ringGeo = new THREE.RingGeometry(8.35, 8.55, 64);
+      const ringMat = new THREE.MeshBasicMaterial({ color: 0xd9a94e, side: THREE.DoubleSide, transparent: true, opacity: 0.6 });
+      const outerRing = new THREE.Mesh(ringGeo, ringMat);
+      outerRing.rotation.x = -Math.PI / 2;
+      outerRing.position.y = 0.01;
+      scene.add(outerRing);
+
+      const innerRingGeo = new THREE.RingGeometry(2.15, 2.28, 48);
+      const innerRing = new THREE.Mesh(
+        innerRingGeo,
+        new THREE.MeshBasicMaterial({ color: 0xf2cf84, side: THREE.DoubleSide, transparent: true, opacity: 0.5 })
+      );
+      innerRing.rotation.x = -Math.PI / 2;
+      innerRing.position.y = 0.01;
+      scene.add(innerRing);
+
+      const grid = new THREE.GridHelper(16, 16, 0x334155, 0x1e293b);
+      grid.position.y = -0.02;
+      scene.add(grid);
+
+      // Helper: crisp canvas label sprite (Arabic RTL)
+      function makeLabelSprite(title, sub, accentHex) {
+        const c = document.createElement("canvas");
+        c.width = 512;
+        c.height = 148;
+        const ctx = c.getContext("2d");
+
+        ctx.fillStyle = "rgba(8, 14, 26, 0.88)";
+        ctx.strokeStyle = accentHex;
+        ctx.lineWidth = 5;
+        roundRect(ctx, 12, 12, c.width - 24, c.height - 24, 26);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillStyle = accentHex;
+        ctx.font = "700 28px system-ui, sans-serif";
+        ctx.fillText(title, c.width / 2, 56);
+
+        ctx.fillStyle = "#e2e8f0";
+        ctx.font = "600 24px system-ui, sans-serif";
+        ctx.fillText(sub, c.width / 2, 100);
+
+        const tex = new THREE.CanvasTexture(c);
+        const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
+        const sprite = new THREE.Sprite(mat);
+        sprite.scale.set(2.9, 0.84, 1);
+        return sprite;
+      }
+
+      function roundRect(ctx, x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.lineTo(x + w - r, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+        ctx.lineTo(x + w, y + h - r);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+        ctx.lineTo(x + r, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+        ctx.lineTo(x, y + r);
+        ctx.quadraticCurveTo(x, y, x + r, y);
+        ctx.closePath();
+      }
+
+      // Build Department Desks & Central Approval Dome
+      const deptMap = {};
+      const pickables = [];
+      const agentNodes = [];
+
+      DEPARTMENTS.forEach((d) => {
+        const group = new THREE.Group();
+        group.position.set(d.pos[0], d.pos[1], d.pos[2]);
+
+        if (d.isCenter) {
+          // Central Founder Approval Gate
+          const base = new THREE.Mesh(
+            new THREE.CylinderGeometry(1.55, 1.75, 0.42, 32),
+            new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.7, roughness: 0.3 })
+          );
+          base.position.y = 0.21;
+          group.add(base);
+
+          const pillar = new THREE.Mesh(
+            new THREE.OctahedronGeometry(0.75, 1),
+            new THREE.MeshStandardMaterial({
+              color: 0xf2cf84,
+              emissive: 0x854d0e,
+              emissiveIntensity: 0.65,
+              metalness: 0.8,
+              roughness: 0.2
+            })
+          );
+          pillar.position.y = 1.65;
+          group.add(pillar);
+
+          const halo = new THREE.Mesh(
+            new THREE.TorusGeometry(1.3, 0.045, 16, 48),
+            new THREE.MeshBasicMaterial({ color: 0xf2cf84, transparent: true, opacity: 0.72 })
+          );
+          halo.rotation.x = Math.PI / 2;
+          halo.position.y = 1.65;
+          group.add(halo);
+
+          const dome = new THREE.Mesh(
+            new THREE.IcosahedronGeometry(1.9, 1),
+            new THREE.MeshBasicMaterial({ color: 0xd9a94e, wireframe: true, transparent: true, opacity: 0.22 })
+          );
+          dome.position.y = 1.5;
+          group.add(dome);
+
+          const label = makeLabelSprite("بوابة المؤسس", "قرار الموافقة النهائي", d.hex);
+          label.position.set(0, 3.3, 0);
+          group.add(label);
+
+          d.core = pillar;
+          d.halo = halo;
+          d.dome = dome;
+          pickables.push(base, pillar);
+        } else {
+          // Department workstation
+          const desk = new THREE.Mesh(
+            new THREE.BoxGeometry(1.9, 0.14, 1.15),
+            new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.5, roughness: 0.38 })
+          );
+          desk.position.y = 0.78;
+          group.add(desk);
+
+          const legL = new THREE.Mesh(
+            new THREE.BoxGeometry(0.12, 0.78, 0.95),
+            new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.6, roughness: 0.5 })
+          );
+          legL.position.set(-0.82, 0.39, 0);
+          group.add(legL);
+
+          const legR = legL.clone();
+          legR.position.x = 0.82;
+          group.add(legR);
+
+          // Glowing holographic screen facing center
+          const screen = new THREE.Mesh(
+            new THREE.BoxGeometry(1.3, 0.68, 0.06),
+            new THREE.MeshStandardMaterial({
+              color: d.color,
+              emissive: d.color,
+              emissiveIntensity: 0.38,
+              transparent: true,
+              opacity: 0.9
+            })
+          );
+          screen.position.set(0, 1.25, 0);
+          group.add(screen);
+
+          // Stylized digital agent orb
+          const agent = new THREE.Mesh(
+            new THREE.SphereGeometry(0.28, 20, 20),
+            new THREE.MeshStandardMaterial({
+              color: d.color,
+              emissive: d.color,
+              emissiveIntensity: 0.55,
+              metalness: 0.35,
+              roughness: 0.25
+            })
+          );
+          agent.position.set(0, 1.9, 0);
+          group.add(agent);
+
+          // Floor glow pad
+          const pad = new THREE.Mesh(
+            new THREE.RingGeometry(1.15, 1.32, 32),
+            new THREE.MeshBasicMaterial({ color: d.color, side: THREE.DoubleSide, transparent: true, opacity: 0.55 })
+          );
+          pad.rotation.x = -Math.PI / 2;
+          pad.position.y = 0.02;
+          group.add(pad);
+
+          const label = makeLabelSprite(d.code, d.short, d.hex);
+          label.position.set(0, 2.75, 0);
+          group.add(label);
+
+          group.lookAt(0, 0, 0);
+          d.pad = pad;
+          d.screen = screen;
+          d.agent = agent;
+          agentNodes.push({ agent, baseY: 1.9, phase: Math.random() * Math.PI * 2 });
+          pickables.push(desk, screen, agent);
+        }
+
+        [...group.children].forEach((child) => { child.userData.deptId = d.id; });
+        d.group = group;
+        deptMap[d.id] = d;
+        scene.add(group);
+      });
+
+      // Handoff Curved Conduits + Animated Pulses
+      const pulses = [];
+      function buildCurve(fromId, toId) {
+        const a = new THREE.Vector3(...deptMap[fromId].pos).setY(0.85);
+        const b = new THREE.Vector3(...deptMap[toId].pos).setY(0.85);
+        const mid = a.clone().lerp(b, 0.5);
+        mid.y = fromId === "GATE" || toId === "GATE" ? 2.15 : 1.45;
+        return new THREE.QuadraticBezierCurve3(a, mid, b);
+      }
+
+      HANDOFFS.forEach(([fId, tId], idx) => {
+        const curve = buildCurve(fId, tId);
+        const geo = new THREE.TubeGeometry(curve, 24, 0.026, 8, false);
+        const mat = new THREE.MeshBasicMaterial({
+          color: deptMap[fId].color,
+          transparent: true,
+          opacity: 0.34
+        });
+        scene.add(new THREE.Mesh(geo, mat));
+
+        const orb = new THREE.Mesh(
+          new THREE.SphereGeometry(0.11, 12, 12),
+          new THREE.MeshBasicMaterial({ color: deptMap[fId].color })
+        );
+        scene.add(orb);
+        pulses.push({
+          orb,
+          curve,
+          t: (idx * 0.17) % 1,
+          speed: 0.22 + (idx % 3) * 0.05
+        });
+      });
+
+      // Special simulation pulse orb
+      const simOrb = new THREE.Mesh(
+        new THREE.SphereGeometry(0.22, 16, 16),
+        new THREE.MeshBasicMaterial({ color: 0xfef08a })
+      );
+      simOrb.visible = false;
+      scene.add(simOrb);
+
+      // 3D Curved Portrait Advertising Billboards Arc (3:4, matching Jusoor 3D Office theme)
+      const billboardGroup = new THREE.Group();
+      billboardGroup.position.set(0, 3.6, -7.8);
+
+      function makeBillboardTexture(badge, title, subtitle, accentHex, glowRgba) {
+        const c = document.createElement("canvas");
+        c.width = 480;
+        c.height = 640; // exact 3:4 portrait ratio
+        const ctx = c.getContext("2d");
+
+        const grad = ctx.createLinearGradient(0, 0, 0, c.height);
+        grad.addColorStop(0, "rgba(17, 27, 48, 0.94)");
+        grad.addColorStop(0.55, "rgba(9, 15, 29, 0.96)");
+        grad.addColorStop(1, "rgba(7, 11, 20, 0.98)");
+        ctx.fillStyle = grad;
+        roundRect(ctx, 14, 14, c.width - 28, c.height - 28, 34);
+        ctx.fill();
+
+        const rim = ctx.createRadialGradient(c.width / 2, 130, 10, c.width / 2, 130, 260);
+        rim.addColorStop(0, glowRgba);
+        rim.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = rim;
+        ctx.fillRect(14, 14, c.width - 28, c.height - 28);
+
+        ctx.strokeStyle = accentHex;
+        ctx.lineWidth = 6;
+        roundRect(ctx, 14, 14, c.width - 28, c.height - 28, 34);
+        ctx.stroke();
+
+        ctx.strokeStyle = "rgba(255,255,255,0.14)";
+        ctx.lineWidth = 2;
+        roundRect(ctx, 28, 28, c.width - 56, c.height - 56, 26);
+        ctx.stroke();
+
+        // Top badge
+        ctx.fillStyle = "rgba(217, 169, 78, 0.18)";
+        roundRect(ctx, 120, 62, 240, 48, 24);
+        ctx.fill();
+        ctx.strokeStyle = accentHex;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillStyle = accentHex;
+        ctx.font = "800 22px system-ui, sans-serif";
+        ctx.fillText(badge, c.width / 2, 86);
+
+        // Center holographic emblem
+        ctx.beginPath();
+        ctx.arc(c.width / 2, 250, 74, 0, Math.PI * 2);
+        ctx.strokeStyle = accentHex;
+        ctx.lineWidth = 3;
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(c.width / 2, 250, 52, 0, Math.PI * 2);
+        ctx.fillStyle = glowRgba;
+        ctx.fill();
+
+        ctx.fillStyle = "#f8fafc";
+        ctx.font = "800 30px system-ui, sans-serif";
+        ctx.fillText("جسور", c.width / 2, 250);
+
+        // Title & Subtitle
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "800 30px system-ui, sans-serif";
+        ctx.fillText(title, c.width / 2, 410);
+
+        ctx.fillStyle = "#cbd5e1";
+        ctx.font = "600 22px system-ui, sans-serif";
+        ctx.fillText(subtitle, c.width / 2, 468);
+
+        // Bottom luminous status bar
+        ctx.fillStyle = accentHex;
+        roundRect(ctx, 130, 540, 220, 8, 4);
+        ctx.fill();
+
+        return new THREE.CanvasTexture(c);
+      }
+
+      const billboardSpecs = [
+        {
+          x: -3.25, y: -0.1, z: 0.9, ry: 0.34, s: 0.88,
+          badge: "قيد التخصيص",
+          title: "مساحة عرض ١",
+          subtitle: "بموافقة صاحبها فقط",
+          hex: "#38bdf8",
+          glow: "rgba(56, 189, 248, 0.22)"
+        },
+        {
+          x: 0, y: 0.25, z: 0, ry: 0, s: 1.06,
+          badge: "اللوحة المركزية",
+          title: "كل مشاركة تصنع أثراً",
+          subtitle: "هوية جسور — القوس ثلاثي الأبعاد",
+          hex: "#f2cf84",
+          glow: "rgba(242, 207, 132, 0.28)"
+        },
+        {
+          x: 3.25, y: -0.1, z: 0.9, ry: -0.34, s: 0.88,
+          badge: "قيد التخصيص",
+          title: "مساحة عرض ٣",
+          subtitle: "بدون بيانات شخصية عامة",
+          hex: "#34d399",
+          glow: "rgba(52, 211, 153, 0.22)"
+        }
+      ];
+
+      billboardSpecs.forEach((b) => {
+        const tex = makeBillboardTexture(b.badge, b.title, b.subtitle, b.hex, b.glow);
+        const panel = new THREE.Mesh(
+          new THREE.PlaneGeometry(2.55, 3.4), // 3:4 portrait aspect ratio
+          new THREE.MeshBasicMaterial({ map: tex, transparent: true, side: THREE.DoubleSide })
+        );
+        panel.position.set(b.x, b.y, b.z);
+        panel.rotation.y = b.ry;
+        panel.scale.setScalar(b.s);
+        billboardGroup.add(panel);
+      });
+
+      scene.add(billboardGroup);
+
+      // Background ambient particles
+      const pCount = 90;
+      const pGeo = new THREE.BufferGeometry();
+      const pPos = new Float32Array(pCount * 3);
+      for (let i = 0; i < pCount; i++) {
+        pPos[i * 3] = (Math.random() - 0.5) * 28;
+        pPos[i * 3 + 1] = Math.random() * 11 + 0.5;
+        pPos[i * 3 + 2] = (Math.random() - 0.5) * 28;
+      }
+      pGeo.setAttribute("position", new THREE.BufferAttribute(pPos, 3));
+      const pMat = new THREE.PointsMaterial({ color: 0xf2cf84, size: 0.09, transparent: true, opacity: 0.55 });
+      scene.add(new THREE.Points(pGeo, pMat));
+
+      // Camera Orbit Controls (smooth touch + mouse drag)
+      let camTheta = 0.42;
+      let camPhi = 0.96;
+      let camDist = 17.5;
+      const targetPos = new THREE.Vector3(0, 0.8, 0);
+      const desiredTarget = new THREE.Vector3(0, 0.8, 0);
+
+      let dragging = false;
+      let lastX = 0;
+      let lastY = 0;
+      let dragMoved = 0;
+
+      function updateCamera() {
+        const clampedPhi = Math.max(0.38, Math.min(1.38, camPhi));
+        camPhi = clampedPhi;
+        camDist = Math.max(8.5, Math.min(24, camDist));
+        targetPos.lerp(desiredTarget, 0.08);
+
+        camera.position.x = targetPos.x + camDist * Math.sin(camPhi) * Math.sin(camTheta);
+        camera.position.y = targetPos.y + camDist * Math.cos(camPhi);
+        camera.position.z = targetPos.z + camDist * Math.sin(camPhi) * Math.cos(camTheta);
+        camera.lookAt(targetPos);
+      }
+
+      container.addEventListener("pointerdown", (e) => {
+        dragging = true;
+        lastX = e.clientX;
+        lastY = e.clientY;
+        dragMoved = 0;
+      });
+
+      window.addEventListener("pointermove", (e) => {
+        if (!dragging) return;
+        const dx = e.clientX - lastX;
+        const dy = e.clientY - lastY;
+        dragMoved += Math.abs(dx) + Math.abs(dy);
+        lastX = e.clientX;
+        lastY = e.clientY;
+        camTheta -= dx * 0.007;
+        camPhi -= dy * 0.006;
+      });
+
+      window.addEventListener("pointerup", (e) => {
+        if (!dragging) return;
+        dragging = false;
+        if (dragMoved < 6) {
+          handleTap(e.clientX, e.clientY);
+        }
+      });
+
+      container.addEventListener("wheel", (e) => {
+        e.preventDefault();
+        camDist += e.deltaY * 0.01;
+      }, { passive: false });
+
+      // Raycasting
+      const raycaster = new THREE.Raycaster();
+      const pointer = new THREE.Vector2();
+      function handleTap(clientX, clientY) {
+        pointer.x = (clientX / window.innerWidth) * 2 - 1;
+        pointer.y = -(clientY / window.innerHeight) * 2 + 1;
+        raycaster.setFromCamera(pointer, camera);
+        const hits = raycaster.intersectObjects(pickables, false);
+        if (hits.length > 0 && hits[0].object.userData.deptId) {
+          selectDept(hits[0].object.userData.deptId);
+        }
+      }
+
+      function selectDept(id) {
+        const d = deptMap[id];
+        if (!d) return;
+        selectedId = id;
+        updateChipState();
+
+        dCode.textContent = d.code;
+        dCode.style.color = d.hex;
+        dCode.style.borderColor = d.hex;
+        dTitle.textContent = d.name;
+        dSummary.textContent = d.summary;
+        dFlow.textContent = d.flow;
+        dTools.textContent = d.tools;
+        dGate.textContent = d.gate;
+        infoDrawer.classList.add("open");
+
+        desiredTarget.set(d.pos[0] * 0.55, 1.0, d.pos[2] * 0.55);
+        camDist = d.isCenter ? 13.5 : 14.2;
+
+        // Highlight selected pad
+        DEPARTMENTS.forEach((item) => {
+          if (item.pad) {
+            item.pad.material.opacity = item.id === id ? 0.95 : 0.35;
+          }
+        });
+      }
+
+      dClose.addEventListener("click", () => {
+        infoDrawer.classList.remove("open");
+        selectedId = null;
+        updateChipState();
+        desiredTarget.set(0, 0.8, 0);
+        DEPARTMENTS.forEach((item) => {
+          if (item.pad) item.pad.material.opacity = 0.55;
+        });
+      });
+
+      btnRotate.addEventListener("click", () => {
+        autoRotate = !autoRotate;
+        btnRotate.textContent = autoRotate ? "إيقاف الدوران" : "تشغيل الدوران";
+      });
+      if (!autoRotate) btnRotate.textContent = "تشغيل الدوران";
+
+      btnReset.addEventListener("click", () => {
+        selectedId = null;
+        updateChipState();
+        infoDrawer.classList.remove("open");
+        desiredTarget.set(0, 0.8, 0);
+        camDist = window.innerWidth < 600 ? 20.5 : 17.5;
+        camPhi = 0.96;
+        DEPARTMENTS.forEach((item) => {
+          if (item.pad) item.pad.material.opacity = 0.55;
+        });
+      });
+
+      // Simulation sequence
+      let simStepIdx = 0;
+      let simStepProgress = 0;
+      let simCurve = null;
+
+      function startSimulation() {
+        if (simActive) return;
+        simActive = true;
+        simStepIdx = 0;
+        simStepProgress = 0;
+        btnSim.disabled = true;
+        btnSim.textContent = "جاري المحاكاة...";
+        simOrb.visible = true;
+        simBanner.classList.add("show");
+        applySimStep();
+      }
+
+      function applySimStep() {
+        const s = SIM_STEPS[simStepIdx];
+        simCurve = buildCurve(s.from, s.to);
+        simBanner.textContent = s.msg;
+        selectDept(s.to);
+      }
+
+      btnSim.addEventListener("click", startSimulation);
+
+      // Adjust initial distance for narrow Android portrait screens
+      if (window.innerWidth < 600) {
+        camDist = 20.5;
+      }
+
+      window.addEventListener("resize", () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      // Animation loop
+      const clock = new THREE.Clock();
+      function animate() {
+        requestAnimationFrame(animate);
+        const dt = Math.min(clock.getDelta(), 0.05);
+        const elapsed = clock.elapsedTime;
+
+        if (autoRotate && !dragging) {
+          camTheta += dt * 0.12;
+        }
+
+        const gate = deptMap["GATE"];
+        if (gate && gate.core) {
+          gate.core.rotation.y += dt * (reducedMotion ? 0.15 : 0.7);
+          gate.halo.rotation.z -= dt * (reducedMotion ? 0.1 : 0.45);
+          gate.dome.rotation.y += dt * (reducedMotion ? 0.04 : 0.16);
+        }
+
+        agentNodes.forEach((n) => {
+          n.agent.position.y = n.baseY + (reducedMotion ? 0 : Math.sin(elapsed * 2.1 + n.phase) * 0.12);
+        });
+
+        if (!reducedMotion) {
+          pulses.forEach((p) => {
+            p.t = (p.t + dt * p.speed) % 1;
+            p.orb.position.copy(p.curve.getPointAt(p.t));
+          });
+        }
+
+        if (simActive && simCurve) {
+          simStepProgress += dt * 0.48;
+          if (simStepProgress >= 1) {
+            simStepProgress = 0;
+            simStepIdx += 1;
+            if (simStepIdx >= SIM_STEPS.length) {
+              simActive = false;
+              simOrb.visible = false;
+              btnSim.disabled = false;
+              btnSim.textContent = "محاكاة طلب";
+              simBanner.textContent = "اكتملت المحاكاة: تم التحقق من التسليم بين الأقسام تحت إشراف بوابة المؤسس.";
+              if (simTimer) clearTimeout(simTimer);
+              simTimer = setTimeout(() => simBanner.classList.remove("show"), 4500);
+            } else {
+              applySimStep();
+            }
+          } else {
+            simOrb.position.copy(simCurve.getPointAt(simStepProgress));
+          }
+        }
+
+        updateCamera();
+        renderer.render(scene, camera);
+      }
+
+      animate();
+    })();
+  </script>
+</body>
+</html>
