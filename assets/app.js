@@ -73,6 +73,8 @@
     }
 
     document.addEventListener('DOMContentLoaded', () => {
+      // Render the default card immediately; do not wait for navigation or data updates.
+      renderDisplacedTicker();
       document.getElementById('tickerPrev')?.addEventListener('click', () => moveTickerPage(-1));
       document.getElementById('tickerNext')?.addEventListener('click', () => moveTickerPage(1));
       if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
