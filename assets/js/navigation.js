@@ -56,6 +56,20 @@ document.addEventListener('keydown', event => {
 });
 
 document.addEventListener('DOMContentLoaded', () => {
+  // The embedded office is the primary visual navigation surface.
+  const officeFrame = document.querySelector('#jusoor-3d-stage iframe');
+  window.addEventListener('message', event => {
+    if (event.origin !== window.location.origin || event.source !== officeFrame?.contentWindow) return;
+    const message = event.data;
+    if (!message || message.type !== 'JUSOOR_NAVIGATE') return;
+    if (['register', 'registry', 'admin'].includes(message.tab)) switchTab(message.tab);
+  });
+
+  // Keep a usable, conventional navigation fallback when WebGL is unavailable.
+  const probe = document.createElement('canvas');
+  const hasWebGL = Boolean(probe.getContext('webgl') || probe.getContext('experimental-webgl'));
+  if (!hasWebGL) document.body.classList.add('jusoor-no-3d');
+
   const initialTab = document.body.dataset.activeSection || 'register';
   document.querySelectorAll('.view').forEach(view => {
     view.setAttribute('aria-hidden', String(view.id !== 'view-' + initialTab));
