@@ -261,3 +261,8 @@ footer {
     transition-duration: .01ms !important;
   }
 }
+
+/* When the runtime selects the low-resource mode, remove the empty 3D frame layer too. */
+body.jusoor-lite-mode #jusoor-3d-stage {
+  display: none !important;
+}
