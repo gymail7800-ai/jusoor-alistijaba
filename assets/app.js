@@ -156,8 +156,17 @@
       document.getElementById('regFeedbackBox').className = 'hidden';
     }
 
+    let beneficiarySubmitInFlight = false;
     async function submitBeneficiary(e) {
       e.preventDefault();
+      if (beneficiarySubmitInFlight) return;
+      beneficiarySubmitInFlight = true;
+      const form = e.currentTarget || e.target;
+      const submitButton = form?.querySelector('button[type="submit"], input[type="submit"]');
+      const originalButtonText = submitButton ? (submitButton.textContent || submitButton.value) : '';
+      if (submitButton) { submitButton.disabled = true; submitButton.setAttribute('aria-busy', 'true'); if (submitButton.tagName === 'INPUT') submitButton.value = 'جارٍ حفظ التسجيل…'; else submitButton.textContent = 'جارٍ حفظ التسجيل…'; }
+      showRegFeedback('جارٍ التحقق من البيانات وفحص التشابه ثم حفظ التسجيل. يرجى عدم إعادة الإرسال.', true);
+      try {
       const head_name = document.getElementById('regFullName').value.trim();
       const governorate = document.getElementById('regGovernorate').value;
       const district = document.getElementById('regDistrict').value.trim();
@@ -234,6 +243,12 @@
         (sim.isSimilar ? 'تم تحويل الحالة لمراجعة التشابه.' : ''),
         true
       );
+      } catch (err) {
+        showRegFeedback('تعذر إكمال التسجيل. لم يتم تأكيد الحفظ؛ راجع الاتصال وحاول مجدداً. ' + (err?.message || ''), false);
+      } finally {
+        beneficiarySubmitInFlight = false;
+        if (submitButton) { submitButton.disabled = false; submitButton.removeAttribute('aria-busy'); if (submitButton.tagName === 'INPUT') submitButton.value = originalButtonText; else submitButton.textContent = originalButtonText; }
+      }
     }
 
     function initMap() {
@@ -278,9 +293,13 @@
       }
 
       const box = document.getElementById('registryListBox');
+      const countEl = document.getElementById('registryResultCount');
+      if (countEl) countEl.textContent = items.length
+        ? 'عدد النتائج المطابقة: ' + items.length + (items.length > 100 ? ' — يعرض أول 100 سجل.' : '')
+        : 'لا توجد نتائج مطابقة. جرّب تعديل البحث أو المرشحات.';
       if (!box) return;
       if (!items.length) {
-        box.innerHTML = '<div class="p-6 text-center text-xs text-slate-500">لا توجد نتائج مطابقة للبحث الحالي.</div>';
+        box.innerHTML = '<div class="p-6 text-center text-xs text-slate-500">لا توجد نتائج مطابقة للبحث الحالي. جرّب تغيير كلمة البحث أو المرشحات.</div>';
         return;
       }
       box.innerHTML = items.slice(0, 100).map(b => `

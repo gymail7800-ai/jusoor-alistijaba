@@ -132,7 +132,7 @@
           </div>
         </aside>
         <div id="similarityAlertBox" class="hidden mb-4 p-3.5 rounded-xl text-xs font-bold border"></div>
-        <div id="regFeedbackBox" class="hidden mb-4 p-3.5 rounded-xl text-xs font-bold border"></div>
+        <div id="regFeedbackBox" class="hidden mb-4 p-3.5 rounded-xl text-xs font-bold border" role="status" aria-live="polite" aria-atomic="true"></div>
 
         <form id="displacedRegForm" onsubmit="submitBeneficiary(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           <div class="sm:col-span-2 lg:col-span-1">
@@ -264,6 +264,7 @@
           </select>
         </div>
 
+        <p id="registryResultCount" class="text-xs font-bold text-slate-600" role="status" aria-live="polite">يعرض السجل النتائج المتاحة.</p>
         <div id="displacedMap"></div>
         <div id="registryListBox" class="space-y-2.5"></div>
       </div>
