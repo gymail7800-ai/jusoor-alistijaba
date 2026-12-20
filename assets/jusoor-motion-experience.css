@@ -403,7 +403,7 @@ body.jusoor-hybrid-experience:not(.jusoor-no-3d):not(.jusoor-lite-mode)>#mainCon
 #jusoorOpsHud button {
   min-height:43px;padding:9px 15px;border:1px solid rgba(148,163,184,.22);
   border-radius:13px;background:rgba(15,31,51,.9);color:#eaf4ff;
-  font:800 12px/1.2 inherit;white-space:nowrap;cursor:pointer;
+  font-family:inherit;font-size:12px;font-weight:800;line-height:1.2;white-space:nowrap;cursor:pointer;
   transition:transform .2s ease,border-color .2s ease,background .2s ease;
 }
 #jusoorOpsHud button:hover,#jusoorOpsHud button:focus-visible {
