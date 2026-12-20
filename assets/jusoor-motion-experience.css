@@ -1,0 +1,229 @@
+/* Jusoor Motion Office — unified public application identity
+   Visual-only layer: preserves application markup, data, privacy, auth and workflows. */
+:root {
+  --jm-bg:#070b14; --jm-panel:rgba(10,18,32,.84); --jm-panel-strong:rgba(12,21,37,.96);
+  --jm-line:rgba(217,169,78,.25); --jm-line-soft:rgba(148,163,184,.16);
+  --jm-gold:#d9a94e; --jm-gold-light:#f2cf84; --jm-blue:#38bdf8; --jm-green:#34d399;
+  --jm-text:#f8fafc; --jm-soft:#cbd5e1; --jm-muted:#94a3b8;
+  --jm-radius:20px; --jm-shadow:0 18px 46px rgba(0,0,0,.34);
+}
+html { background:#070b14!important; color-scheme:dark; scroll-behavior:smooth; }
+body.jusoor-hybrid-experience {
+  isolation:isolate; min-height:100vh; overflow-x:clip;
+  color:var(--jm-text)!important;
+  background:
+    radial-gradient(ellipse at 50% -12%,rgba(217,169,78,.12),transparent 42%),
+    linear-gradient(180deg,#0a1221 0%,#070b14 48%,#05080f 100%)!important;
+  font-family:"IBM Plex Sans Arabic","Tajawal",system-ui,sans-serif!important;
+}
+body.jusoor-hybrid-experience::before {
+  content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.28;
+  background-image:linear-gradient(rgba(148,163,184,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(148,163,184,.045) 1px,transparent 1px);
+  background-size:46px 46px;mask-image:linear-gradient(to bottom,black,transparent 86%);
+}
+#jusoor-3d-stage { position:fixed!important;inset:0!important;z-index:-1!important;display:block!important;overflow:hidden;pointer-events:none!important;background:#070b14; }
+#jusoor-3d-stage::after { content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(5,9,17,.34),rgba(5,9,17,.58) 48%,#070b14 100%); }
+#jusoor-3d-stage iframe { width:100%;height:100%;border:0;opacity:.42;pointer-events:none;filter:saturate(.9); }
+body.jusoor-hybrid-experience>header,
+body.jusoor-hybrid-experience>main,
+body.jusoor-hybrid-experience>footer,
+body.jusoor-hybrid-experience>#displacedTickerSection { position:relative;z-index:1; }
+body.jusoor-hybrid-experience>header {
+  position:sticky;top:0;z-index:50;
+  background:rgba(7,11,20,.84)!important;border:0!important;border-bottom:1px solid var(--jm-line)!important;
+  box-shadow:0 12px 36px rgba(0,0,0,.24)!important;
+  backdrop-filter:blur(22px) saturate(145%)!important;-webkit-backdrop-filter:blur(22px) saturate(145%)!important;
+}
+body.jusoor-hybrid-experience>header>.max-w-6xl:first-child { min-height:72px;padding-top:12px;padding-bottom:12px; }
+body.jusoor-hybrid-experience header .jusoor-brand-mark {
+  border:1px solid rgba(242,207,132,.55)!important;box-shadow:0 0 24px rgba(217,169,78,.18)!important;
+}
+body.jusoor-hybrid-experience header h1 { color:var(--jm-gold-light)!important;font-weight:800; }
+body.jusoor-hybrid-experience header p { color:var(--jm-muted)!important; }
+body.jusoor-hybrid-experience header nav {
+  display:flex;flex-wrap:nowrap;gap:8px;max-width:1160px;
+  overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;padding-bottom:12px;
+}
+body.jusoor-hybrid-experience header nav::-webkit-scrollbar { display:none; }
+body.jusoor-hybrid-experience .tab-btn {
+  flex:0 0 auto;min-height:44px;padding:10px 17px!important;border-radius:13px!important;
+  border:1px solid var(--jm-line-soft)!important;background:rgba(15,25,43,.78)!important;
+  color:var(--jm-soft)!important;font-weight:800!important;white-space:nowrap;
+}
+body.jusoor-hybrid-experience .tab-btn[aria-selected="true"],
+body.jusoor-hybrid-experience .tab-btn[aria-pressed="true"],
+body.jusoor-hybrid-experience .tab-btn.bg-emerald-600 {
+  color:#111827!important;background:linear-gradient(135deg,#b8842e,#f2cf84)!important;
+  border-color:rgba(255,230,173,.75)!important;box-shadow:0 7px 24px rgba(217,169,78,.2)!important;
+}
+body.jusoor-hybrid-experience #themeToggleBtn,
+body.jusoor-hybrid-experience #netStatusBadge,
+body.jusoor-hybrid-experience #offlineQueueBadge { border:1px solid var(--jm-line-soft)!important;background:rgba(13,22,38,.86)!important;color:var(--jm-soft)!important; }
+body.jusoor-hybrid-experience #syncQueueBtn { background:linear-gradient(135deg,#b8842e,#f2cf84)!important;color:#111827!important; }
+#displacedTickerSection { max-width:1160px;margin:18px auto 8px;padding:0 16px; }
+#displacedTickerSection .energy-dome-shell {
+  border:1px solid rgba(217,169,78,.34)!important;border-radius:24px!important;
+  background:radial-gradient(ellipse at 50% 0%,rgba(217,169,78,.14),transparent 52%),rgba(8,14,26,.84)!important;
+  box-shadow:var(--jm-shadow),inset 0 0 38px rgba(56,189,248,.045)!important;
+  backdrop-filter:blur(18px)!important;
+}
+#displacedTickerSection .energy-dome-heading h2 { color:var(--jm-gold-light)!important;text-shadow:0 0 22px rgba(217,169,78,.22)!important; }
+#displacedTickerSection .energy-dome-heading p,
+#displacedTickerSection .energy-privacy-note,
+#displacedTickerSection .energy-count { color:var(--jm-muted)!important; }
+#displacedTickerSection .energy-dome-kicker,
+#displacedTickerSection .energy-count b { color:#a7f3d0!important; }
+#displacedTickerSection .energy-dome-wall {
+  min-height:clamp(270px,36vw,410px);border-color:rgba(217,169,78,.26)!important;
+  background:radial-gradient(ellipse at 50% 8%,rgba(217,169,78,.15),transparent 55%),rgba(5,12,23,.58)!important;
+}
+#displacedTickerSection .energy-name-card { background:linear-gradient(155deg,rgba(22,35,57,.98),rgba(7,13,25,.98))!important;border-color:rgba(217,169,78,.36)!important; }
+#mainContent { width:min(1160px,100%);padding-top:clamp(18px,3vw,34px)!important;padding-bottom:64px!important;gap:18px!important; }
+#mainContent>.marib-hero {
+  position:relative;isolation:isolate;display:flex;align-items:center;min-height:clamp(360px,43vw,500px);
+  overflow:hidden;padding:clamp(26px,5vw,64px);border:1px solid rgba(217,169,78,.34)!important;border-radius:28px!important;
+  background:
+    radial-gradient(ellipse at 82% 28%,rgba(56,189,248,.14),transparent 32%),
+    radial-gradient(ellipse at 10% 100%,rgba(52,211,153,.09),transparent 36%),
+    linear-gradient(135deg,rgba(11,21,38,.95),rgba(7,12,23,.9))!important;
+  box-shadow:0 24px 65px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,255,255,.06)!important;
+}
+#mainContent>.marib-hero::before {
+  content:"";position:absolute;inset:12px;z-index:-1;border:1px solid rgba(217,169,78,.11);border-radius:20px;
+  background:linear-gradient(115deg,transparent 30%,rgba(217,169,78,.035),transparent 72%);
+}
+#mainContent>.marib-hero::after {
+  content:"✦";position:absolute;left:8%;top:12%;font-size:clamp(80px,16vw,180px);line-height:1;
+  color:rgba(217,169,78,.07);text-shadow:0 0 40px rgba(217,169,78,.12);pointer-events:none;
+}
+#mainContent>.marib-hero .marib-hero-content { max-width:720px; }
+#mainContent>.marib-hero .marib-eyebrow { border-color:rgba(217,169,78,.35);background:rgba(217,169,78,.09);color:var(--jm-gold-light); }
+#mainContent>.marib-hero .marib-live-dot { background:var(--jm-green);box-shadow:0 0 0 5px rgba(52,211,153,.13),0 0 18px rgba(52,211,153,.6); }
+#mainContent>.marib-hero h2 { color:#fff!important;font-size:clamp(2rem,5.2vw,3.65rem);line-height:1.38!important;letter-spacing:-.035em; }
+#mainContent>.marib-hero h2 em { color:var(--jm-gold-light)!important; }
+#mainContent>.marib-hero p { color:#d5dfec!important;max-width:620px; }
+#mainContent>.marib-hero .marib-hero-note { color:var(--jm-muted)!important; }
+#mainContent>.marib-hero .marib-hero-stamp { border:1px solid rgba(217,169,78,.3);background:rgba(7,13,24,.72);backdrop-filter:blur(14px); }
+#mainContent>.marib-hero .marib-hero-stamp span { color:var(--jm-gold-light); }
+#mainContent>.marib-hero .marib-hero-stamp small { color:var(--jm-soft)!important; }
+#mainContent>.marib-hero .marib-primary-btn { background:linear-gradient(135deg,#b8842e,#f2cf84)!important;color:#111827!important; }
+#mainContent>.marib-hero .marib-secondary-btn { background:rgba(255,255,255,.055)!important;color:#fff!important;border:1px solid rgba(217,169,78,.42)!important; }
+#mainContent>.marib-intro-strip { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0;background:transparent!important; }
+#mainContent>.marib-intro-strip>div {
+  min-height:82px;border:1px solid var(--jm-line)!important;border-radius:17px!important;
+  background:linear-gradient(145deg,rgba(17,28,47,.92),rgba(8,15,28,.9))!important;
+  box-shadow:0 12px 28px rgba(0,0,0,.2)!important;backdrop-filter:blur(14px);
+}
+#mainContent>.marib-intro-strip strong { color:#fff!important; }
+#mainContent>.marib-intro-strip small { color:var(--jm-muted)!important; }
+#mainContent>.marib-intro-strip .marib-mini-icon { background:rgba(217,169,78,.12)!important;border:1px solid var(--jm-line);color:var(--jm-gold-light)!important; }
+body.jusoor-hybrid-experience .view:not(.hidden) { animation:jm-panel-in .34s cubic-bezier(.2,.75,.25,1) both; }
+@keyframes jm-panel-in { from { opacity:0;transform:translateY(9px); } to { opacity:1;transform:translateY(0); } }
+body.jusoor-hybrid-experience .card,
+body.jusoor-hybrid-experience #jusoor-transparency-ledger .card,
+body.jusoor-hybrid-experience #jusoor-aid-services .card,
+body.jusoor-hybrid-experience #jusoor-relief-updates .card,
+body.jusoor-hybrid-experience #jusoor-ai-monitor .card,
+body.jusoor-hybrid-experience #jusoor-id-card-generator .card,
+body.jusoor-hybrid-experience #jusoor-ops-command .card {
+  color:var(--jm-text)!important;border:1px solid var(--jm-line)!important;border-radius:var(--jm-radius)!important;
+  background:linear-gradient(145deg,rgba(15,26,44,.92),rgba(7,14,26,.94))!important;
+  box-shadow:0 16px 38px rgba(0,0,0,.26),inset 0 1px 0 rgba(255,255,255,.045)!important;
+  backdrop-filter:blur(16px)!important;-webkit-backdrop-filter:blur(16px)!important;
+}
+body.jusoor-hybrid-experience .card h2,
+body.jusoor-hybrid-experience .card h3,
+body.jusoor-hybrid-experience .card h4 { color:#f8fafc!important; }
+body.jusoor-hybrid-experience .card p,
+body.jusoor-hybrid-experience .card label,
+body.jusoor-hybrid-experience .card .text-slate-500,
+body.jusoor-hybrid-experience .card .text-slate-600 { color:#aebbd0!important; }
+body.jusoor-hybrid-experience .card .text-slate-900,
+body.jusoor-hybrid-experience .card .text-slate-800,
+body.jusoor-hybrid-experience .card .text-slate-700 { color:#e8eef7!important; }
+body.jusoor-hybrid-experience input:not([type=checkbox]):not([type=radio]):not([type=submit]),
+body.jusoor-hybrid-experience select,
+body.jusoor-hybrid-experience textarea {
+  min-height:44px;background:rgba(4,10,19,.88)!important;color:#f8fafc!important;
+  border:1px solid rgba(148,163,184,.27)!important;border-radius:11px!important;
+}
+body.jusoor-hybrid-experience input::placeholder,
+body.jusoor-hybrid-experience textarea::placeholder { color:#8391a6!important; }
+body.jusoor-hybrid-experience input:focus-visible,
+body.jusoor-hybrid-experience select:focus-visible,
+body.jusoor-hybrid-experience textarea:focus-visible { border-color:var(--jm-gold-light)!important;box-shadow:0 0 0 3px rgba(217,169,78,.17)!important;outline:none!important; }
+body.jusoor-hybrid-experience button,
+body.jusoor-hybrid-experience a[role=button] { font-family:inherit!important; }
+body.jusoor-hybrid-experience button:focus-visible,
+body.jusoor-hybrid-experience a:focus-visible { outline:2px solid var(--jm-gold-light)!important;outline-offset:3px; }
+body.jusoor-hybrid-experience .view .card button,
+body.jusoor-hybrid-experience #jusoor-ops-command button { border-radius:11px!important; }
+#view-register .marib-form-note { border:1px solid rgba(217,169,78,.26)!important;background:rgba(217,169,78,.07)!important;color:var(--jm-soft)!important;border-radius:14px!important; }
+#view-register .marib-form-note strong { color:var(--jm-gold-light)!important; }
+#view-register .marib-form-note p { color:var(--jm-soft)!important; }
+#view-register .border-b { border-color:var(--jm-line-soft)!important; }
+#view-register .grid>.card { position:relative;overflow:hidden; }
+#view-register .grid>.card::before { content:"";position:absolute;inset:0 0 auto;height:2px;background:linear-gradient(90deg,transparent,var(--jm-gold),var(--jm-blue),transparent);opacity:.72; }
+#view-register #statTotalReg,
+#view-register #statPendingSim,
+#view-register #statOfflineQueue { color:var(--jm-gold-light)!important; }
+#view-registry #govDirectoryCards { align-items:stretch; }
+#view-registry .gov-dir-card,
+#view-registry #registryListBox>* { border:1px solid var(--jm-line-soft)!important;background:rgba(9,17,31,.82)!important;color:var(--jm-text)!important;border-radius:14px!important; }
+#view-registry #registryResultCount,
+#view-registry #registryMapStatus { color:var(--jm-muted)!important; }
+#view-registry #displacedMap { min-height:320px;border:1px solid var(--jm-line)!important;border-radius:17px!important;overflow:hidden;box-shadow:0 12px 32px rgba(0,0,0,.3); }
+#view-registry .leaflet-container { background:#0b1727!important; }
+#view-registry .leaflet-popup-content-wrapper,
+#view-registry .leaflet-popup-tip { background:#101d30!important;color:#f8fafc!important; }
+#view-registry .leaflet-control-zoom a { background:#101d30!important;color:#f2cf84!important;border-color:var(--jm-line)!important; }
+#view-admin #adminAuthCard { max-width:520px;border-color:rgba(217,169,78,.38)!important; }
+#view-admin #saasAdminShell>.card:first-child { background:rgba(6,13,25,.92)!important; }
+#view-admin .admin-tab-btn { border:1px solid transparent!important; }
+#view-admin .admin-tab-btn[aria-selected=true] { background:linear-gradient(135deg,#b8842e,#f2cf84)!important;color:#111827!important; }
+#view-admin [role=tabpanel] { min-width:0; }
+#jusoor-transparency-ledger,#jusoor-aid-services,#jusoor-relief-updates,#jusoor-ai-monitor,#jusoor-id-card-generator,#jusoor-ops-command { padding-top:12px; }
+#jusoor-transparency-ledger .bg-slate-50,
+#jusoor-transparency-ledger .bg-slate-50\/70,
+#jusoor-aid-services .bg-slate-50,
+#jusoor-relief-updates .bg-slate-50,
+#jusoor-ai-monitor .bg-slate-50,
+#jusoor-ops-command .bg-slate-50,
+#jusoor-ops-command .bg-white { background:rgba(7,14,26,.72)!important;border-color:var(--jm-line-soft)!important; }
+#jusoor-transparency-ledger .text-slate-900,
+#jusoor-aid-services .text-slate-900,
+#jusoor-relief-updates .text-slate-900,
+#jusoor-ai-monitor .text-slate-900,
+#jusoor-id-card-generator .text-slate-900,
+#jusoor-ops-command .text-slate-900 { color:#f1f5f9!important; }
+#jusoor-id-card-generator #digitalIdPreview { background:linear-gradient(145deg,#101e32,#08111f)!important;border-color:rgba(217,169,78,.56)!important;color:#f8fafc!important; }
+#jusoor-id-card-generator #digitalIdPreview .bg-gradient-to-l { background:linear-gradient(120deg,#8a6429,#d9a94e)!important;color:#101827!important; }
+#jusoor-id-card-generator #digitalIdPreview .bg-slate-50 { background:rgba(5,10,19,.8)!important;border-color:var(--jm-line-soft)!important; }
+#jusoor-id-card-generator #previewQrBox { background:#fff!important; }
+#jusoor-ops-command .border-amber-200 { border-color:rgba(217,169,78,.35)!important;background:rgba(217,169,78,.09)!important;color:#f2cf84!important; }
+body.jusoor-hybrid-experience>footer { margin-top:auto;background:rgba(5,9,17,.92)!important;border-top:1px solid var(--jm-line)!important;color:var(--jm-muted)!important;backdrop-filter:blur(16px); }
+@media(max-width:720px) {
+  #displacedTickerSection { padding-inline:10px;margin-top:12px; }
+  #displacedTickerSection .energy-dome-shell { padding:18px 13px!important;border-radius:19px!important; }
+  #displacedTickerSection .energy-dome-wall { min-height:260px;margin:18px auto 13px;padding:18px 8px; }
+  #mainContent { padding:14px 12px 38px!important; }
+  #mainContent>.marib-hero { min-height:430px;padding:25px 19px 86px;border-radius:21px!important; }
+  #mainContent>.marib-hero::before { inset:8px;border-radius:15px; }
+  #mainContent>.marib-hero h2 { font-size:clamp(1.9rem,8vw,2.6rem); }
+  #mainContent>.marib-intro-strip { grid-template-columns:1fr;gap:8px; }
+  #mainContent>.marib-intro-strip>div { min-height:66px; }
+  body.jusoor-hybrid-experience .card { border-radius:16px!important; }
+  #view-registry #displacedMap { min-height:280px; }
+  #jusoor-3d-stage iframe { opacity:.27; }
+}
+@media(max-width:380px) {
+  body.jusoor-hybrid-experience>header>.max-w-6xl:first-child { align-items:flex-start; }
+  body.jusoor-hybrid-experience header .jusoor-brand-mark { width:36px;height:36px; }
+  #mainContent>.marib-hero { min-height:450px;padding-inline:16px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  html { scroll-behavior:auto!important; }
+  body.jusoor-hybrid-experience .view:not(.hidden) { animation:none!important; }
+  #jusoor-3d-stage { opacity:.16; }
+  *,*::before,*::after { transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important; }
+}
