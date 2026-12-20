@@ -1,0 +1,232 @@
+/* ============================================================
+   Jusoor Office 3D Unified Theme (Non-Destructive Visual Layer)
+   Matches https://gymail7800-ai.github.io/jusoor-alistijaba/office/
+   Keeps all Supabase RPCs, form fields, and consent rules intact.
+   ============================================================ */
+
+:root {
+  --jusoor-bg-deep: #070b14;
+  --jusoor-bg-mid: #0f192d;
+  --jusoor-panel: rgba(11, 18, 32, 0.84);
+  --jusoor-panel-strong: rgba(12, 20, 36, 0.94);
+  --jusoor-border-gold: rgba(217, 169, 78, 0.36);
+  --jusoor-border-soft: rgba(148, 163, 184, 0.18);
+  --jusoor-gold: #d9a94e;
+  --jusoor-gold-soft: #f2cf84;
+  --jusoor-teal: #38bdf8;
+  --jusoor-emerald: #34d399;
+  --jusoor-text: #f8fafc;
+  --jusoor-muted: #94a3b8;
+}
+
+html {
+  background-color: var(--jusoor-bg-deep);
+  scroll-behavior: smooth;
+}
+
+body {
+  background:
+    radial-gradient(circle at 82% 8%, rgba(217, 169, 78, 0.16), transparent 36%),
+    radial-gradient(circle at 16% 24%, rgba(56, 189, 248, 0.12), transparent 38%),
+    radial-gradient(circle at 50% 82%, rgba(52, 211, 153, 0.08), transparent 44%),
+    linear-gradient(180deg, #0b1324 0%, #070b14 55%, #060911 100%) !important;
+  background-attachment: fixed !important;
+  color: var(--jusoor-text) !important;
+  overflow-x: hidden;
+}
+
+/* Subtle animated holographic aura behind page */
+body::before {
+  content: "";
+  position: fixed;
+  inset: -15%;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    radial-gradient(circle at 25% 30%, rgba(242, 207, 132, 0.07), transparent 34%),
+    radial-gradient(circle at 75% 70%, rgba(56, 189, 248, 0.07), transparent 36%);
+  animation: jusoorAuraFloat 18s ease-in-out infinite alternate;
+}
+
+@keyframes jusoorAuraFloat {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  100% { transform: translate3d(-2%, 2%, 0) scale(1.06); }
+}
+
+body > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* Glass Header & Nav */
+header, nav, .navbar, .topbar, .site-header {
+  background: rgba(7, 11, 20, 0.80) !important;
+  backdrop-filter: blur(14px) !important;
+  -webkit-backdrop-filter: blur(14px) !important;
+  border-color: var(--jusoor-border-soft) !important;
+}
+
+/* Headings with luminous gold gradient */
+h1, .hero-title, .brand-title {
+  color: var(--jusoor-gold-soft) !important;
+}
+
+h2, h3, h4 {
+  color: var(--jusoor-text) !important;
+}
+
+p, label, .subtitle, .muted, small {
+  color: #cbd5e1;
+}
+
+/* Cards & Panels (Glassmorphism + Gold Edge) */
+main section,
+.card,
+.panel,
+.box,
+.form-card,
+.service-card,
+.step-card,
+.stat-card,
+.track-card,
+.modal-content,
+.energy-dome-shell {
+  background: var(--jusoor-panel) !important;
+  backdrop-filter: blur(12px) !important;
+  -webkit-backdrop-filter: blur(12px) !important;
+  border: 1px solid var(--jusoor-border-gold) !important;
+  border-radius: 18px !important;
+  box-shadow: 0 16px 38px rgba(0, 0, 0, 0.44), inset 0 1px 0 rgba(255, 255, 255, 0.05) !important;
+  color: var(--jusoor-text) !important;
+}
+
+/* Primary & Secondary Buttons */
+button,
+.btn,
+a.btn,
+input[type="submit"] {
+  border-radius: 12px !important;
+  font-weight: 800 !important;
+  transition: transform 0.16s ease, box-shadow 0.2s ease, border-color 0.2s ease !important;
+}
+
+button:active,
+.btn:active,
+input[type="submit"]:active {
+  transform: scale(0.97) !important;
+}
+
+.btn-primary,
+button[type="submit"],
+input[type="submit"],
+.cta-primary {
+  background: linear-gradient(135deg, #b8842e 0%, #e7bd67 100%) !important;
+  color: #090e1a !important;
+  border: 1px solid rgba(255, 224, 150, 0.72) !important;
+  box-shadow: 0 10px 26px rgba(217, 169, 78, 0.28) !important;
+}
+
+.btn-secondary,
+.btn-outline {
+  background: rgba(14, 116, 144, 0.18) !important;
+  color: #e0f2fe !important;
+  border: 1px solid rgba(56, 189, 248, 0.45) !important;
+}
+
+/* Inputs, Selects & Textareas */
+input, select, textarea {
+  background: rgba(7, 11, 20, 0.88) !important;
+  color: var(--jusoor-text) !important;
+  border: 1px solid rgba(148, 163, 184, 0.30) !important;
+  border-radius: 11px !important;
+}
+
+input:focus, select:focus, textarea:focus {
+  border-color: var(--jusoor-gold-soft) !important;
+  box-shadow: 0 0 0 3px rgba(217, 169, 78, 0.18) !important;
+  outline: none !important;
+}
+
+/* 3D Holographic Portrait Billboard Arc (Preserves 3:4 & PR #73 rules) */
+.energy-dome-wall {
+  perspective: 1100px !important;
+  overflow: hidden !important;
+  background:
+    radial-gradient(circle at 50% 25%, rgba(217, 169, 78, 0.16), transparent 58%),
+    rgba(9, 15, 28, 0.86) !important;
+  border: 1px solid var(--jusoor-border-gold) !important;
+  border-radius: 24px !important;
+}
+
+.energy-dome-cards {
+  transform-style: preserve-3d !important;
+  perspective: 1100px !important;
+}
+
+.energy-name-card {
+  aspect-ratio: 3 / 4 !important;
+  background: linear-gradient(180deg, rgba(17, 27, 48, 0.94) 0%, rgba(8, 13, 24, 0.98) 100%) !important;
+  border: 1.5px solid var(--jusoor-border-gold) !important;
+  border-radius: 18px !important;
+  box-shadow: 0 22px 44px rgba(0, 0, 0, 0.56) !important;
+  color: var(--jusoor-text) !important;
+}
+
+.energy-name-card:nth-child(1) {
+  border-color: rgba(56, 189, 248, 0.48) !important;
+  transform: rotateY(17deg) translateZ(-10px) scale(0.88) !important;
+}
+
+.energy-name-card:nth-child(2),
+.energy-name-card.energy-name-card-empty {
+  border-color: rgba(242, 207, 132, 0.82) !important;
+  box-shadow: 0 26px 56px rgba(0, 0, 0, 0.65), 0 0 32px rgba(217, 169, 78, 0.22) !important;
+  transform: translateZ(30px) scale(1.04) !important;
+  z-index: 2 !important;
+}
+
+.energy-name-card:nth-child(3) {
+  border-color: rgba(52, 211, 153, 0.48) !important;
+  transform: rotateY(-17deg) translateZ(-10px) scale(0.88) !important;
+}
+
+/* Mobile 3-card arc safety */
+@media (max-width: 650px) {
+  .energy-dome-cards {
+    gap: 2px !important;
+  }
+  .energy-name-card {
+    flex: 0 1 33% !important;
+    width: 33% !important;
+  }
+  .energy-name-card:nth-child(1) {
+    transform: rotateY(19deg) translateZ(-8px) scale(0.88) !important;
+  }
+  .energy-name-card:nth-child(2),
+  .energy-name-card.energy-name-card-empty {
+    transform: translateZ(18px) scale(1.03) !important;
+  }
+  .energy-name-card:nth-child(3) {
+    transform: rotateY(-19deg) translateZ(-8px) scale(0.88) !important;
+  }
+}
+
+/* Respect accessibility reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto !important; }
+  body::before { animation: none !important; }
+  .energy-name-card,
+  button,
+  .btn,
+  input[type="submit"] {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* Footer */
+footer {
+  background: rgba(6, 9, 17, 0.90) !important;
+  border-top: 1px solid var(--jusoor-border-soft) !important;
+  color: var(--jusoor-muted) !important;
+}
