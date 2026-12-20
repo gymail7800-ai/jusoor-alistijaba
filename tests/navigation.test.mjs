@@ -29,7 +29,8 @@ function createNavigationEnvironment() {
     className: '',
     attributes: {},
     setAttribute(name, value) { this.attributes[name] = value; },
-    focus() { this.focused = true; }
+    focus() { this.focused = true; },
+    closest(selector) { return selector === '.tab-btn' ? this : null; }
   }));
   const stage = { dataset: {} };
   const body = { dataset: {}, classList: makeClassList() };
