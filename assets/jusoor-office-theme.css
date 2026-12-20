@@ -230,3 +230,39 @@ footer {
   border-top: 1px solid var(--jusoor-border-soft) !important;
   color: var(--jusoor-muted) !important;
 }
+
+
+/* Mobile performance guardrails: preserve the visual identity with cheaper compositing. */
+@media (max-width: 680px) {
+  html { scroll-behavior: auto; }
+  body { background-attachment: scroll !important; }
+  body::before { animation: none !important; inset: 0; }
+  header, nav, .navbar, .topbar, .site-header,
+  main section, .card, .panel, .box, .form-card,
+  .service-card, .step-card, .stat-card, .track-card,
+  .modal-content, .energy-dome-shell {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  main section, .card, .panel, .box, .form-card,
+  .service-card, .step-card, .stat-card, .track-card,
+  .modal-content, .energy-dome-shell {
+    box-shadow: 0 6px 18px rgba(0,0,0,.24), inset 0 1px 0 rgba(255,255,255,.04) !important;
+  }
+}
+@media (max-width: 680px) and (prefers-reduced-motion: no-preference) {
+  body::before { animation: none !important; }
+}
+@media (max-width: 680px) and (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
+
+/* When the runtime selects the low-resource mode, remove the empty 3D frame layer too. */
+body.jusoor-lite-mode #jusoor-3d-stage {
+  display: none !important;
+}
