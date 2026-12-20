@@ -21,9 +21,9 @@ body.jusoor-hybrid-experience::before {
   background-image:linear-gradient(rgba(148,163,184,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(148,163,184,.045) 1px,transparent 1px);
   background-size:46px 46px;mask-image:linear-gradient(to bottom,black,transparent 86%);
 }
-#jusoor-3d-stage { position:fixed!important;inset:0!important;z-index:-1!important;display:block!important;overflow:hidden;pointer-events:none!important;background:#070b14; }
+#jusoor-3d-stage { position:fixed!important;inset:0!important;z-index:0!important;display:block!important;overflow:hidden;pointer-events:auto!important;background:#070b14; }
 #jusoor-3d-stage::after { content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(5,9,17,.34),rgba(5,9,17,.58) 48%,#070b14 100%); }
-#jusoor-3d-stage iframe { width:100%;height:100%;border:0;opacity:.42;pointer-events:none;filter:saturate(.9); }
+#jusoor-3d-stage iframe { width:100%;height:100%;border:0;opacity:.42;pointer-events:auto;filter:saturate(.9); }
 body.jusoor-hybrid-experience>header,
 body.jusoor-hybrid-experience>main,
 body.jusoor-hybrid-experience>footer,
