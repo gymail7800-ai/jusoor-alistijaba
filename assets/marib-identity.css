@@ -374,3 +374,130 @@ body.jusoor-hybrid-experience button { scroll-margin-top:90px; }
 html.dark body.jusoor-hybrid-experience .view .card {
   background:rgba(23,37,28,.94)!important; border-color:rgba(120,160,125,.2)!important;
 }
+
+
+/* Screen-specific visual system: registration, field registry/map, and administration. */
+body.jusoor-hybrid-experience .view .card {
+  border-radius:22px;
+  border:1px solid rgba(42,91,64,.16)!important;
+  box-shadow:0 12px 34px rgba(23,54,38,.075),0 2px 6px rgba(23,54,38,.035);
+}
+body.jusoor-hybrid-experience #view-register > .grid > .card {
+  position:relative; overflow:hidden; min-height:104px;
+  background:linear-gradient(145deg,rgba(255,255,252,.97),rgba(239,245,235,.91));
+}
+body.jusoor-hybrid-experience #view-register > .grid > .card::before {
+  content:''; position:absolute; inset:0 0 auto; height:3px;
+  background:linear-gradient(90deg,#c5a46a,#2d704d,#c5a46a);
+}
+body.jusoor-hybrid-experience #view-register > .card {
+  position:relative; overflow:hidden;
+  background:linear-gradient(145deg,rgba(255,255,252,.98),rgba(247,247,239,.95));
+}
+body.jusoor-hybrid-experience #view-register > .card > form {
+  align-items:start;
+}
+body.jusoor-hybrid-experience #view-register label.block {
+  display:block; line-height:1.65; letter-spacing:.005em;
+}
+body.jusoor-hybrid-experience #view-register input:not([type="checkbox"]),
+body.jusoor-hybrid-experience #view-register select,
+body.jusoor-hybrid-experience #view-register textarea,
+body.jusoor-hybrid-experience #view-registry input,
+body.jusoor-hybrid-experience #view-registry select,
+body.jusoor-hybrid-experience #view-admin input,
+body.jusoor-hybrid-experience #view-admin select,
+body.jusoor-hybrid-experience #view-admin textarea {
+  min-height:46px; border-radius:13px!important;
+  border-color:rgba(76,105,82,.24)!important;
+  background-color:rgba(255,255,255,.94);
+  transition:border-color .18s ease,box-shadow .18s ease,background-color .18s ease;
+}
+body.jusoor-hybrid-experience #view-register input:focus,
+body.jusoor-hybrid-experience #view-register select:focus,
+body.jusoor-hybrid-experience #view-registry input:focus,
+body.jusoor-hybrid-experience #view-registry select:focus,
+body.jusoor-hybrid-experience #view-admin input:focus {
+  border-color:#3e805b!important;
+  box-shadow:0 0 0 3px rgba(62,128,91,.13);
+}
+body.jusoor-hybrid-experience .marib-form-note {
+  border-radius:16px; border:1px solid rgba(174,139,75,.22);
+  background:linear-gradient(110deg,rgba(250,244,228,.92),rgba(255,252,243,.96));
+}
+body.jusoor-hybrid-experience #view-registry > .card:first-child {
+  background:linear-gradient(135deg,rgba(249,247,237,.97),rgba(236,244,234,.94));
+}
+body.jusoor-hybrid-experience #govDirectoryCards { align-items:stretch; }
+body.jusoor-hybrid-experience .gov-dir-card {
+  min-height:82px; border:1px solid rgba(48,102,69,.16);
+  border-radius:16px; background:rgba(255,255,252,.94);
+  box-shadow:0 5px 15px rgba(28,63,42,.045);
+}
+body.jusoor-hybrid-experience #displacedMap {
+  min-height:280px; height:clamp(280px,48vw,470px);
+  border:1px solid rgba(48,102,69,.18);
+  border-radius:20px; overflow:hidden;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.5),0 8px 22px rgba(27,58,39,.08);
+}
+body.jusoor-hybrid-experience #registryListBox > * {
+  border-radius:15px; border:1px solid rgba(48,102,69,.13);
+  background:rgba(255,255,252,.94); padding:13px 15px;
+}
+body.jusoor-hybrid-experience #adminAuthCard {
+  border-top:3px solid #b9975b;
+  background:linear-gradient(145deg,rgba(255,255,252,.98),rgba(239,245,237,.95));
+}
+body.jusoor-hybrid-experience #saasAdminShell > .card:first-child {
+  position:sticky; top:116px; z-index:5;
+  border-color:rgba(48,102,69,.17)!important;
+  background:rgba(250,251,246,.95)!important;
+  backdrop-filter:blur(12px);
+}
+body.jusoor-hybrid-experience .admin-tab-btn {
+  min-height:42px; border-radius:12px;
+  border:1px solid transparent;
+}
+body.jusoor-hybrid-experience .admin-tab-btn:focus-visible {
+  outline:3px solid #b18b4f!important; outline-offset:2px;
+}
+html.dark body.jusoor-hybrid-experience #view-register > .card,
+html.dark body.jusoor-hybrid-experience #view-register > .grid > .card,
+html.dark body.jusoor-hybrid-experience #view-registry > .card:first-child,
+html.dark body.jusoor-hybrid-experience #adminAuthCard,
+html.dark body.jusoor-hybrid-experience #registryListBox > * {
+  background:rgba(20,37,28,.96)!important;
+}
+html.dark body.jusoor-hybrid-experience .gov-dir-card {
+  background:rgba(20,37,28,.94); color:#edf5ed;
+  border-color:rgba(130,170,137,.22);
+}
+html.dark body.jusoor-hybrid-experience #saasAdminShell > .card:first-child {
+  background:rgba(18,34,26,.96)!important;
+}
+@media(max-width:640px) {
+  body.jusoor-hybrid-experience header nav {
+    flex-wrap:nowrap; overflow-x:auto; overflow-y:hidden;
+    padding-bottom:9px; scroll-snap-type:x proximity;
+    -webkit-overflow-scrolling:touch;
+  }
+  body.jusoor-hybrid-experience .tab-btn { flex:0 0 auto; scroll-snap-align:start; }
+  body.jusoor-hybrid-experience #view-register > .card { padding:16px!important; }
+  body.jusoor-hybrid-experience #view-register > .grid > .card { min-height:88px; }
+  body.jusoor-hybrid-experience #displacedMap { height:320px; min-height:260px; }
+  body.jusoor-hybrid-experience #saasAdminShell > .card:first-child {
+    position:relative; top:auto; overflow-x:auto; flex-wrap:nowrap;
+  }
+  body.jusoor-hybrid-experience .admin-tab-btn { flex:0 0 auto; }
+  body.jusoor-hybrid-experience #view-admin .card { padding:15px!important; }
+}
+@media(max-width:380px) {
+  body.jusoor-hybrid-experience #view-register > .grid { grid-template-columns:1fr; }
+  body.jusoor-hybrid-experience #govDirectoryCards { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media(prefers-reduced-motion:reduce) {
+  body.jusoor-hybrid-experience #view-register input,
+  body.jusoor-hybrid-experience #view-register select,
+  body.jusoor-hybrid-experience #view-registry input,
+  body.jusoor-hybrid-experience #view-registry select { transition:none; }
+}
