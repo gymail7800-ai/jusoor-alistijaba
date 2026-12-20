@@ -23,3 +23,21 @@ test('visual layer keeps accessible reduced-motion and mobile rules', () => {
   assert.match(css, /max-width:720px/);
   assert.match(css, /focus-visible/);
 });
+
+
+test('3D office hotspots navigate to real app tabs through a same-origin bridge', () => {
+  const office = readFileSync(new URL('../office/index.html', import.meta.url), 'utf8');
+  const navigation = readFileSync(new URL('../assets/js/navigation.js', import.meta.url), 'utf8');
+  assert.match(office, /JUSOOR_NAVIGATE/);
+  assert.match(office, /window\.location\.origin/);
+  assert.match(navigation, /event\.origin !== window\.location\.origin/);
+  assert.match(navigation, /event\.source !== officeFrame\?\.contentWindow/);
+  assert.match(navigation, /switchTab\(message\.tab\)/);
+});
+
+test('the office is interactive and page scrolling is replaced by a bounded content panel', () => {
+  assert.match(css, /#jusoor-3d-stage iframe \{[\s\S]*pointer-events:auto/);
+  assert.match(css, /height:100dvh; min-height:100dvh; overflow:hidden/);
+  assert.match(css, /max-height:55dvh/);
+  assert.match(css, /jusoor-no-3d/);
+});
