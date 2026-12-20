@@ -1,0 +1,328 @@
+/* ============================================================
+   Jusoor Institutional Dark Theme — v2 (Executive Polish)
+   Refined Midnight-Navy & Brushed-Bronze Palette (Marib Identity)
+   Non-destructive: preserves all JS, Supabase RPCs, forms & consent.
+   ============================================================ */
+
+@import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap");
+
+:root {
+  --j-bg: #070b14;
+  --j-surface: rgba(13, 21, 38, 0.78);
+  --j-surface-elevated: rgba(17, 27, 46, 0.90);
+  --j-border: rgba(148, 163, 184, 0.16);
+  --j-border-accent: rgba(217, 169, 78, 0.34);
+  --j-gold: #c9973e;
+  --j-gold-light: #e8c67f;
+  --j-teal: #38bdf8;
+  --j-emerald: #34d399;
+  --j-text: #f8fafc;
+  --j-text-soft: #cbd5e1;
+  --j-muted: #94a3b8;
+  --j-radius-lg: 20px;
+  --j-radius-md: 14px;
+  --j-radius-sm: 10px;
+  --j-shadow: 0 18px 42px -12px rgba(0, 0, 0, 0.56);
+  --j-font: "IBM Plex Sans Arabic", system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+}
+
+html {
+  background-color: var(--j-bg);
+  scroll-behavior: smooth;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  font-family: var(--j-font) !important;
+  background:
+    radial-gradient(ellipse 65% 45% at 80% 0%, rgba(201, 151, 62, 0.11), transparent 62%),
+    radial-gradient(ellipse 55% 40% at 15% 18%, rgba(56, 189, 248, 0.08), transparent 65%),
+    linear-gradient(180deg, #0b1222 0%, #070b14 55%, #05080f 100%) !important;
+  background-attachment: fixed !important;
+  color: var(--j-text) !important;
+  line-height: 1.7;
+  overflow-x: hidden;
+  letter-spacing: 0;
+}
+
+/* Remove loud competing blobs; keep quiet subtle ambient light */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background: radial-gradient(circle at 50% 0%, rgba(232, 198, 127, 0.055), transparent 52%);
+}
+
+body > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* Hairline Top Navigation */
+header,
+.site-header,
+.topbar {
+  background: rgba(7, 11, 20, 0.84) !important;
+  backdrop-filter: blur(18px) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(140%) !important;
+  border-bottom: 1px solid var(--j-border) !important;
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.28) !important;
+}
+
+nav a,
+header a {
+  color: var(--j-text-soft);
+  text-decoration: none;
+  transition: color 0.18s ease, background-color 0.18s ease;
+}
+
+nav a:hover,
+header a:hover {
+  color: var(--j-gold-light);
+}
+
+/* Executive Arabic Typography Hierarchy */
+h1, h2, h3, h4, h5 {
+  font-family: var(--j-font) !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.01em;
+}
+
+h1, .hero-title {
+  color: #ffffff !important;
+  line-height: 1.28 !important;
+  font-weight: 700 !important;
+}
+
+h2 {
+  color: var(--j-text) !important;
+  line-height: 1.35 !important;
+}
+
+h3, h4 {
+  color: var(--j-gold-light) !important;
+  line-height: 1.4 !important;
+}
+
+p, li, label, .subtitle {
+  color: var(--j-text-soft);
+  line-height: 1.7;
+}
+
+small, .muted, .hint, .helper-text {
+  color: var(--j-muted) !important;
+}
+
+/* Calm, Layered Glass Containers (No Box-Soup / No Over-Glow) */
+.card,
+.panel,
+.box,
+.form-card,
+.service-card,
+.step-card,
+.stat-card,
+.track-card,
+.modal-content,
+.energy-dome-shell {
+  background: var(--j-surface) !important;
+  backdrop-filter: blur(14px) !important;
+  -webkit-backdrop-filter: blur(14px) !important;
+  border: 1px solid var(--j-border) !important;
+  border-radius: var(--j-radius-lg) !important;
+  box-shadow: var(--j-shadow), inset 0 1px 0 rgba(255, 255, 255, 0.04) !important;
+  color: var(--j-text) !important;
+}
+
+/* Subtle section breathing room without slapping heavy borders on every <section> */
+main > section {
+  background: transparent;
+  border-color: var(--j-border);
+}
+
+/* Crisp Accent Card States */
+.form-card,
+.energy-dome-shell {
+  border-color: var(--j-border-accent) !important;
+}
+
+/* Tactile, Accessible Buttons (44px Android tap floor) */
+button,
+.btn,
+a.btn,
+input[type="submit"] {
+  font-family: var(--j-font) !important;
+  min-height: 44px;
+  border-radius: var(--j-radius-sm) !important;
+  font-weight: 600 !important;
+  font-size: 0.94rem;
+  letter-spacing: 0;
+  transition: transform 0.14s ease, background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease !important;
+}
+
+button:active,
+.btn:active,
+input[type="submit"]:active {
+  transform: scale(0.98) !important;
+}
+
+.btn-primary,
+button[type="submit"],
+input[type="submit"],
+.cta-primary {
+  background: linear-gradient(135deg, #b8852f 0%, #e0ba6c 100%) !important;
+  color: #080c16 !important;
+  border: 1px solid rgba(255, 232, 179, 0.48) !important;
+  box-shadow: 0 8px 22px -6px rgba(201, 151, 62, 0.45) !important;
+  font-weight: 700 !important;
+}
+
+.btn-primary:hover,
+button[type="submit"]:hover,
+input[type="submit"]:hover {
+  box-shadow: 0 12px 26px -6px rgba(201, 151, 62, 0.62) !important;
+}
+
+.btn-secondary,
+.btn-outline {
+  background: rgba(255, 255, 255, 0.04) !important;
+  color: var(--j-text) !important;
+  border: 1px solid var(--j-border) !important;
+  box-shadow: none !important;
+}
+
+.btn-secondary:hover,
+.btn-outline:hover {
+  border-color: var(--j-border-accent) !important;
+  color: var(--j-gold-light) !important;
+}
+
+/* Precision Form Controls */
+input:not([type="checkbox"]):not([type="radio"]):not([type="submit"]),
+select,
+textarea {
+  font-family: var(--j-font) !important;
+  min-height: 44px;
+  background: rgba(6, 10, 19, 0.78) !important;
+  color: var(--j-text) !important;
+  border: 1px solid rgba(148, 163, 184, 0.24) !important;
+  border-radius: var(--j-radius-sm) !important;
+  padding: 10px 14px;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease !important;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: #64748b !important;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  border-color: var(--j-gold) !important;
+  box-shadow: 0 0 0 3px rgba(201, 151, 62, 0.16) !important;
+  outline: none !important;
+}
+
+/* Clean Tables & Lists */
+table {
+  border-collapse: collapse;
+  color: var(--j-text-soft);
+}
+
+th {
+  color: var(--j-gold-light);
+  font-weight: 600;
+  border-bottom: 1px solid var(--j-border-accent);
+}
+
+td {
+  border-bottom: 1px solid var(--j-border);
+}
+
+/* Studio-Grade 3D Portrait Billboard Arc (3:4) */
+.energy-dome-wall {
+  perspective: 1150px !important;
+  overflow: hidden !important;
+  background:
+    radial-gradient(ellipse 68% 48% at 50% 18%, rgba(201, 151, 62, 0.14), transparent 62%),
+    rgba(9, 15, 28, 0.88) !important;
+  border: 1px solid var(--j-border-accent) !important;
+  border-radius: 24px !important;
+  box-shadow: var(--j-shadow) !important;
+}
+
+.energy-dome-cards {
+  transform-style: preserve-3d !important;
+  perspective: 1150px !important;
+}
+
+.energy-name-card {
+  aspect-ratio: 3 / 4 !important;
+  background: linear-gradient(175deg, rgba(20, 31, 54, 0.96) 0%, rgba(9, 14, 26, 0.98) 100%) !important;
+  border: 1px solid rgba(148, 163, 184, 0.22) !important;
+  border-radius: 18px !important;
+  box-shadow: 0 22px 46px -10px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
+  color: var(--j-text) !important;
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease !important;
+}
+
+.energy-name-card:nth-child(1) {
+  border-color: rgba(56, 189, 248, 0.32) !important;
+  transform: rotateY(17deg) translateZ(-12px) scale(0.88) !important;
+}
+
+.energy-name-card:nth-child(2),
+.energy-name-card.energy-name-card-empty {
+  border-color: rgba(232, 198, 127, 0.62) !important;
+  box-shadow: 0 28px 60px -12px rgba(0, 0, 0, 0.72), 0 0 28px rgba(201, 151, 62, 0.16), inset 0 1px 0 rgba(255, 238, 196, 0.16) !important;
+  transform: translateZ(30px) scale(1.04) !important;
+  z-index: 2 !important;
+}
+
+.energy-name-card:nth-child(3) {
+  border-color: rgba(52, 211, 153, 0.32) !important;
+  transform: rotateY(-17deg) translateZ(-12px) scale(0.88) !important;
+}
+
+@media (max-width: 650px) {
+  .energy-dome-cards { gap: 4px !important; }
+  .energy-name-card {
+    flex: 0 1 33% !important;
+    width: 33% !important;
+    border-radius: 14px !important;
+  }
+  .energy-name-card:nth-child(1) {
+    transform: rotateY(18deg) translateZ(-8px) scale(0.88) !important;
+  }
+  .energy-name-card:nth-child(2),
+  .energy-name-card.energy-name-card-empty {
+    transform: translateZ(18px) scale(1.03) !important;
+  }
+  .energy-name-card:nth-child(3) {
+    transform: rotateY(-18deg) translateZ(-8px) scale(0.88) !important;
+  }
+}
+
+/* Reduced Motion Respect */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto !important; }
+  .energy-name-card,
+  button,
+  .btn,
+  input,
+  select,
+  textarea {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* Refined Footer */
+footer {
+  background: rgba(5, 8, 15, 0.94) !important;
+  border-top: 1px solid var(--j-border) !important;
+  color: var(--j-muted) !important;
+}
