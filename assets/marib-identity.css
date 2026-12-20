@@ -24,8 +24,8 @@ button, input, select, textarea { font: inherit; }
 button { -webkit-tap-highlight-color: transparent; }
 :focus-visible { outline: 3px solid #b18b4f !important; outline-offset: 3px; }
 
-/* Do not publish identifiable beneficiary names or camp details in a scrolling ticker. */
-#displacedTickerSection { display: none !important; }
+/* Public display is rendered only from records carrying explicit public-display consent. */
+#displacedTickerSection { display: block !important; }
 
 header {
   background: rgba(255,254,250,.96) !important;
