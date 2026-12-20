@@ -23,6 +23,12 @@ function switchTab(tab) {
   });
 
   document.body.dataset.activeSection = tab;
+  document.body.classList.add('jusoor-panel-open');
+  document.body.classList.remove('jusoor-ticker-open');
+  document.querySelectorAll('#jusoorOpsHud [data-tab]').forEach(button => {
+    button.dataset.active = String(button.dataset.tab === tab);
+    button.setAttribute('aria-pressed', button.dataset.tab === tab ? 'true' : 'false');
+  });
   const stage = document.getElementById('jusoor-3d-stage');
   if (stage) stage.dataset.activeSection = tab;
 
@@ -58,6 +64,53 @@ document.addEventListener('keydown', event => {
 document.addEventListener('DOMContentLoaded', () => {
   // The embedded office is the primary visual navigation surface.
   const officeFrame = document.querySelector('#jusoor-3d-stage iframe');
+
+  // Floating operations HUD; section content opens only on demand.
+  const mainContent = document.getElementById('mainContent');
+  if (mainContent && !document.getElementById('jusoorPanelClose')) {
+    const closeButton = document.createElement('button');
+    closeButton.id = 'jusoorPanelClose';
+    closeButton.type = 'button';
+    closeButton.textContent = '× إغلاق النافذة والعودة للمكتب';
+    closeButton.setAttribute('aria-label', 'إغلاق نافذة القسم والعودة إلى المكتب');
+    closeButton.addEventListener('click', () => {
+      document.body.classList.remove('jusoor-panel-open');
+      document.body.classList.remove('jusoor-ticker-open');
+    });
+    mainContent.prepend(closeButton);
+  }
+
+  if (!document.getElementById('jusoorOpsHud')) {
+    const hud = document.createElement('nav');
+    hud.id = 'jusoorOpsHud';
+    hud.setAttribute('aria-label', 'اختصارات مركز عمليات جسور');
+    [
+      ['register', 'التسجيل'],
+      ['registry', 'السجل والخريطة'],
+      ['admin', 'الإدارة']
+    ].forEach(([tab, label]) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.dataset.tab = tab;
+      button.textContent = label;
+      button.addEventListener('click', () => switchTab(tab));
+      hud.appendChild(button);
+    });
+    const tickerButton = document.createElement('button');
+    tickerButton.type = 'button';
+    tickerButton.textContent = 'لوحة الأثر';
+    tickerButton.addEventListener('click', () => {
+      document.body.classList.remove('jusoor-panel-open');
+      document.body.classList.toggle('jusoor-ticker-open');
+    });
+    hud.appendChild(tickerButton);
+    document.body.appendChild(hud);
+  }
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape') {
+      document.body.classList.remove('jusoor-panel-open', 'jusoor-ticker-open');
+    }
+  });
   window.addEventListener('message', event => {
     if (event.origin !== window.location.origin || event.source !== officeFrame?.contentWindow) return;
     const message = event.data;
