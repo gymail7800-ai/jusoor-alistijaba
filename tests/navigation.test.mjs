@@ -8,22 +8,46 @@ import vm from 'node:vm';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const source = readFileSync(path.join(root, 'assets/js/navigation.js'), 'utf8');
 
+function makeClassList() {
+  const values = new Set();
+  return {
+    add(value) { values.add(value); },
+    remove(value) { values.delete(value); },
+    contains(value) { return values.has(value); }
+  };
+}
+
 function createNavigationEnvironment() {
-  const view = { classList: { added: [], removed: [], add(x) { this.added.push(x); }, remove(x) { this.removed.push(x); } } };
-  const tabButtons = [
-    { dataset: { tab: 'donor' }, className: '' },
-    { dataset: { tab: 'registry' }, className: '' }
-  ];
+  const views = ['register', 'registry', 'admin'].map(tab => ({
+    id: 'view-' + tab,
+    classList: makeClassList(),
+    attributes: {},
+    setAttribute(name, value) { this.attributes[name] = value; }
+  }));
+  const tabButtons = ['register', 'registry', 'admin'].map(tab => ({
+    dataset: { tab },
+    className: '',
+    attributes: {},
+    setAttribute(name, value) { this.attributes[name] = value; }
+  }));
+  const stage = { dataset: {} };
+  const body = { dataset: {}, classList: makeClassList() };
   const calls = [];
   let scheduled = null;
+  let readyHandler = null;
   const context = {
     document: {
+      body,
+      addEventListener(name, handler) { if (name === 'DOMContentLoaded') readyHandler = handler; },
       querySelectorAll(selector) {
-        if (selector === '.view') return [view];
+        if (selector === '.view') return views;
         if (selector === '.tab-btn') return tabButtons;
         return [];
       },
-      getElementById(id) { return id === 'view-registry' ? view : null; }
+      getElementById(id) {
+        if (id === 'jusoor-3d-stage') return stage;
+        return views.find(view => view.id === id) || null;
+      }
     },
     setTimeout(fn, delay) { scheduled = { fn, delay }; },
     benState: { map: { invalidateSize() { calls.push('invalidateSize'); } } },
@@ -33,18 +57,21 @@ function createNavigationEnvironment() {
     window: {}
   };
   vm.runInNewContext(source + '\nwindow.switchTab = switchTab;', context, { timeout: 1000 });
-  return { context, view, tabButtons, calls, get scheduled() { return scheduled; } };
+  return { context, views, tabButtons, stage, body, calls, get scheduled() { return scheduled; }, get readyHandler() { return readyHandler; } };
 }
 
-test('switchTab hides existing views and marks the selected tab', () => {
+test('switchTab displays the selected screen and updates accessible navigation state', () => {
   const env = createNavigationEnvironment();
-  env.context.window.switchTab('donor');
-  assert.deepEqual(env.view.classList.added, ['hidden']);
-  assert.equal(env.tabButtons[0].className.includes('bg-emerald-600'), true);
-  assert.equal(env.tabButtons[1].className.includes('bg-slate-100'), true);
+  env.context.window.switchTab('registry');
+  assert.equal(env.views.find(v => v.id === 'view-registry').attributes['aria-hidden'], 'false');
+  assert.equal(env.views.find(v => v.id === 'view-register').attributes['aria-hidden'], 'true');
+  assert.equal(env.tabButtons.find(b => b.dataset.tab === 'registry').attributes['aria-pressed'], 'true');
+  assert.equal(env.tabButtons.find(b => b.dataset.tab === 'register').attributes['aria-pressed'], 'false');
+  assert.equal(env.body.dataset.activeSection, 'registry');
+  assert.equal(env.stage.dataset.activeSection, 'registry');
 });
 
-test('registry navigation initializes map and registry rendering', () => {
+test('registry navigation initializes and resizes the map after rendering', () => {
   const env = createNavigationEnvironment();
   env.context.window.switchTab('registry');
   assert.deepEqual(env.calls, ['initMap', 'renderRegistryView']);
@@ -53,8 +80,15 @@ test('registry navigation initializes map and registry rendering', () => {
   assert.equal(env.calls.includes('invalidateSize'), true);
 });
 
-test('admin navigation renders the administration views', () => {
+test('admin navigation renders administration views', () => {
   const env = createNavigationEnvironment();
   env.context.window.switchTab('admin');
   assert.deepEqual(env.calls, ['renderAdminViews']);
+});
+
+test('unknown navigation targets are ignored without changing the active screen', () => {
+  const env = createNavigationEnvironment();
+  env.context.window.switchTab('donor');
+  assert.equal(env.body.dataset.activeSection, undefined);
+  assert.equal(env.tabButtons.every(button => button.attributes['aria-pressed'] === undefined), true);
 });
