@@ -318,6 +318,13 @@
       .sim-banner { top: 70px; font-size: 10.5px; }
     }
 
+    html.embed-mode, html.embed-mode body { background: transparent !important; }
+    html.embed-mode body { overflow: hidden; }
+    html.embed-mode #scene-wrap { pointer-events: none; }
+    html.embed-mode .hud-top,
+    html.embed-mode .hud-bottom,
+    html.embed-mode .sim-banner { display: none !important; }
+    html.embed-mode canvas { opacity: .92; }
     @media (prefers-reduced-motion: reduce) {
       .drawer.open { animation: none; }
       .btn { transition: none; }
@@ -325,6 +332,7 @@
   </style>
 </head>
 <body>
+  <script>if(new URLSearchParams(location.search).get('embed')==='1'){document.documentElement.classList.add('embed-mode');}</script>
   <div id="scene-wrap" aria-label="مشهد ثلاثي الأبعاد لمكتب شركة جسور الرقمي"></div>
 
   <div class="hud-top">

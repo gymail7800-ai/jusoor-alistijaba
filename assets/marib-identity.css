@@ -24,8 +24,8 @@ button, input, select, textarea { font: inherit; }
 button { -webkit-tap-highlight-color: transparent; }
 :focus-visible { outline: 3px solid #b18b4f !important; outline-offset: 3px; }
 
-/* Do not publish identifiable beneficiary names or camp details in a scrolling ticker. */
-#displacedTickerSection { display: none !important; }
+/* Public display is rendered only from records carrying explicit public-display consent. */
+#displacedTickerSection { display: block !important; }
 
 header {
   background: rgba(255,254,250,.96) !important;
@@ -300,4 +300,204 @@ html.dark .marib-form-note p { color: #b7c8b8; }
   object-fit: cover;
   border: 1px solid rgba(40,107,75,.16);
   background: var(--jusoor-green);
+}
+
+
+/* Hybrid 3D experience: decorative scene behind the existing operational app. */
+#jusoor-3d-stage {
+  position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none;
+  background: radial-gradient(ellipse at 50% 12%,rgba(35,75,65,.18),transparent 55%),
+              linear-gradient(180deg,rgba(245,244,238,.62),rgba(245,244,238,.88));
+}
+#jusoor-3d-stage iframe { display:block; width:100%; height:100%; border:0; opacity:.34; pointer-events:none; }
+body.jusoor-hybrid-experience > header,
+body.jusoor-hybrid-experience > main,
+body.jusoor-hybrid-experience > footer { position:relative; z-index:1; }
+body.jusoor-hybrid-experience > main {
+  background:linear-gradient(180deg,rgba(245,244,238,.72),rgba(245,244,238,.9));
+  backdrop-filter:blur(2px);
+}
+body.jusoor-hybrid-experience > header { background:rgba(255,254,250,.88)!important; }
+@media(max-width:640px) {
+  #jusoor-3d-stage iframe { opacity:.22; }
+  body.jusoor-hybrid-experience > main { backdrop-filter:none; }
+}
+@media(prefers-reduced-motion:reduce) { #jusoor-3d-stage { display:none; } }
+
+
+/* Hybrid navigation and responsive operational panels. */
+#displacedTickerSection { position:relative; z-index:1; }
+body.jusoor-hybrid-experience > main { position:relative; z-index:1; }
+body.jusoor-hybrid-experience header nav {
+  position:relative; isolation:isolate; gap:8px;
+  scrollbar-width:thin; scrollbar-color:rgba(40,107,75,.35) transparent;
+}
+body.jusoor-hybrid-experience .tab-btn {
+  position:relative; min-height:44px; border:1px solid rgba(40,107,75,.12);
+  border-radius:14px; transition:background .2s ease,color .2s ease,transform .2s ease,box-shadow .2s ease;
+}
+body.jusoor-hybrid-experience .tab-btn[aria-pressed="true"] {
+  background:linear-gradient(135deg,#286b4b,#174b36)!important;
+  color:#fff!important; border-color:rgba(220,184,112,.7);
+  box-shadow:0 7px 20px rgba(27,83,56,.22),inset 0 1px rgba(255,255,255,.2);
+}
+body.jusoor-hybrid-experience .tab-btn[aria-pressed="true"]::after {
+  content:''; position:absolute; inset:auto 18% -3px; height:2px;
+  background:linear-gradient(90deg,transparent,#e7c47e,transparent);
+}
+body.jusoor-hybrid-experience .view:not(.hidden) { animation:jusoorPanelIn .24s ease-out both; }
+@keyframes jusoorPanelIn { from { opacity:0; transform:translateY(7px); } to { opacity:1; transform:translateY(0); } }
+body.jusoor-hybrid-experience .view .card {
+  border-color:rgba(40,107,75,.15)!important;
+  box-shadow:0 8px 26px rgba(27,55,39,.055),0 1px 2px rgba(27,55,39,.04);
+  background:rgba(255,255,252,.94);
+}
+body.jusoor-hybrid-experience #view-register > .grid > .card,
+body.jusoor-hybrid-experience #view-registry > .card,
+body.jusoor-hybrid-experience #view-admin > .card { backdrop-filter:blur(5px); }
+body.jusoor-hybrid-experience input,
+body.jusoor-hybrid-experience select,
+body.jusoor-hybrid-experience textarea,
+body.jusoor-hybrid-experience button { scroll-margin-top:90px; }
+@media(max-width:640px) {
+  body.jusoor-hybrid-experience header nav { margin-inline:0; padding-inline:12px; }
+  body.jusoor-hybrid-experience .tab-btn { min-height:43px; padding-inline:13px; font-size:12px; }
+  body.jusoor-hybrid-experience .view .card { box-shadow:0 5px 18px rgba(27,55,39,.055); }
+  body.jusoor-hybrid-experience .view:not(.hidden) { animation:none; }
+  #jusoor-3d-stage iframe { opacity:.16; }
+}
+@media(max-width:360px) { #jusoor-3d-stage { display:none; } }
+@media(prefers-reduced-motion:reduce) {
+  body.jusoor-hybrid-experience .view:not(.hidden) { animation:none; }
+  body.jusoor-hybrid-experience .tab-btn { transition:none; }
+}
+html.dark body.jusoor-hybrid-experience .view .card {
+  background:rgba(23,37,28,.94)!important; border-color:rgba(120,160,125,.2)!important;
+}
+
+
+/* Screen-specific visual system: registration, field registry/map, and administration. */
+body.jusoor-hybrid-experience .view .card {
+  border-radius:22px;
+  border:1px solid rgba(42,91,64,.16)!important;
+  box-shadow:0 12px 34px rgba(23,54,38,.075),0 2px 6px rgba(23,54,38,.035);
+}
+body.jusoor-hybrid-experience #view-register > .grid > .card {
+  position:relative; overflow:hidden; min-height:104px;
+  background:linear-gradient(145deg,rgba(255,255,252,.97),rgba(239,245,235,.91));
+}
+body.jusoor-hybrid-experience #view-register > .grid > .card::before {
+  content:''; position:absolute; inset:0 0 auto; height:3px;
+  background:linear-gradient(90deg,#c5a46a,#2d704d,#c5a46a);
+}
+body.jusoor-hybrid-experience #view-register > .card {
+  position:relative; overflow:hidden;
+  background:linear-gradient(145deg,rgba(255,255,252,.98),rgba(247,247,239,.95));
+}
+body.jusoor-hybrid-experience #view-register > .card > form {
+  align-items:start;
+}
+body.jusoor-hybrid-experience #view-register label.block {
+  display:block; line-height:1.65; letter-spacing:.005em;
+}
+body.jusoor-hybrid-experience #view-register input:not([type="checkbox"]),
+body.jusoor-hybrid-experience #view-register select,
+body.jusoor-hybrid-experience #view-register textarea,
+body.jusoor-hybrid-experience #view-registry input,
+body.jusoor-hybrid-experience #view-registry select,
+body.jusoor-hybrid-experience #view-admin input,
+body.jusoor-hybrid-experience #view-admin select,
+body.jusoor-hybrid-experience #view-admin textarea {
+  min-height:46px; border-radius:13px!important;
+  border-color:rgba(76,105,82,.24)!important;
+  background-color:rgba(255,255,255,.94);
+  transition:border-color .18s ease,box-shadow .18s ease,background-color .18s ease;
+}
+body.jusoor-hybrid-experience #view-register input:focus,
+body.jusoor-hybrid-experience #view-register select:focus,
+body.jusoor-hybrid-experience #view-registry input:focus,
+body.jusoor-hybrid-experience #view-registry select:focus,
+body.jusoor-hybrid-experience #view-admin input:focus {
+  border-color:#3e805b!important;
+  box-shadow:0 0 0 3px rgba(62,128,91,.13);
+}
+body.jusoor-hybrid-experience .marib-form-note {
+  border-radius:16px; border:1px solid rgba(174,139,75,.22);
+  background:linear-gradient(110deg,rgba(250,244,228,.92),rgba(255,252,243,.96));
+}
+body.jusoor-hybrid-experience #view-registry > .card:first-child {
+  background:linear-gradient(135deg,rgba(249,247,237,.97),rgba(236,244,234,.94));
+}
+body.jusoor-hybrid-experience #govDirectoryCards { align-items:stretch; }
+body.jusoor-hybrid-experience .gov-dir-card {
+  min-height:82px; border:1px solid rgba(48,102,69,.16);
+  border-radius:16px; background:rgba(255,255,252,.94);
+  box-shadow:0 5px 15px rgba(28,63,42,.045);
+}
+body.jusoor-hybrid-experience #displacedMap {
+  min-height:280px; height:clamp(280px,48vw,470px);
+  border:1px solid rgba(48,102,69,.18);
+  border-radius:20px; overflow:hidden;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.5),0 8px 22px rgba(27,58,39,.08);
+}
+body.jusoor-hybrid-experience #registryListBox > * {
+  border-radius:15px; border:1px solid rgba(48,102,69,.13);
+  background:rgba(255,255,252,.94); padding:13px 15px;
+}
+body.jusoor-hybrid-experience #adminAuthCard {
+  border-top:3px solid #b9975b;
+  background:linear-gradient(145deg,rgba(255,255,252,.98),rgba(239,245,237,.95));
+}
+body.jusoor-hybrid-experience #saasAdminShell > .card:first-child {
+  position:sticky; top:116px; z-index:5;
+  border-color:rgba(48,102,69,.17)!important;
+  background:rgba(250,251,246,.95)!important;
+  backdrop-filter:blur(12px);
+}
+body.jusoor-hybrid-experience .admin-tab-btn {
+  min-height:42px; border-radius:12px;
+  border:1px solid transparent;
+}
+body.jusoor-hybrid-experience .admin-tab-btn:focus-visible {
+  outline:3px solid #b18b4f!important; outline-offset:2px;
+}
+html.dark body.jusoor-hybrid-experience #view-register > .card,
+html.dark body.jusoor-hybrid-experience #view-register > .grid > .card,
+html.dark body.jusoor-hybrid-experience #view-registry > .card:first-child,
+html.dark body.jusoor-hybrid-experience #adminAuthCard,
+html.dark body.jusoor-hybrid-experience #registryListBox > * {
+  background:rgba(20,37,28,.96)!important;
+}
+html.dark body.jusoor-hybrid-experience .gov-dir-card {
+  background:rgba(20,37,28,.94); color:#edf5ed;
+  border-color:rgba(130,170,137,.22);
+}
+html.dark body.jusoor-hybrid-experience #saasAdminShell > .card:first-child {
+  background:rgba(18,34,26,.96)!important;
+}
+@media(max-width:640px) {
+  body.jusoor-hybrid-experience header nav {
+    flex-wrap:nowrap; overflow-x:auto; overflow-y:hidden;
+    padding-bottom:9px; scroll-snap-type:x proximity;
+    -webkit-overflow-scrolling:touch;
+  }
+  body.jusoor-hybrid-experience .tab-btn { flex:0 0 auto; scroll-snap-align:start; }
+  body.jusoor-hybrid-experience #view-register > .card { padding:16px!important; }
+  body.jusoor-hybrid-experience #view-register > .grid > .card { min-height:88px; }
+  body.jusoor-hybrid-experience #displacedMap { height:320px; min-height:260px; }
+  body.jusoor-hybrid-experience #saasAdminShell > .card:first-child {
+    position:relative; top:auto; overflow-x:auto; flex-wrap:nowrap;
+  }
+  body.jusoor-hybrid-experience .admin-tab-btn { flex:0 0 auto; }
+  body.jusoor-hybrid-experience #view-admin .card { padding:15px!important; }
+}
+@media(max-width:380px) {
+  body.jusoor-hybrid-experience #view-register > .grid { grid-template-columns:1fr; }
+  body.jusoor-hybrid-experience #govDirectoryCards { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media(prefers-reduced-motion:reduce) {
+  body.jusoor-hybrid-experience #view-register input,
+  body.jusoor-hybrid-experience #view-register select,
+  body.jusoor-hybrid-experience #view-registry input,
+  body.jusoor-hybrid-experience #view-registry select { transition:none; }
 }
