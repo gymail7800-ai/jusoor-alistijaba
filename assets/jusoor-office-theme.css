@@ -266,3 +266,143 @@ footer {
 body.jusoor-lite-mode #jusoor-3d-stage {
   display: none !important;
 }
+
+
+/* ============================================================
+   Professional product polish — scoped overrides
+   Restores the Marib hero and establishes consistent hierarchy
+   without changing application behavior, fields, or data rules.
+   ============================================================ */
+
+#mainContent > .marib-hero {
+  display: flex;
+  min-height: clamp(390px, 48vw, 520px);
+  padding: clamp(24px, 5vw, 64px);
+  overflow: hidden;
+  isolation: isolate;
+  background: #183528 url('../agency-preview/assets/hero-bridge.jpg') center 48% / cover no-repeat !important;
+  border: 1px solid rgba(242, 207, 132, .24) !important;
+  border-radius: 26px !important;
+  box-shadow: 0 22px 56px rgba(0,0,0,.34) !important;
+}
+#mainContent > .marib-hero::before {
+  z-index: -1;
+  background: linear-gradient(90deg, rgba(5,15,12,.96) 0%, rgba(9,28,20,.88) 54%, rgba(9,28,20,.36) 100%) !important;
+}
+#mainContent > .marib-hero .marib-hero-content { max-width: 700px; }
+#mainContent > .marib-hero h2 {
+  max-width: 680px;
+  color: #fff !important;
+  font-size: clamp(2rem, 5vw, 3.5rem);
+  line-height: 1.34;
+  letter-spacing: -.035em;
+}
+#mainContent > .marib-hero h2 em { color: var(--jusoor-gold-soft) !important; }
+#mainContent > .marib-hero p { color: rgba(248,250,252,.9) !important; max-width: 590px; }
+#mainContent > .marib-hero .marib-hero-note { color: rgba(226,232,240,.82) !important; }
+#mainContent > .marib-hero .marib-hero-stamp {
+  border-color: rgba(242,207,132,.38);
+  background: rgba(7,14,24,.72);
+}
+
+#mainContent > .marib-intro-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin: 16px 0 2px;
+  padding: 0;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+}
+#mainContent > .marib-intro-strip > div {
+  min-width: 0;
+  min-height: 82px;
+  padding: 14px 16px;
+  border: 1px solid rgba(217,169,78,.24) !important;
+  border-radius: 16px !important;
+  background: linear-gradient(145deg, rgba(18,29,48,.94), rgba(9,16,29,.94)) !important;
+  box-shadow: 0 10px 26px rgba(0,0,0,.2) !important;
+}
+#mainContent > .marib-intro-strip strong { color: #f8fafc !important; font-size: 14px; }
+#mainContent > .marib-intro-strip small { color: #aab8c9 !important; }
+#mainContent > .marib-intro-strip .marib-mini-icon {
+  background: rgba(217,169,78,.14) !important;
+  color: var(--jusoor-gold-soft) !important;
+  border: 1px solid rgba(217,169,78,.28);
+}
+
+#mainContent > .view { min-width: 0; }
+#mainContent > .view .card {
+  background: linear-gradient(145deg, rgba(17,27,46,.96), rgba(10,17,31,.96)) !important;
+  border: 1px solid rgba(217,169,78,.22) !important;
+  border-radius: 18px !important;
+  box-shadow: 0 12px 30px rgba(0,0,0,.22), inset 0 1px 0 rgba(255,255,255,.035) !important;
+}
+#mainContent > .view .card h2,
+#mainContent > .view .card h3,
+#mainContent > .view .card h4 { color: #f8fafc !important; }
+#mainContent > .view .card p,
+#mainContent > .view .card label,
+#mainContent > .view .card .text-slate-500 { color: #aebbd0 !important; }
+#mainContent > .view input,
+#mainContent > .view select,
+#mainContent > .view textarea {
+  min-height: 44px;
+  background: rgba(5,11,21,.9) !important;
+  border: 1px solid rgba(148,163,184,.3) !important;
+  border-radius: 11px !important;
+  color: #f8fafc !important;
+}
+#mainContent > .view input::placeholder,
+#mainContent > .view textarea::placeholder { color: #8391a6 !important; opacity: 1; }
+#mainContent > .view input:focus-visible,
+#mainContent > .view select:focus-visible,
+#mainContent > .view textarea:focus-visible {
+  border-color: var(--jusoor-gold-soft) !important;
+  box-shadow: 0 0 0 3px rgba(217,169,78,.17) !important;
+}
+#mainContent > .view button,
+#mainContent > .view a[role="button"] { min-height: 40px; }
+#mainContent > .view button:focus-visible,
+#mainContent > .view a:focus-visible { outline: 3px solid var(--jusoor-gold-soft) !important; outline-offset: 3px; }
+
+#displacedTickerSection .energy-dome-shell {
+  border-color: rgba(217,169,78,.34) !important;
+  background: radial-gradient(ellipse at 50% 0%, rgba(217,169,78,.12), transparent 55%), rgba(8,14,26,.94) !important;
+}
+#displacedTickerSection .energy-dome-heading h2 { color: var(--jusoor-gold-soft) !important; }
+#displacedTickerSection .energy-dome-heading p,
+#displacedTickerSection .energy-privacy-note { color: #aebbd0 !important; }
+
+header { border-bottom-color: rgba(217,169,78,.24) !important; }
+header .jusoor-brand-mark { border-color: rgba(217,169,78,.48); }
+header h1 { color: #f2cf84 !important; }
+header nav .tab-btn { min-height: 44px; }
+#mainContent { padding-top: clamp(16px, 3vw, 30px); padding-bottom: 48px; }
+
+@media (max-width: 720px) {
+  #mainContent > .marib-hero {
+    min-height: 430px;
+    padding: 25px 19px 82px;
+    border-radius: 20px !important;
+    background-position: 58% center !important;
+  }
+  #mainContent > .marib-hero::before {
+    background: linear-gradient(180deg, rgba(5,15,12,.94), rgba(9,28,20,.78)) !important;
+  }
+  #mainContent > .marib-hero h2 { font-size: clamp(1.9rem, 8vw, 2.5rem); }
+  #mainContent > .marib-intro-strip { grid-template-columns: 1fr; gap: 9px; }
+  #mainContent > .marib-intro-strip > div { min-height: 68px; }
+  #mainContent > .view .card { border-radius: 15px !important; }
+}
+@media (max-width: 380px) {
+  #mainContent > .marib-hero { min-height: 450px; padding-inline: 16px; }
+  #mainContent > .marib-hero .marib-hero-stamp { left: 12px; bottom: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #mainContent > .marib-hero *,
+  #mainContent > .marib-intro-strip *,
+  #mainContent > .view * { scroll-behavior: auto !important; transition: none !important; }
+}
