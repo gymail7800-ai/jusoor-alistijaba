@@ -1027,6 +1027,22 @@
         dGate.textContent = d.gate;
         infoDrawer.classList.add("open");
 
+        // In the embedded application, each 3D department is also a real app destination.
+        // Keep this bridge same-origin and send only an allow-listed section key.
+        if (document.documentElement.classList.contains("embed-mode") && window.parent !== window) {
+          const appTabByDepartment = {
+            GATE: "register",
+            "OPS-01": "admin",
+            "UX-02": "register",
+            "DATA-03": "registry",
+            "REV-04": "registry",
+            "FIELD-05": "register",
+            "QA-06": "admin"
+          };
+          const appTab = appTabByDepartment[id];
+          if (appTab) window.parent.postMessage({ type: "JUSOOR_NAVIGATE", tab: appTab }, window.location.origin);
+        }
+
         desiredTarget.set(d.pos[0] * 0.55, 1.0, d.pos[2] * 0.55);
         camDist = d.isCenter ? 13.5 : 14.2;
 
