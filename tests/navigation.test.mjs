@@ -28,17 +28,20 @@ function createNavigationEnvironment() {
     dataset: { tab },
     className: '',
     attributes: {},
-    setAttribute(name, value) { this.attributes[name] = value; }
+    setAttribute(name, value) { this.attributes[name] = value; },
+    focus() { this.focused = true; }
   }));
   const stage = { dataset: {} };
   const body = { dataset: {}, classList: makeClassList() };
   const calls = [];
   let scheduled = null;
   let readyHandler = null;
+  let keydownHandler = null;
   const context = {
     document: {
       body,
-      addEventListener(name, handler) { if (name === 'DOMContentLoaded') readyHandler = handler; },
+      documentElement: { dir: 'rtl' },
+      addEventListener(name, handler) { if (name === 'DOMContentLoaded') readyHandler = handler; if (name === 'keydown') keydownHandler = handler; },
       querySelectorAll(selector) {
         if (selector === '.view') return views;
         if (selector === '.tab-btn') return tabButtons;
@@ -57,7 +60,7 @@ function createNavigationEnvironment() {
     window: {}
   };
   vm.runInNewContext(source + '\nwindow.switchTab = switchTab;', context, { timeout: 1000 });
-  return { context, views, tabButtons, stage, body, calls, get scheduled() { return scheduled; }, get readyHandler() { return readyHandler; } };
+  return { context, views, tabButtons, stage, body, calls, keydownHandler, get scheduled() { return scheduled; }, get readyHandler() { return readyHandler; } };
 }
 
 test('switchTab displays the selected screen and updates accessible navigation state', () => {
@@ -91,4 +94,31 @@ test('unknown navigation targets are ignored without changing the active screen'
   env.context.window.switchTab('donor');
   assert.equal(env.body.dataset.activeSection, undefined);
   assert.equal(env.tabButtons.every(button => button.attributes['aria-pressed'] === undefined), true);
+});
+
+
+test('tab navigation exposes selected state and roving keyboard focus', () => {
+  const env = createNavigationEnvironment();
+  env.context.window.switchTab('registry');
+  const registry = env.tabButtons.find(button => button.dataset.tab === 'registry');
+  const register = env.tabButtons.find(button => button.dataset.tab === 'register');
+  assert.equal(registry.attributes['aria-selected'], 'true');
+  assert.equal(registry.attributes.tabindex, '0');
+  assert.equal(register.attributes['aria-selected'], 'false');
+  assert.equal(register.attributes.tabindex, '-1');
+  let prevented = false;
+  env.keydownHandler({ target: registry, key: 'ArrowLeft', preventDefault() { prevented = true; } });
+  assert.equal(prevented, true);
+  assert.equal(env.body.dataset.activeSection, 'admin');
+  assert.equal(env.tabButtons.find(button => button.dataset.tab === 'admin').focused, true);
+});
+
+test('Home and End keys move to the first and last sections', () => {
+  const env = createNavigationEnvironment();
+  const registry = env.tabButtons.find(button => button.dataset.tab === 'registry');
+  env.keydownHandler({ target: registry, key: 'Home', preventDefault() {} });
+  assert.equal(env.body.dataset.activeSection, 'register');
+  const register = env.tabButtons.find(button => button.dataset.tab === 'register');
+  env.keydownHandler({ target: register, key: 'End', preventDefault() {} });
+  assert.equal(env.body.dataset.activeSection, 'admin');
 });
