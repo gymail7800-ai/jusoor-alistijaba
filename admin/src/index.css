@@ -1,0 +1,13 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+}
+
+body {
+  font-family: "Tajawal", "Cairo", "Segoe UI", "Noto Sans Arabic", Tahoma, sans-serif;
+  background-color: #061316;
+  color: #f4f7f6;
+}
