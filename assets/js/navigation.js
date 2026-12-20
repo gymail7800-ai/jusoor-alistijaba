@@ -33,12 +33,22 @@ function switchTab(tab) {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
+  const initialTab = document.body.dataset.activeSection || 'register';
+  document.querySelectorAll('.view').forEach(view => {
+    view.setAttribute('aria-hidden', String(view.id !== 'view-' + initialTab));
+  });
+  document.querySelectorAll('.tab-btn').forEach(button => {
+    button.setAttribute('aria-pressed', String(button.dataset.tab === initialTab));
+  });
+  document.body.dataset.activeSection = initialTab;
+
   const connection = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
   const lowMemory = Number(navigator.deviceMemory || 0) > 0 && Number(navigator.deviceMemory) <= 2;
   const narrowScreen = window.matchMedia('(max-width: 360px)').matches;
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const saveData = Boolean(connection && connection.saveData);
-  if (lowMemory || narrowScreen || reducedMotion || saveData) {
+  const slowNetwork = Boolean(connection && ['slow-2g', '2g'].includes(connection.effectiveType));
+  if (lowMemory || narrowScreen || reducedMotion || saveData || slowNetwork) {
     const frame = document.querySelector('#jusoor-3d-stage iframe');
     if (frame) {
       frame.removeAttribute('src');
