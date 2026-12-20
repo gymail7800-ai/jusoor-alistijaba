@@ -73,10 +73,10 @@
         <button id="syncQueueBtn" onclick="flushOfflineQueue(true)" class="hidden px-3 py-1 rounded-full font-bold bg-amber-500 hover:bg-amber-600 text-white transition">مزامنة الآن</button>
       </div>
     </div>
-    <nav class="max-w-6xl mx-auto px-4 pb-2.5 flex flex-wrap gap-2">
-      <button data-tab="register" onclick="switchTab('register')" class="tab-btn px-4 py-2 rounded-xl text-sm font-bold bg-emerald-600 text-white">تسجيل أسرة نازحة</button>
-      <button data-tab="registry" onclick="switchTab('registry')" class="tab-btn px-4 py-2 rounded-xl text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">السجل الميداني</button>
-      <button data-tab="admin" onclick="switchTab('admin')" class="tab-btn px-4 py-2 rounded-xl text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">دخول المندوب/المدير</button>
+    <nav class="max-w-6xl mx-auto px-4 pb-2.5 flex flex-wrap gap-2" role="tablist" aria-label="التنقل بين أقسام جسور">
+      <button id="navTab-register" type="button" role="tab" aria-controls="view-register" aria-selected="true" tabindex="0" data-tab="register" onclick="switchTab('register')" class="tab-btn px-4 py-2 rounded-xl text-sm font-bold bg-emerald-600 text-white">تسجيل أسرة نازحة</button>
+      <button id="navTab-registry" type="button" role="tab" aria-controls="view-registry" aria-selected="false" tabindex="-1" data-tab="registry" onclick="switchTab('registry')" class="tab-btn px-4 py-2 rounded-xl text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">السجل الميداني</button>
+      <button id="navTab-admin" type="button" role="tab" aria-controls="view-admin" aria-selected="false" tabindex="-1" data-tab="admin" onclick="switchTab('admin')" class="tab-btn px-4 py-2 rounded-xl text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">دخول المندوب/المدير</button>
     </nav>
   </header>
 
@@ -99,7 +99,7 @@
       <div><span class="marib-mini-icon">02</span><strong>نراجع الطلب</strong><small>تحقق ومراجعة مسؤولة</small></div>
       <div><span class="marib-mini-icon">03</span><strong>نتابع الاستجابة</strong><small>من التسجيل حتى المتابعة</small></div>
     </section>
-    <section id="view-register" class="view space-y-5">
+    <section id="view-register" role="tabpanel" aria-labelledby="navTab-register" tabindex="0" class="view space-y-5">
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div class="card p-4">
           <div class="text-xs text-slate-500 font-bold">إجمالي النازحين المسجلين</div>
@@ -237,7 +237,7 @@
       </div>
     </section>
 
-    <section id="view-registry" class="view hidden space-y-5"><div class="card p-4 sm:p-5 space-y-3"><div class="flex flex-wrap items-center justify-between gap-2"><div><h3 class="text-base font-extrabold text-slate-900">دليل المحافظات والمخيمات السريع</h3><p class="text-xs text-slate-500">اضغط على أي محافظة لتصفية السجل والخريطة تلقائياً وعرض عدد المسجلين والمخيمات</p></div><button type="button" onclick="selectDirectoryGov('')" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">عرض الكل</button></div><div id="govDirectoryCards" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3"></div></div>
+    <section id="view-registry" role="tabpanel" aria-labelledby="navTab-registry" tabindex="0" class="view hidden space-y-5"><div class="card p-4 sm:p-5 space-y-3"><div class="flex flex-wrap items-center justify-between gap-2"><div><h3 class="text-base font-extrabold text-slate-900">دليل المحافظات والمخيمات السريع</h3><p class="text-xs text-slate-500">اضغط على أي محافظة لتصفية السجل والخريطة تلقائياً وعرض عدد المسجلين والمخيمات</p></div><button type="button" onclick="selectDirectoryGov('')" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">عرض الكل</button></div><div id="govDirectoryCards" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3"></div></div>
       
       <div class="card p-4 sm:p-5 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-3">
@@ -269,7 +269,7 @@
       </div>
     </section>
 
-    <section id="view-admin" class="view hidden space-y-5">
+    <section id="view-admin" role="tabpanel" aria-labelledby="navTab-admin" tabindex="0" class="view hidden space-y-5">
       <div id="adminAuthCard" class="card p-5 max-w-md mx-auto space-y-4">
         <div>
           <h2 class="text-lg font-extrabold text-slate-900">دخول المندوب / المدير</h2>
