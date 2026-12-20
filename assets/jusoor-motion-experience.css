@@ -227,3 +227,134 @@ body.jusoor-hybrid-experience>footer { margin-top:auto;background:rgba(5,9,17,.9
   #jusoor-3d-stage { opacity:.16; }
   *,*::before,*::after { transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important; }
 }
+
+
+/* Interactive office shell: the 3D room is navigation, not a decorative backdrop. */
+html, body { height:100%; }
+body.jusoor-hybrid-experience:not(.jusoor-no-3d) {
+  height:100dvh; min-height:100dvh; overflow:hidden!important;
+}
+body.jusoor-hybrid-experience:not(.jusoor-no-3d) #jusoor-3d-stage {
+  z-index:0!important; pointer-events:auto!important;
+}
+body.jusoor-hybrid-experience:not(.jusoor-no-3d) #jusoor-3d-stage::after {
+  pointer-events:none!important;
+  background:linear-gradient(180deg,rgba(5,9,17,.18),rgba(5,9,17,.06) 45%,rgba(5,9,17,.34) 100%);
+}
+body.jusoor-hybrid-experience:not(.jusoor-no-3d) #jusoor-3d-stage iframe {
+  pointer-events:auto!important; opacity:1!important; filter:none!important;
+}
+body.jusoor-hybrid-experience:not(.jusoor-no-3d)>header {
+  position:fixed!important; top:10px; right:12px; left:12px; z-index:30;
+  border:1px solid var(--jm-line)!important; border-radius:18px;
+}
+body.jusoor-hybrid-experience:not(.jusoor-no-3d)>header>div:first-child {
+  min-height:54px; padding:8px 12px!important;
+}
+body.jusoor-hybrid-experience:not(.jusoor-no-3d)>header nav {
+  position:absolute!important; width:1px!important; height:1px!important;
+  padding:0!important; margin:-1px!important; overflow:hidden!important;
+  clip:rect(0,0,0,0)!important; white-space:nowrap!important; border:0!important;
+}
+body.jusoor-hybrid-experience:not(.jusoor-no-3d)>#mainContent {
+  position:fixed!important; z-index:20!important;
+  top:88px; right:12px; bottom:12px; left:auto;
+  width:min(510px,calc(100vw - 24px)); max-width:none!important;
+  max-height:calc(100dvh - 100px); min-height:0;
+  margin:0!important; padding:18px!important; gap:14px!important;
+  overflow-x:hidden!important; overflow-y:auto!important;
+  overscroll-behavior:contain; scrollbar-width:thin;
+  border:1px solid rgba(217,169,78,.34); border-radius:22px;
+  background:linear-gradient(145deg,rgba(7,14,26,.94),rgba(8,17,31,.88));
+  box-shadow:0 24px 70px rgba(0,0,0,.48),inset 0 1px 0 rgba(255,255,255,.06);
+  backdrop-filter:blur(20px) saturate(130%);
+  -webkit-backdrop-filter:blur(20px) saturate(130%);
+}
+body.jusoor-hybrid-experience:not(.jusoor-no-3d)>#mainContent>.marib-hero,
+body.jusoor-hybrid-experience:not(.jusoor-no-3d)>#mainContent>.marib-intro-strip {
+  display:none!important;
+}
+body.jusoor-hybrid-experience:not(.jusoor-no-3d)>#mainContent .view:not(.hidden) {
+  display:block; animation:jm-panel-in .28s ease both;
+}
+body.jusoor-hybrid-experience:not(.jusoor-no-3d)>#displacedTickerSection {
+  position:fixed!important; z-index:18!important;
+  top:90px; left:12px; right:auto; bottom:12px;
+  width:min(340px,calc(100vw - 550px)); max-width:340px;
+  max-height:calc(100dvh - 104px); margin:0!important; padding:0!important;
+  overflow:hidden; pointer-events:auto;
+}
+body.jusoor-hybrid-experience:not(.jusoor-no-3d)>#displacedTickerSection .energy-dome-shell {
+  max-height:100%; padding:14px!important; border-radius:20px!important;
+}
+body.jusoor-hybrid-experience:not(.jusoor-no-3d)>#displacedTickerSection .energy-dome-heading p,
+body.jusoor-hybrid-experience:not(.jusoor-no-3d)>#displacedTickerSection .energy-celebrate {
+  display:none!important;
+}
+body.jusoor-hybrid-experience:not(.jusoor-no-3d)>#displacedTickerSection .energy-dome-wall {
+  min-height:clamp(130px,24vh,240px)!important; margin:10px auto!important;
+}
+body.jusoor-hybrid-experience:not(.jusoor-no-3d)>footer { display:none!important; }
+body.jusoor-hybrid-experience:not(.jusoor-no-3d) .view .card { box-shadow:0 10px 28px rgba(0,0,0,.2)!important; }
+
+@media(max-width:760px) {
+  body.jusoor-hybrid-experience:not(.jusoor-no-3d)>header {
+    top:6px; right:7px; left:7px; border-radius:15px;
+  }
+  body.jusoor-hybrid-experience:not(.jusoor-no-3d)>header>div:first-child {
+    min-height:48px; padding:6px 9px!important; gap:6px!important;
+  }
+  body.jusoor-hybrid-experience:not(.jusoor-no-3d)>header h1 { font-size:13px!important; }
+  body.jusoor-hybrid-experience:not(.jusoor-no-3d)>header p { font-size:10px!important; }
+  body.jusoor-hybrid-experience:not(.jusoor-no-3d)>header #netStatusBadge,
+  body.jusoor-hybrid-experience:not(.jusoor-no-3d)>header #offlineQueueBadge { font-size:9px!important; padding:4px 6px!important; }
+  body.jusoor-hybrid-experience:not(.jusoor-no-3d)>#mainContent {
+    top:auto; right:7px; bottom:7px; left:7px;
+    width:auto; max-height:55dvh; padding:13px!important;
+    border-radius:19px;
+  }
+  body.jusoor-hybrid-experience:not(.jusoor-no-3d)>#displacedTickerSection {
+    top:68px; left:7px; right:auto; bottom:auto;
+    width:min(43vw,190px); max-height:30dvh;
+  }
+  body.jusoor-hybrid-experience:not(.jusoor-no-3d)>#displacedTickerSection .energy-dome-shell {
+    padding:9px!important; border-radius:14px!important;
+  }
+  body.jusoor-hybrid-experience:not(.jusoor-no-3d)>#displacedTickerSection .energy-dome-heading h2 {
+    font-size:13px!important;
+  }
+  body.jusoor-hybrid-experience:not(.jusoor-no-3d)>#displacedTickerSection .energy-dome-kicker,
+  body.jusoor-hybrid-experience:not(.jusoor-no-3d)>#displacedTickerSection .energy-privacy-note { font-size:9px!important; }
+  body.jusoor-hybrid-experience:not(.jusoor-no-3d)>#displacedTickerSection .energy-dome-wall {
+    min-height:90px!important; margin:6px auto!important; padding:8px 4px!important;
+  }
+  body.jusoor-hybrid-experience:not(.jusoor-no-3d)>#displacedTickerSection .energy-dome-footer {
+    gap:4px; font-size:9px;
+  }
+}
+@media(prefers-reduced-motion:reduce) {
+  body.jusoor-hybrid-experience:not(.jusoor-no-3d) #mainContent .view:not(.hidden) { animation:none!important; }
+}
+
+/* Non-WebGL fallback restores the conventional, accessible page layout. */
+body.jusoor-hybrid-experience.jusoor-no-3d { height:auto; min-height:100vh; overflow-x:hidden!important; overflow-y:auto!important; }
+body.jusoor-hybrid-experience.jusoor-no-3d #jusoor-3d-stage { display:none!important; }
+body.jusoor-hybrid-experience.jusoor-no-3d>header { position:sticky!important; top:0; }
+body.jusoor-hybrid-experience.jusoor-no-3d>header nav {
+  position:static!important; width:auto!important; height:auto!important; margin:0!important;
+  padding:0 16px 12px!important; clip:auto!important; overflow-x:auto!important;
+  white-space:normal!important; border:0!important;
+}
+body.jusoor-hybrid-experience.jusoor-no-3d>#mainContent {
+  position:relative!important; inset:auto!important; width:100%!important;
+  max-height:none!important; overflow:visible!important; margin:0 auto!important;
+  background:transparent!important; border:0!important; box-shadow:none!important;
+  backdrop-filter:none!important;
+}
+body.jusoor-hybrid-experience.jusoor-no-3d>#mainContent>.marib-hero,
+body.jusoor-hybrid-experience.jusoor-no-3d>#mainContent>.marib-intro-strip { display:flex!important; }
+body.jusoor-hybrid-experience.jusoor-no-3d>#displacedTickerSection {
+  position:relative!important; inset:auto!important; width:auto!important; max-width:1160px!important;
+  max-height:none!important; margin:18px auto!important; padding:0 16px!important;
+}
+body.jusoor-hybrid-experience.jusoor-no-3d>footer { display:block!important; }
