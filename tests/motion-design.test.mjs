@@ -7,14 +7,14 @@ const css = readFileSync(new URL('../assets/jusoor-motion-experience.css', impor
 const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
 
 test('main application loads the motion-office design layer', () => {
-  assert.match(html, /assets\/jusoor-motion-experience\.css\?v=1/);
+  assert.match(html, /assets\/jusoor-motion-experience\.css\?v=2/);
   assert.match(css, /#mainContent>\.marib-hero/);
   assert.match(css, /#view-registry #displacedMap/);
   assert.match(css, /#view-admin #saasAdminShell/);
 });
 
 test('motion-office design remains available through the PWA cache', () => {
-  assert.match(sw, /jusoor-pwa-v10/);
+  assert.match(sw, /jusoor-pwa-v11/);
   assert.match(sw, /\.\/assets\/jusoor-motion-experience\.css/);
 });
 
