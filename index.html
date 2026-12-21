@@ -26,8 +26,78 @@
   <link rel="stylesheet" href="assets/jusoor-office-theme.css" />
   <link rel="stylesheet" href="assets/jusoor-motion-experience.css?v=3" />
   <link rel="stylesheet" href="assets/jusoor-office-assistant.css" />
+<style>
+  html {
+    background: #060726 !important;
+  }
+
+  body.jusoor-hybrid-experience {
+    background: transparent !important;
+  }
+
+  .sg-bg {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    overflow: hidden;
+    background: #060726;
+  }
+
+  .sg-bg::before,
+  .sg-bg::after {
+    content: "";
+    position: absolute;
+    inset: -25%;
+    filter: blur(85px);
+    opacity: 0.9;
+    will-change: transform;
+    animation: sgFloat 14s ease-in-out infinite alternate;
+  }
+
+  .sg-bg::before {
+    background:
+      radial-gradient(circle at 28% 35%, #1d2bd6 0%, transparent 46%),
+      radial-gradient(circle at 72% 65%, #7b2ff7 0%, transparent 48%),
+      radial-gradient(circle at 80% 18%, #2e1065 0%, transparent 42%);
+  }
+
+  .sg-bg::after {
+    background:
+      radial-gradient(circle at 52% 42%, rgba(224, 214, 255, 0.52) 0%, transparent 30%),
+      radial-gradient(circle at 18% 82%, #1e3a8a 0%, transparent 48%);
+    animation-duration: 18s;
+    animation-direction: alternate-reverse;
+  }
+
+  @keyframes sgFloat {
+    0%   { transform: translate(-4%, -3%) scale(1) rotate(0deg); }
+    100% { transform: translate(4%, 4%) scale(1.12) rotate(8deg); }
+  }
+
+  body.jusoor-hybrid-experience::before {
+    z-index: 0;
+    opacity: 0.22;
+  }
+
+  body.jusoor-hybrid-experience > header,
+  body.jusoor-hybrid-experience > main,
+  body.jusoor-hybrid-experience > footer,
+  body.jusoor-hybrid-experience > #displacedTickerSection {
+    position: relative;
+    z-index: 1;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .sg-bg::before,
+    .sg-bg::after {
+      animation: none;
+    }
+  }
+</style>
 </head>
   <body class="min-h-screen flex flex-col jusoor-hybrid-experience">
+  <div class="sg-bg" aria-hidden="true"></div>
   <div id="jusoor-3d-stage" aria-hidden="true">
     <iframe src="office/?embed=1" title="" tabindex="-1" loading="eager"></iframe>
   </div>
