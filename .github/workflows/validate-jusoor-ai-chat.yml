@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - 'supabase/functions/jusoor-ai-chat/**'
+      - 'supabase/functions/beneficiary-similarity/**'
       - 'supabase/config.toml'
       - '.github/workflows/validate-jusoor-ai-chat.yml'
   push:
@@ -25,4 +26,8 @@ jobs:
         with:
           deno-version: v2.x
       - name: Type-check the Supabase Edge Function
-        run: deno check supabase/functions/jusoor-ai-chat/index.ts
+        run: |
+          deno check supabase/functions/jusoor-ai-chat/index.ts
+          deno check supabase/functions/beneficiary-similarity/index.ts
+      - name: Run beneficiary similarity input tests
+        run: deno test supabase/functions/beneficiary-similarity/validation_test.ts
