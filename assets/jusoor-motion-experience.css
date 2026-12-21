@@ -458,3 +458,32 @@ body.jusoor-hybrid-experience:not(.jusoor-no-3d):not(.jusoor-lite-mode)>header h
   body.jusoor-hybrid-experience:not(.jusoor-no-3d):not(.jusoor-lite-mode)>#mainContent,
   #jusoorOpsHud button { transition:none!important; }
 }
+
+
+/* The 3D office is the primary navigation surface. Keep shortcut buttons
+   only as a fallback for devices that cannot run the interactive scene. */
+body.jusoor-hybrid-experience:not(.jusoor-no-3d):not(.jusoor-lite-mode) #jusoorOpsHud {
+  display:none!important;
+}
+body.jusoor-hybrid-experience:not(.jusoor-no-3d):not(.jusoor-lite-mode)::after {
+  content:"اختر محطة مضيئة داخل المكتب لفتح القسم";
+  position:fixed;z-index:18;right:50%;bottom:max(18px,env(safe-area-inset-bottom));
+  transform:translateX(50%);max-width:calc(100vw - 28px);
+  padding:10px 16px;border:1px solid rgba(125,211,252,.34);
+  border-radius:999px;background:rgba(5,13,25,.72);color:#e0f2fe;
+  box-shadow:0 10px 30px rgba(0,0,0,.3),0 0 24px rgba(56,189,248,.1);
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  font:800 12px/1.4 Tajawal,sans-serif;text-align:center;pointer-events:none;
+}
+body.jusoor-hybrid-experience:not(.jusoor-no-3d):not(.jusoor-lite-mode).jusoor-panel-open::after,
+body.jusoor-hybrid-experience:not(.jusoor-no-3d):not(.jusoor-lite-mode).jusoor-ticker-open::after {
+  display:none;
+}
+@media(max-width:420px) {
+  body.jusoor-hybrid-experience:not(.jusoor-no-3d):not(.jusoor-lite-mode)::after {
+    bottom:max(12px,env(safe-area-inset-bottom));font-size:11px;padding:8px 12px;
+  }
+}
+@media(prefers-reduced-motion:reduce) {
+  body.jusoor-hybrid-experience:not(.jusoor-no-3d):not(.jusoor-lite-mode)::after { backdrop-filter:none; }
+}
