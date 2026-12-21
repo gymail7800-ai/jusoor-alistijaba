@@ -3,3 +3,8 @@ verify_jwt = true
 
 [functions.beneficiary-similarity]
 verify_jwt = true
+
+# Public endpoint: application-level Origin allowlist + Cloudflare Turnstile
+# are mandatory. Keep this setting only with the fail-closed handler in place.
+[functions.beneficiary-registration]
+verify_jwt = false
