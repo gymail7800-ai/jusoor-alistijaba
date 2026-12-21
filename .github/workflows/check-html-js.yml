@@ -24,6 +24,7 @@ jobs:
           node --check assets/js/sync.js
           node --check assets/app.js
           node --check assets/js/portal-v2.js
+          node --check assets/js/office-assistant.js
           node --check assets/tailwind-config.js
           node --check sw.js
           node --test tests/*.test.mjs

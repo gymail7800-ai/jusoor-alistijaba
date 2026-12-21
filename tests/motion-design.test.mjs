@@ -14,7 +14,7 @@ test('main application loads the motion-office design layer', () => {
 });
 
 test('motion-office design remains available through the PWA cache', () => {
-  assert.match(sw, /jusoor-pwa-v13/);
+  assert.match(sw, /jusoor-pwa-v14/);
   assert.match(sw, /\.\/assets\/jusoor-motion-experience\.css/);
 });
 

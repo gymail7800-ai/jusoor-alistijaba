@@ -1,0 +1,5 @@
+[functions.jusoor-ai-chat]
+verify_jwt = true
+
+[functions.beneficiary-similarity]
+verify_jwt = true
