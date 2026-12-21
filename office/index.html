@@ -822,7 +822,8 @@
           staffAvatar.position.set(0, 0, 0.62);
           group.add(staffAvatar);
           agentNodes.push({ agent: staffAvatar, baseY: 0, phase: Math.random() * Math.PI * 2, isStaff: true });
-          pickables.push(head, torso, armL, armR);
+          [head, hair, torso, armL, armR, handL, handR].forEach((part) => { part.userData.deptId = d.id; });
+          pickables.push(head, hair, torso, armL, armR, handL, handR);
           // Floor glow pad
           const pad = new THREE.Mesh(
             new THREE.RingGeometry(1.15, 1.32, 32),
@@ -1102,7 +1103,7 @@
         dCode.style.color = d.hex;
         dCode.style.borderColor = d.hex;
         dTitle.textContent = d.name;
-        dSummary.textContent = d.summary;
+        dSummary.textContent = `${d.staff} — شخصية افتراضية إرشادية. ${d.summary}`;
         dFlow.textContent = d.flow;
         dTools.textContent = d.tools;
         dGate.textContent = d.gate;
@@ -1219,7 +1220,11 @@
         }
 
         agentNodes.forEach((n) => {
-          n.agent.position.y = n.baseY + (reducedMotion ? 0 : Math.sin(elapsed * 2.1 + n.phase) * 0.12);
+          if (n.isStaff) {
+            n.agent.rotation.y = reducedMotion ? 0 : Math.sin(elapsed * 0.42 + n.phase) * 0.045;
+          } else {
+            n.agent.position.y = n.baseY + (reducedMotion ? 0 : Math.sin(elapsed * 2.1 + n.phase) * 0.12);
+          }
         });
 
         if (!reducedMotion) {
