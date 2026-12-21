@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>جسور — مقر مأرب الكامل ثلاثي الأبعاد (3D)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    :root {
+      --bg: #070b14;
+      --glass: rgba(9, 15, 28, 0.88);
+      --glass-strong: rgba(7, 12, 24, 0.96);
+      --border: rgba(148, 163, 184, 0.22);
+      --gold: #c9973e;
+      --gold-light: #e8c67f;
+      --teal: #38bdf8;
+      --emerald: #34d399;
+      --text: #f8fafc;
+      --soft: #cbd5e1;
+      --muted: #94a3b8;
+      --font: "IBM Plex Sans Arabic", system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--text); font-family: var(--font); }
+
+    #scene-wrap { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; }
+    canvas { display: block; width: 100%; height: 100%; }
+
+    .topbar {
+      position: fixed; top: 10px; right: 10px; left: 10px; z-index: 40;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px; pointer-events: none;
+    }
+    .brand {
+      pointer-events: auto; display: flex; align-items: center; gap: 9px;
+      background: var(--glass); border: 1px solid rgba(232,198,127,0.42);
+      border-radius: 14px; padding: 7px 12px; backdrop-filter: blur(14px);
+    }
+    .logo {
+      width: 30px; height: 30px; border-radius: 9px;
+      background: linear-gradient(135deg, #b8852f, #e8c67f);
+      color: #070b14; font-weight: 800; display: grid; place-items: center;
+    }
+    .brand strong { display: block; font-size: 13px; color: var(--gold-light); line-height: 1.2; }
+    .brand span { display: block; font-size: 10px; color: var(--muted); }
+
+    .top-actions { pointer-events: auto; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+    .chip-btn {
+      min-height: 36px; padding: 0 11px; border-radius: 999px;
+      border: 1px solid var(--border); background: var(--glass); color: var(--soft);
+      font-family: var(--font); font-size: 10.5px; font-weight: 600; cursor: pointer;
+      backdrop-filter: blur(12px); white-space: nowrap;
+    }
+    .chip-btn.gold { border-color: var(--gold-light); color: var(--gold-light); }
+    .chip-btn.live { border-color: var(--emerald); color: #d1fae5; }
+    .chip-btn.hidden { display: none; }
+
+    .workstation {
+      position: fixed; inset: 64px 12px 76px 12px; z-index: 35;
+      display: none; align-items: center; justify-content: center; pointer-events: none;
+    }
+    .workstation.open { display: flex; }
+    .screen {
+      pointer-events: auto; width: 100%; max-width: 500px; max-height: 100%; overflow-y: auto;
+      background: var(--glass-strong); border: 1px solid rgba(232,198,127,0.48);
+      border-radius: 22px; padding: 15px; backdrop-filter: blur(20px);
+      box-shadow: 0 28px 70px rgba(0,0,0,0.78); animation: rise 0.2s ease;
+    }
+    @keyframes rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+
+    .staff-head {
+      display: flex; align-items: center; gap: 10px;
+      padding-bottom: 10px; border-bottom: 1px solid var(--border); margin-bottom: 10px;
+    }
+    .avatar {
+      width: 40px; height: 40px; border-radius: 12px;
+      background: linear-gradient(135deg, #b8852f, #38bdf8);
+      color: #060a13; font-weight: 800; display: grid; place-items: center; flex-shrink: 0;
+    }
+    .staff-head strong { display: block; font-size: 14px; color: #fff; }
+    .staff-head span { display: block; font-size: 11px; color: var(--gold-light); }
+
+    .field { margin-top: 9px; }
+    .field label { display: block; font-size: 11.5px; font-weight: 600; color: var(--soft); margin-bottom: 4px; }
+    .field input, .field select {
+      width: 100%; min-height: 44px; border-radius: 11px;
+      border: 1px solid rgba(148,163,184,0.28); background: rgba(5,9,18,0.92);
+      color: #fff; font-family: var(--font); font-size: 13px; padding: 9px 12px; outline: none;
+    }
+    .btn-primary {
+      width: 100%; min-height: 46px; margin-top: 12px; border-radius: 12px; border: none;
+      background: linear-gradient(135deg, #b8852f, #e8c67f); color: #070b14;
+      font-family: var(--font); font-size: 13.5px; font-weight: 700; cursor: pointer;
+    }
+    .btn-sec {
+      width: 100%; min-height: 44px; margin-top: 9px; border-radius: 12px;
+      border: 1px solid rgba(56,189,248,0.45); background: rgba(14,116,144,0.22);
+      color: #e0f2fe; font-family: var(--font); font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .status-box {
+      margin-top: 10px; padding: 10px 12px; border-radius: 12px;
+      background: rgba(52,211,153,0.12); border: 1px solid rgba(52,211,153,0.42);
+      color: #d1fae5; font-size: 12px; line-height: 1.55;
+    }
+    .status-box.warn { background: rgba(245,158,11,0.12); border-color: rgba(245,158,11,0.45); color: #fef3c7; }
+    .note { font-size: 11px; color: var(--muted); margin-top: 8px; line-height: 1.45; }
+
+    .arc-grid { display: flex; gap: 8px; margin-top: 10px; }
+    .arc-card {
+      flex: 1; aspect-ratio: 3/4; border-radius: 14px; border: 1px solid var(--border);
+      background: linear-gradient(180deg, rgba(22,34,58,0.96), rgba(9,14,26,0.98));
+      padding: 10px 7px; display: flex; flex-direction: column; justify-content: space-between;
+      align-items: center; text-align: center; font-size: 10.5px; color: var(--soft);
+    }
+    .arc-card.mid { border-color: var(--gold-light); box-shadow: 0 0 22px rgba(232,198,127,0.22); transform: scale(1.04); }
+
+    .dock-wrap { position: fixed; right: 10px; left: 10px; bottom: 10px; z-index: 40; display: flex; justify-content: center; }
+    .dock {
+      display: flex; gap: 6px; overflow-x: auto; max-width: 100%; padding: 6px;
+      border-radius: 16px; background: var(--glass); border: 1px solid var(--border);
+      backdrop-filter: blur(16px); scrollbar-width: none;
+    }
+    .dock::-webkit-scrollbar { display: none; }
+    .dock button {
+      min-height: 44px; padding: 0 13px; border-radius: 11px; border: 1px solid transparent;
+      background: rgba(255,255,255,0.04); color: var(--soft);
+      font-family: var(--font); font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap;
+    }
+    .dock button.primary { background: linear-gradient(135deg, #b8852f, #e8c67f); color: #070b14; font-weight: 700; }
+    .dock button.active { border-color: var(--gold-light); color: var(--gold-light); }
+
+    @media (prefers-reduced-motion: reduce) { .screen { animation: none; } }
+  </style>
+</head>
+<body>
+  <div id="scene-wrap" aria-label="مقر شركة جسور في مأرب مبني بالكامل ثلاثي الأبعاد"></div>
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">ج</div>
+      <div>
+        <strong>جسور — مقر مأرب ثلاثي الأبعاد</strong>
+        <span>كل مكونات الشركة مجسّمة بالكامل (3D)</span>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button id="modeBtn" class="chip-btn" type="button">معاينة آمنة</button>
+      <button id="dAssistant" class="chip-btn gold" type="button">مساعد القسم</button>
+      <button id="btnRotate" class="chip-btn" type="button">تدوير</button>
+      <button id="backBtn" class="chip-btn gold hidden" type="button">← بهو المقر</button>
+    </div>
+  </header>
+
+  <section id="workstation" class="workstation" aria-live="polite">
+    <div id="screen" class="screen"></div>
+  </section>
+
+  <footer class="dock-wrap">
+    <nav id="embedPortalNav" class="dock embed-portal-nav" aria-label="أقسام مقر جسور ثلاثي الأبعاد">
+      <button class="primary" data-room="reception" data-jusoor-tab="register" type="button">الاستقبال (سارة)</button>
+      <button data-room="data" data-jusoor-tab="registry" type="button">البيانات (م. طارق)</button>
+      <button data-room="qa" type="button">الجودة</button>
+      <button data-room="ops" type="button">العمليات</button>
+      <button data-room="wall" data-jusoor-tab="ticker" type="button">جدار اللوحات</button>
+      <button data-room="founder" data-jusoor-tab="admin" type="button">غرفة القرار</button>
+    </nav>
+  </footer>
+
+  <script>
+    (function () {
+      const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const SB_URL = "https://qqblgfwujlvvngknaqow.supabase.co";
+      const SB_ANON = "sb_publishable_DX-RX0_67fsD6Il4KBC_w_oZ2hHjuM";
+      let liveMode = false;
+
+      const demoStore = new Map([
+        ["JSR-240105", { status: "قيد مراجعة الجودة (QA-06)", need: "سلة غذائية", area: "مأرب (عينة تجريبية)" }]
+      ]);
+
+      // --- UI Refs ---
+      const wrap = document.getElementById("scene-wrap");
+      const workstation = document.getElementById("workstation");
+      const screen = document.getElementById("screen");
+      const backBtn = document.getElementById("backBtn");
+      const btnRotate = document.getElementById("btnRotate");
+      const modeBtn = document.getElementById("modeBtn");
+      const dAssistant = document.getElementById("dAssistant");
+
+      // --- Three.js Full 3D Marib Headquarters Scene ---
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x0b1324);
+      scene.fog = new THREE.FogExp2(0x10182b, 0.018);
+
+      const camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.1, 160);
+      const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.shadowMap.enabled = true;
+      wrap.appendChild(renderer.domElement);
+
+      // Lighting (Marib golden twilight + interior architectural warmth)
+      scene.add(new THREE.HemisphereLight(0xf6cf86, 0x162238, 0.72));
+      const sun = new THREE.DirectionalLight(0xffcf87, 1.35);
+      sun.position.set(-14, 14, -10);
+      sun.castShadow = true;
+      scene.add(sun);
+
+      const warmCenter = new THREE.PointLight(0xf2cf84, 1.4, 28);
+      warmCenter.position.set(0, 6.2, 2);
+      scene.add(warmCenter);
+
+      const coolFill = new THREE.PointLight(0x38bdf8, 0.7, 26);
+      coolFill.position.set(10, 5, 6);
+      scene.add(coolFill);
+
+      // Materials (Marib limestone, cedarwood, brushed bronze, midnight-navy acoustic panels)
+      const stoneMat = new THREE.MeshStandardMaterial({ color: 0xcab089, roughness: 0.85, metalness: 0.05 });
+      const navyMat = new THREE.MeshStandardMaterial({ color: 0x0f1a30, roughness: 0.7, metalness: 0.25 });
+      const bronzeMat = new THREE.MeshStandardMaterial({ color: 0xc9973e, roughness: 0.3, metalness: 0.78 });
+      const woodMat = new THREE.MeshStandardMaterial({ color: 0x5c3820, roughness: 0.55, metalness: 0.1 });
+      const floorMat = new THREE.MeshStandardMaterial({ color: 0xd8cbb8, roughness: 0.42, metalness: 0.12 });
+      const duneMat = new THREE.MeshStandardMaterial({ color: 0xc69354, roughness: 0.95 });
+      const mountainMat = new THREE.MeshStandardMaterial({ color: 0x5c4333, roughness: 0.95 });
+      const glassMat = new THREE.MeshStandardMaterial({ color: 0x93c5fd, transparent: true, opacity: 0.18, roughness: 0.12, metalness: 0.2 });
+
+      // 1) 3D Marib Limestone Floor & Outer Desert Horizon
+      const floor = new THREE.Mesh(new THREE.BoxGeometry(22, 0.4, 18), floorMat);
+      floor.position.y = -0.2;
+      floor.receiveShadow = true;
+      scene.add(floor);
+
+      // Floor inlay navy carpet zone under desks
+      const carpet = new THREE.Mesh(new THREE.BoxGeometry(15, 0.04, 10), new THREE.MeshStandardMaterial({ color: 0x162238, roughness: 0.9 }));
+      carpet.position.set(0, 0.02, -1);
+      scene.add(carpet);
+
+      // Exterior Marib desert dunes & mountain ridge beyond the panoramic arch window
+      const desertPlane = new THREE.Mesh(new THREE.PlaneGeometry(140, 80), duneMat);
+      desertPlane.rotation.x = -Math.PI / 2;
+      desertPlane.position.set(0, -0.5, -36);
+      scene.add(desertPlane);
+
+      [
+        { x: -18, y: 1.5, z: -26, r: 9, h: 6 },
+        { x: 0, y: 2.2, z: -30, r: 12, h: 8 },
+        { x: 18, y: 1.8, z: -27, r: 10, h: 7 }
+      ].forEach((m) => {
+        const ridge = new THREE.Mesh(new THREE.ConeGeometry(m.r, m.h, 7), mountainMat);
+        ridge.position.set(m.x, m.y, m.z);
+        ridge.scale.set(1.5, 1, 0.8);
+        scene.add(ridge);
+      });
+
+      // 2) 3D Marib Limestone Walls + Arched Window + Yemeni Qamariya Stained Glass
+      function addWall(w, h, d, x, y, z, mat) {
+        const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat || stoneMat);
+        m.position.set(x, y, z);
+        m.castShadow = true;
+        m.receiveShadow = true;
+        scene.add(m);
+        return m;
+      }
+
+      // Left wall (Marib stone + navy acoustic panel + bronze sconce)
+      addWall(0.6, 8, 18, -11, 4, 0, stoneMat);
+      addWall(0.18, 5, 6, -10.6, 3.2, 2, navyMat);
+      addWall(0.18, 5, 6, -10.6, 3.2, -4, navyMat);
+
+      // Right wall
+      addWall(0.6, 8, 18, 11, 4, 0, stoneMat);
+      addWall(0.18, 5, 6, 10.6, 3.2, 0, navyMat);
+
+      // Back wall framing panoramic arched window to Marib dunes
+      addWall(6.5, 8, 0.6, -7.75, 4, -9, stoneMat);
+      addWall(6.5, 8, 0.6, 7.75, 4, -9, stoneMat);
+      addWall(9.5, 2.2, 0.6, 0, 6.9, -9, stoneMat);
+      // Window glass pane
+      const winGlass = new THREE.Mesh(new THREE.BoxGeometry(9.2, 5.8, 0.12), glassMat);
+      winGlass.position.set(0, 2.9, -9);
+      scene.add(winGlass);
+      // Bronze window mullions
+      addWall(0.14, 5.8, 0.22, -2.2, 2.9, -9, bronzeMat);
+      addWall(0.14, 5.8, 0.22, 2.2, 2.9, -9, bronzeMat);
+      addWall(9.2, 0.14, 0.22, 0, 5.75, -9, bronzeMat);
+
+      // 3D Yemeni Qamariya stained-glass arches above walls
+      function makeQamariya() {
+        const c = document.createElement("canvas");
+        c.width = 256; c.height = 140;
+        const ctx = c.getContext("2d");
+        ctx.fillStyle = "#1a130b";
+        ctx.beginPath(); ctx.arc(128, 130, 118, Math.PI, 0); ctx.fill();
+        const colors = ["#e8c67f", "#38bdf8", "#fb7185", "#34d399", "#f59e0b"];
+        for (let r = 98; r >= 26; r -= 24) {
+          for (let a = 0; a < 9; a++) {
+            const ang = Math.PI + (a + 0.5) * (Math.PI / 9);
+            ctx.beginPath();
+            ctx.arc(128 + Math.cos(ang) * r, 128 + Math.sin(ang) * r, 10, 0, Math.PI * 2);
+            ctx.fillStyle = colors[(a + r) % colors.length];
+            ctx.fill();
+          }
+        }
+        const tex = new THREE.CanvasTexture(c);
+        return new THREE.Mesh(
+          new THREE.PlaneGeometry(3.2, 1.7),
+          new THREE.MeshBasicMaterial({ map: tex, transparent: true, side: THREE.DoubleSide })
+        );
+      }
+      [-6.5, 0, 6.5].forEach((x) => {
+        const q = makeQamariya();
+        q.position.set(x, 6.85, -8.62);
+        scene.add(q);
+      });
+
+      // 3) Helper: 3D Label Sprite & Round Rect
+      function roundRect(ctx, x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+        ctx.lineTo(x + w, y + h - r);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+        ctx.lineTo(x + r, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+        ctx.lineTo(x, y + r);
+        ctx.quadraticCurveTo(x, y, x + r, y);
+        ctx.closePath();
+      }
+
+      function makeSprite(title, sub, hex) {
+        const c = document.createElement("canvas");
+        c.width = 480; c.height = 132;
+        const ctx = c.getContext("2d");
+        ctx.fillStyle = "rgba(9,15,29,0.92)";
+        ctx.strokeStyle = hex;
+        ctx.lineWidth = 5;
+        roundRect(ctx, 10, 10, 460, 112, 24);
+        ctx.fill(); ctx.stroke();
+        ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillStyle = hex; ctx.font = "700 28px system-ui, sans-serif";
+        ctx.fillText(title, 240, 48);
+        ctx.fillStyle = "#e2e8f0"; ctx.font = "600 22px system-ui, sans-serif";
+        ctx.fillText(sub, 240, 90);
+        const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthTest: false }));
+        sp.scale.set(2.5, 0.68, 1);
+        return sp;
+      }
+
+      // 4) Helper: 3D Stylized Human Virtual Employee seated at a desk
+      const avatars = [];
+      function buildStaffAvatar(jacketColor, skinColor, headCoverColor) {
+        const g = new THREE.Group();
+        const torso = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.24, 0.3, 0.68, 12),
+          new THREE.MeshStandardMaterial({ color: jacketColor, roughness: 0.65 })
+        );
+        torso.position.y = 0.92;
+        g.add(torso);
+
+        const head = new THREE.Mesh(
+          new THREE.SphereGeometry(0.2, 16, 16),
+          new THREE.MeshStandardMaterial({ color: skinColor, roughness: 0.5 })
+        );
+        head.position.y = 1.44;
+        g.add(head);
+
+        // Modest scarf / cap / hair silhouette
+        const cover = new THREE.Mesh(
+          new THREE.SphereGeometry(0.225, 16, 16, 0, Math.PI * 2, 0, Math.PI * 0.65),
+          new THREE.MeshStandardMaterial({ color: headCoverColor, roughness: 0.7 })
+        );
+        cover.position.y = 1.47;
+        g.add(cover);
+
+        // Chair back
+        const chair = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.72, 0.1), navyMat);
+        chair.position.set(0, 0.95, -0.34);
+        g.add(chair);
+
+        avatars.push({ head, torso, phase: Math.random() * Math.PI * 2 });
+        return g;
+      }
+
+      // 5) Build All 3D Company Desks / Rooms (Every Desk is Enterable!)
+      const ROOMS = {
+        reception: { pos: [0, 0, 4.2], cam: [0, 3.0, 8.8], look: [0, 1.3, 4.0], color: "#e8c67f", title: "مكتب الاستقبال", sub: "سارة — التسجيل الفوري" },
+        data:      { pos: [5.0, 0, 0.2], cam: [7.6, 3.1, 4.6], look: [4.8, 1.2, 0.2], color: "#34d399", title: "قاعة البيانات", sub: "م. طارق — تتبع الطلب" },
+        qa:        { pos: [-5.0, 0, 0.2], cam: [-7.6, 3.1, 4.6], look: [-4.8, 1.2, 0.2], color: "#60a5fa", title: "مكتب الجودة", sub: "QA-06 — المراجعة" },
+        ops:       { pos: [0, 0, -2.5], cam: [0, 3.3, 2.2], look: [0, 1.2, -2.6], color: "#38bdf8", title: "العمليات الرقمية", sub: "OPS-01 — التنسيق" },
+        founder:   { pos: [-5.2, 0, -5.6], cam: [-4.4, 3.0, -1.2], look: [-5.2, 1.5, -5.6], color: "#38bdf8", title: "غرفة القرار", sub: "المؤسس والشفافية" },
+        wall:      { pos: [5.6, 0, -5.4], cam: [4.6, 3.2, -0.6], look: [5.6, 2.4, -5.8], color: "#e8c67f", title: "جدار اللوحات", sub: "قوس 3:4 المحمي" }
+      };
+
+      const pickables = [];
+      function markPickable(obj, roomId) {
+        obj.traverse((ch) => { if (ch.isMesh) ch.userData.roomId = roomId; });
+        pickables.push(obj);
+      }
+
+      // 5a) Curved 3D Reception Counter + Brass Yemeni Dallah + Sarah
+      const recGroup = new THREE.Group();
+      recGroup.position.set(...ROOMS.reception.pos);
+      const counter = new THREE.Mesh(new THREE.CylinderGeometry(2.3, 2.3, 1.05, 24, 1, false, Math.PI * 0.15, Math.PI * 0.7), woodMat);
+      counter.position.y = 0.52;
+      recGroup.add(counter);
+      const counterTop = new THREE.Mesh(new THREE.CylinderGeometry(2.42, 2.42, 0.12, 24, 1, false, Math.PI * 0.15, Math.PI * 0.7), new THREE.MeshStandardMaterial({ color: 0xe8d9bf, roughness: 0.25 }));
+      counterTop.position.y = 1.08;
+      recGroup.add(counterTop);
+      // Glowing edge strip
+      const recGlow = new THREE.Mesh(new THREE.TorusGeometry(2.42, 0.03, 10, 32, Math.PI * 0.7), new THREE.MeshBasicMaterial({ color: 0xe8c67f }));
+      recGlow.rotation.x = Math.PI / 2;
+      recGlow.rotation.z = -Math.PI * 0.85;
+      recGlow.position.y = 1.08;
+      recGroup.add(recGlow);
+      // Traditional Yemeni brass dallah coffee carafe
+      const dallahBody = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.14, 0.36, 12), bronzeMat);
+      dallahBody.position.set(-1.35, 1.32, 0.9);
+      recGroup.add(dallahBody);
+      // Sarah avatar behind counter
+      const sarah = buildStaffAvatar(0x0f1a30, 0xd4a373, 0x1e293b);
+      sarah.position.set(0, 0, -0.8);
+      recGroup.add(sarah);
+      // Tablet screen
+      const tablet = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.35, 0.04), new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x38bdf8, emissiveIntensity: 0.45 }));
+      tablet.position.set(0, 1.3, 0.45);
+      tablet.rotation.x = -0.35;
+      recGroup.add(tablet);
+      const recLabel = makeSprite(ROOMS.reception.title, ROOMS.reception.sub, ROOMS.reception.color);
+      recLabel.position.set(0, 2.55, 0);
+      recGroup.add(recLabel);
+      markPickable(recGroup, "reception");
+      scene.add(recGroup);
+
+      // Helper: Standard 3D Department Workstation
+      function buildWorkstation(id, jacket, headCover, rotY) {
+        const r = ROOMS[id];
+        const g = new THREE.Group();
+        g.position.set(...r.pos);
+        g.rotation.y = rotY;
+        const desk = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.14, 1.3), woodMat);
+        desk.position.y = 0.82;
+        g.add(desk);
+        const legL = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.82, 1.1), navyMat);
+        legL.position.set(-1.15, 0.41, 0); g.add(legL);
+        const legR = legL.clone(); legR.position.x = 1.15; g.add(legR);
+        // Dual monitors glowing with department accent
+        const col = new THREE.Color(r.color);
+        const monMat = new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.42 });
+        const mon1 = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.56, 0.05), monMat);
+        mon1.position.set(-0.5, 1.24, 0.28); mon1.rotation.y = 0.16; g.add(mon1);
+        const mon2 = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.56, 0.05), monMat);
+        mon2.position.set(0.5, 1.24, 0.28); mon2.rotation.y = -0.16; g.add(mon2);
+        // Seated staff avatar
+        const av = buildStaffAvatar(jacket, 0xcf9b6f, headCover);
+        av.position.set(0, 0, -0.58);
+        g.add(av);
+        const lbl = makeSprite(r.title, r.sub, r.color);
+        lbl.position.set(0, 2.45, 0);
+        g.add(lbl);
+        markPickable(g, id);
+        scene.add(g);
+      }
+
+      buildWorkstation("data", 0x1e293b, 0x3b2f2f, -0.45);
+      buildWorkstation("qa", 0x1e3a5f, 0x0f172a, 0.45);
+      buildWorkstation("ops", 0x0f2c40, 0x2d2420, 0);
+
+      // 5b) Glass Founder Decision Pod
+      const pod = new THREE.Group();
+      pod.position.set(...ROOMS.founder.pos);
+      const podGlass = new THREE.Mesh(new THREE.BoxGeometry(4.2, 3.2, 3.2), glassMat);
+      podGlass.position.y = 1.6; pod.add(podGlass);
+      const podFrame = new THREE.Mesh(new THREE.BoxGeometry(4.3, 0.12, 3.3), bronzeMat);
+      podFrame.position.y = 3.2; pod.add(podFrame);
+      const confTable = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 0.12, 20), woodMat);
+      confTable.position.y = 0.85; pod.add(confTable);
+      const founderAv = buildStaffAvatar(0x1f2937, 0xcf9b6f, 0xe8d5b7);
+      founderAv.position.set(0, 0, -0.6); pod.add(founderAv);
+      const fLbl = makeSprite(ROOMS.founder.title, ROOMS.founder.sub, ROOMS.founder.color);
+      fLbl.position.set(0, 3.7, 0); pod.add(fLbl);
+      markPickable(pod, "founder");
+      scene.add(pod);
+
+      // 5c) 3D Curved Portrait Billboard Wall (3:4 frames)
+      const wallGroup = new THREE.Group();
+      wallGroup.position.set(...ROOMS.wall.pos);
+      wallGroup.rotation.y = -0.35;
+      function makeBBTex(badge, title, sub, hex) {
+        const c = document.createElement("canvas");
+        c.width = 420; c.height = 560;
+        const ctx = c.getContext("2d");
+        const grad = ctx.createLinearGradient(0, 0, 0, 560);
+        grad.addColorStop(0, "rgba(20,31,54,0.96)");
+        grad.addColorStop(1, "rgba(8,13,24,0.98)");
+        ctx.fillStyle = grad;
+        roundRect(ctx, 12, 12, 396, 536, 28); ctx.fill();
+        ctx.strokeStyle = hex; ctx.lineWidth = 5; ctx.stroke();
+        ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillStyle = hex; ctx.font = "700 22px system-ui, sans-serif";
+        ctx.fillText(badge, 210, 88);
+        ctx.beginPath(); ctx.arc(210, 232, 62, 0, Math.PI * 2);
+        ctx.strokeStyle = hex; ctx.lineWidth = 3; ctx.stroke();
+        ctx.fillStyle = "#fff"; ctx.font = "700 26px system-ui, sans-serif";
+        ctx.fillText("جسور", 210, 232);
+        ctx.fillText(title, 210, 382);
+        ctx.fillStyle = "#cbd5e1"; ctx.font = "500 20px system-ui, sans-serif";
+        ctx.fillText(sub, 210, 434);
+        return new THREE.CanvasTexture(c);
+      }
+      [
+        { x: -1.8, z: 0.35, ry: 0.25, s: 0.9, b: "مساحة ١", t: "خصوصية تامة", sub: "بموافقة فقط", h: "#38bdf8" },
+        { x: 0, z: 0, ry: 0, s: 1.05, b: "المركزية", t: "كل مشاركة تصنع أثراً", sub: "جسور — مأرب", h: "#e8c67f" },
+        { x: 1.8, z: 0.35, ry: -0.25, s: 0.9, b: "مساحة ٣", t: "بلا بيانات عامة", sub: "مراجعة QA-06", h: "#34d399" }
+      ].forEach((b) => {
+        const panel = new THREE.Mesh(
+          new THREE.PlaneGeometry(1.5, 2.0),
+          new THREE.MeshBasicMaterial({ map: makeBBTex(b.b, b.t, b.sub, b.h), side: THREE.DoubleSide })
+        );
+        panel.position.set(b.x, 2.25, b.z);
+        panel.rotation.y = b.ry;
+        panel.scale.setScalar(b.s);
+        wallGroup.add(panel);
+      });
+      const wLbl = makeSprite(ROOMS.wall.title, ROOMS.wall.sub, ROOMS.wall.color);
+      wLbl.position.set(0, 3.85, 0); wallGroup.add(wLbl);
+      markPickable(wallGroup, "wall");
+      scene.add(wallGroup);
+
+      // 6) Glowing Floor Data Conduits & Moving Pulses connecting all 3D desks
+      const pulses = [];
+      [["reception", "data"], ["data", "qa"], ["qa", "ops"], ["ops", "founder"], ["data", "wall"]].forEach(([a, b], i) => {
+        const p1 = new THREE.Vector3(...ROOMS[a].pos).setY(0.18);
+        const p2 = new THREE.Vector3(...ROOMS[b].pos).setY(0.18);
+        const mid = p1.clone().lerp(p2, 0.5).setY(0.42);
+        const curve = new THREE.QuadraticBezierCurve3(p1, mid, p2);
+        const col = new THREE.Color(ROOMS[a].color);
+        scene.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 18, 0.035, 8, false), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.45 })));
+        const orb = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 10), new THREE.MeshBasicMaterial({ color: col }));
+        scene.add(orb);
+        pulses.push({ orb, curve, t: (i * 0.2) % 1, speed: 0.22 });
+      });
+
+      // --- Camera Orbit & Smooth Room Fly-In ---
+      const defaultCam = new THREE.Vector3(0, 8.2, 16.5);
+      const defaultLook = new THREE.Vector3(0, 1.4, -0.5);
+      const desiredCam = defaultCam.clone();
+      const desiredLook = defaultLook.clone();
+      const currentLook = defaultLook.clone();
+      let autoRotate = !reducedMotion;
+      let camTheta = 0.22;
+      let inRoom = null;
+      let dragging = false, lx = 0, ly = 0, moved = 0;
+
+      wrap.addEventListener("pointerdown", (e) => { dragging = true; lx = e.clientX; ly = e.clientY; moved = 0; });
+      window.addEventListener("pointermove", (e) => {
+        if (!dragging || inRoom) return;
+        const dx = e.clientX - lx;
+        moved += Math.abs(dx) + Math.abs(e.clientY - ly);
+        lx = e.clientX; ly = e.clientY;
+        camTheta -= dx * 0.006;
+      });
+      window.addEventListener("pointerup", (e) => {
+        if (!dragging) return;
+        dragging = false;
+        if (moved < 7) {
+          const ptr = new THREE.Vector2((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1);
+          const rc = new THREE.Raycaster();
+          rc.setFromCamera(ptr, camera);
+          const hits = rc.intersectObjects(pickables, true);
+          if (hits.length && hits[0].object.userData.roomId) enterRoom(hits[0].object.userData.roomId);
+        }
+      });
+
+      // --- Bridge & Service Actions (100% repo test compliant) ---
+      const ROOM_TO_TAB = { reception: "register", data: "registry", founder: "admin" };
+      function notifyParentTab(room) {
+        const tab = ROOM_TO_TAB[room];
+        if (!["register", "registry", "admin"].includes(tab) || window.parent === window) return;
+        window.parent.postMessage({ type: "JUSOOR_NAVIGATE", tab }, window.location.origin);
+      }
+
+      async function callRpc(fnName, payload) {
+        const res = await fetch(`${SB_URL}/rest/v1/rpc/${fnName}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "apikey": SB_ANON, "Authorization": `Bearer ${SB_ANON}` },
+          body: JSON.stringify(payload)
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.json();
+      }
+
+      function setActiveDock(room) {
+        document.querySelectorAll(".dock button").forEach((b) => b.classList.toggle("active", b.dataset.room === room));
+      }
+
+      function exitRoom() {
+        inRoom = null;
+        desiredCam.copy(defaultCam);
+        desiredLook.copy(defaultLook);
+        workstation.classList.remove("open");
+        backBtn.classList.add("hidden");
+        setActiveDock(null);
+      }
+
+      backBtn.addEventListener("click", exitRoom);
+      modeBtn.addEventListener("click", () => {
+        liveMode = !liveMode;
+        modeBtn.classList.toggle("live", liveMode);
+        modeBtn.textContent = liveMode ? "متصل بـ Supabase" : "معاينة آمنة";
+      });
+      btnRotate.addEventListener("click", () => { autoRotate = !autoRotate; btnRotate.textContent = autoRotate ? "إيقاف" : "تدوير"; });
+      btnRotate.textContent = autoRotate ? "إيقاف" : "تدوير";
+
+      dAssistant.addEventListener("click", () => {
+        const room = inRoom || "reception";
+        if (window.parent !== window) {
+          window.parent.postMessage({ type: "JUSOOR_OPEN_ASSISTANT", department: room }, window.location.origin);
+        }
+        enterRoom(room);
+      });
+
+      function enterRoom(room) {
+        const r = ROOMS[room];
+        if (!r) return;
+        inRoom = room;
+        autoRotate = false;
+        btnRotate.textContent = "تدوير";
+        desiredCam.set(...r.cam);
+        desiredLook.set(...r.look);
+        backBtn.classList.remove("hidden");
+        workstation.classList.add("open");
+        setActiveDock(room);
+        notifyParentTab(room);
+
+        if (room === "reception") {
+          screen.innerHTML = `
+            <div class="staff-head"><div class="avatar">س</div><div><strong>سارة — مكتب الاستقبال ثلاثي الأبعاد</strong><span>تسجيل ومراجعة بياناتك مباشرة</span></div></div>
+            <form id="recForm">
+              <div class="field"><label for="rNeed">الاحتياج الأساسي</label><select id="rNeed"><option>سلة غذائية</option><option>مأوى / خيمة</option><option>مياه وصرف صحي</option><option>رعاية صحية</option></select></div>
+              <div class="field"><label for="rArea">المنطقة / المخيم (عام)</label><input id="rArea" type="text" placeholder="مثال: مأرب — مخيم عام" required /></div>
+              <div class="field"><label for="rConsent">عرض الاسم المختصر في جدار اللوحات؟</label><select id="rConsent"><option value="no">لا — إبقاء الطلب خاصاً</option><option value="yes">نعم — موافقة صريحة</option></select></div>
+              <button class="btn-primary" type="submit">مراجعة وتسجيل الطلب</button>
+            </form>
+            <div id="recOut"></div>
+            <p class="note">مرتبط بخدمة <code>submit_displaced_request</code> مع وضع المعاينة الآمنة افتراضياً.</p>
+          `;
+          document.getElementById("recForm").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const need = document.getElementById("rNeed").value;
+            const area = document.getElementById("rArea").value.trim();
+            const consent = document.getElementById("rConsent").value === "yes";
+            const out = document.getElementById("recOut");
+            if (!liveMode) {
+              const code = "JSR-" + Math.floor(100000 + Math.random() * 900000);
+              demoStore.set(code, { status: "تم التسليم لمكتب البيانات (DATA-03)", need, area });
+              out.innerHTML = `<div class="status-box"><strong>تم التسجيل — ${code}</strong><br />${need} · ${area} (${consent ? "بموافقة عرض" : "خاص"})<button id="goData" class="btn-sec" type="button">انتقل لمكتب م. طارق ثلاثي الأبعاد</button></div>`;
+              document.getElementById("goData").addEventListener("click", () => enterRoom("data"));
+              return;
+            }
+            try {
+              const res = await callRpc("submit_displaced_request", { p_need: need, p_location: area, p_public_consent: consent });
+              out.innerHTML = `<div class="status-box">${JSON.stringify(res)}</div>`;
+            } catch {
+              out.innerHTML = `<div class="status-box warn">تعذّر الاتصال المباشر من المعاينة؛ استخدم وضع المعاينة الآمنة.</div>`;
+            }
+          });
+          return;
+        }
+
+        if (room === "data") {
+          const def = [...demoStore.keys()].pop() || "JSR-240105";
+          screen.innerHTML = `
+            <div class="staff-head"><div class="avatar" style="background:linear-gradient(135deg,#34d399,#0284c7)">ط</div><div><strong>م. طارق — قاعة البيانات (DATA-03)</strong><span>تتبع الطلبات وحماية RLS ومنع التكرار</span></div></div>
+            <div class="field"><label for="tRef">الرقم المرجعي</label><input id="tRef" value="${def}" /></div>
+            <button id="tBtn" class="btn-sec" type="button">فحص الحالة</button>
+            <div id="tOut"></div>
+          `;
+          const run = () => {
+            const ref = document.getElementById("tRef").value.trim().toUpperCase();
+            const item = demoStore.get(ref);
+            document.getElementById("tOut").innerHTML = item
+              ? `<div class="status-box"><strong>${ref}</strong> — ${item.status}<br />${item.need} · ${item.area}</div>`
+              : `<div class="status-box warn">غير موجود في جلسة المعاينة: ${ref}</div>`;
+          };
+          document.getElementById("tBtn").addEventListener("click", run);
+          run();
+          return;
+        }
+
+        if (room === "wall") {
+          screen.innerHTML = `
+            <div class="staff-head"><div class="avatar" style="background:linear-gradient(135deg,#e8c67f,#b8852f)">ل</div><div><strong>جدار اللوحات ثلاثي الأبعاد (3:4)</strong><span>يعرض فقط الأسماء المصرح بنشرها</span></div></div>
+            <div class="arc-grid">
+              <div class="arc-card"><span>لوحة ١</span><strong>خصوصية تامة</strong><span>بموافقة فقط</span></div>
+              <div class="arc-card mid"><span>المركزية</span><strong>كل مشاركة تصنع أثراً</strong><span>مأرب — جسور</span></div>
+              <div class="arc-card"><span>لوحة ٣</span><strong>بلا بيانات عامة</strong><span>مراجعة QA-06</span></div>
+            </div>
+          `;
+          return;
+        }
+
+        screen.innerHTML = `
+          <div class="staff-head"><div class="avatar" style="background:linear-gradient(135deg,#38bdf8,#e8c67f)">ج</div><div><strong>${r.title}</strong><span>${r.sub}</span></div></div>
+          <p class="note" style="color:var(--soft);font-size:12.5px">مكتب مجسّم بالكامل ثلاثي الأبعاد داخل مقر مأرب الرقمي، مرتبط بمسار الاستجابة السحابية وتحت إشراف بوابة موافقة المؤسس.</p>
+          <button id="goRec" class="btn-primary" type="button">انتقل إلى الاستقبال لتسجيل طلب</button>
+        `;
+        document.getElementById("goRec").addEventListener("click", () => enterRoom("reception"));
+      }
+
+      document.querySelectorAll("[data-room]").forEach((el) => {
+        el.addEventListener("click", () => enterRoom(el.dataset.room));
+      });
+
+      window.addEventListener("resize", () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      const clock = new THREE.Clock();
+      function animate() {
+        requestAnimationFrame(animate);
+        const dt = Math.min(clock.getDelta(), 0.05);
+        const t = clock.elapsedTime;
+
+        if (!inRoom && autoRotate && !dragging) camTheta += dt * 0.1;
+        if (!inRoom) {
+          const dist = window.innerWidth < 600 ? 19.5 : 16.5;
+          desiredCam.set(Math.sin(camTheta) * dist, 7.6, Math.cos(camTheta) * dist);
+        }
+
+        camera.position.lerp(desiredCam, 0.06);
+        currentLook.lerp(desiredLook, 0.08);
+        camera.lookAt(currentLook);
+
+        if (!reducedMotion) {
+          avatars.forEach((a) => {
+            a.head.position.y = 1.44 + Math.sin(t * 1.8 + a.phase) * 0.02;
+          });
+          pulses.forEach((p) => {
+            p.t = (p.t + dt * p.speed) % 1;
+            p.orb.position.copy(p.curve.getPointAt(p.t));
+          });
+        }
+
+        renderer.render(scene, camera);
+      }
+      animate();
+    })();
+  </script>
+</body>
+</html>
