@@ -436,6 +436,7 @@
       const DEPARTMENTS = [
         {
           id: "GATE",
+          staff: "موظف بوابة القرار",
           code: "المؤسس",
           name: "بوابة الموافقة البشرية",
           short: "بوابة المؤسس",
@@ -450,6 +451,7 @@
         },
         {
           id: "OPS-01",
+          staff: "مدير العمليات الافتراضي",
           code: "OPS-01",
           name: "مدير العمليات الرقمية",
           short: "العمليات",
@@ -463,6 +465,7 @@
         },
         {
           id: "UX-02",
+          staff: "مصمم تجربة الزائر",
           code: "UX-02",
           name: "المصمم ومنتج الواجهة",
           short: "التصميم RTL",
@@ -476,6 +479,7 @@
         },
         {
           id: "DATA-03",
+          staff: "مسؤول البيانات والمتابعة",
           code: "DATA-03",
           name: "مهندس النزاهة والبيانات",
           short: "البيانات",
@@ -489,6 +493,7 @@
         },
         {
           id: "REV-04",
+          staff: "مسؤول الشراكات والشفافية",
           code: "REV-04",
           name: "الشراكات والمنح والشفافية",
           short: "المانحون",
@@ -502,6 +507,7 @@
         },
         {
           id: "FIELD-05",
+          staff: "موظف استقبال الحالات",
           code: "FIELD-05",
           name: "الاستجابة الميدانية والبحث",
           short: "الميدان",
@@ -515,6 +521,7 @@
         },
         {
           id: "QA-06",
+          staff: "مسؤول الجودة والمراجعة",
           code: "QA-06",
           name: "الجودة والتدقيق والتدريب",
           short: "الجودة",
@@ -790,20 +797,32 @@
           screen.position.set(0, 1.25, 0);
           group.add(screen);
 
-          // Stylized digital agent orb
-          const agent = new THREE.Mesh(
-            new THREE.SphereGeometry(0.28, 20, 20),
-            new THREE.MeshStandardMaterial({
-              color: d.color,
-              emissive: d.color,
-              emissiveIntensity: 0.55,
-              metalness: 0.35,
-              roughness: 0.25
-            })
-          );
-          agent.position.set(0, 1.9, 0);
-          group.add(agent);
-
+          // Stylized virtual human staff member at each workstation.
+          const staffAvatar = new THREE.Group();
+          const skin = new THREE.MeshStandardMaterial({ color: 0xd9a77d, roughness: 0.78 });
+          const uniform = new THREE.MeshStandardMaterial({ color: d.color, metalness: 0.18, roughness: 0.52 });
+          const darkUniform = new THREE.MeshStandardMaterial({ color: 0x17263b, metalness: 0.24, roughness: 0.62 });
+          const head = new THREE.Mesh(new THREE.SphereGeometry(0.25, 18, 16), skin);
+          head.position.set(0, 2.12, 0.52);
+          const hair = new THREE.Mesh(new THREE.SphereGeometry(0.255, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.52), darkUniform);
+          hair.position.copy(head.position);
+          const torso = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.68, 0.32), uniform);
+          torso.position.set(0, 1.58, 0.52);
+          const armL = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.105, 0.56, 10), uniform);
+          armL.position.set(-0.36, 1.48, 0.48); armL.rotation.z = -0.48;
+          const armR = armL.clone(); armR.position.x = 0.36; armR.rotation.z = 0.48;
+          const handL = new THREE.Mesh(new THREE.SphereGeometry(0.095, 10, 8), skin);
+          handL.position.set(-0.53, 1.22, 0.35);
+          const handR = handL.clone(); handR.position.x = 0.53;
+          const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.1, 0.16, 10), skin);
+          neck.position.set(0, 1.98, 0.52);
+          const badge = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.2, 0.025), new THREE.MeshBasicMaterial({ color: 0xf8fafc }));
+          badge.position.set(0.12, 1.62, 0.685);
+          staffAvatar.add(head, hair, torso, armL, armR, handL, handR, neck, badge);
+          staffAvatar.position.set(0, 0, 0.62);
+          group.add(staffAvatar);
+          agentNodes.push({ agent: staffAvatar, baseY: 0, phase: Math.random() * Math.PI * 2, isStaff: true });
+          pickables.push(head, torso, armL, armR);
           // Floor glow pad
           const pad = new THREE.Mesh(
             new THREE.RingGeometry(1.15, 1.32, 32),
@@ -813,7 +832,7 @@
           pad.position.y = 0.02;
           group.add(pad);
 
-          const label = makeLabelSprite(d.code, d.short, d.hex);
+          const label = makeLabelSprite(d.staff, d.short, d.hex);
           label.position.set(0, 2.75, 0);
           group.add(label);
 
@@ -821,8 +840,7 @@
           d.pad = pad;
           d.screen = screen;
           d.agent = agent;
-          agentNodes.push({ agent, baseY: 1.9, phase: Math.random() * Math.PI * 2 });
-          pickables.push(desk, screen, agent);
+          pickables.push(desk, screen);
         }
 
         [...group.children].forEach((child) => { child.userData.deptId = d.id; });
