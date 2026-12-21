@@ -318,6 +318,20 @@
       .sim-banner { top: 70px; font-size: 10.5px; }
     }
 
+    .staff-presence {
+      display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px;padding:10px 12px;
+      border:1px solid rgba(148,163,184,.2);border-radius:12px;background:rgba(15,28,46,.72);
+      color:#e2e8f0;font:700 11px/1.4 system-ui,Tahoma,sans-serif;
+    }
+    .staff-presence small { width:100%;padding-inline-start:16px;color:#9fb0c4;font-size:9px;font-weight:500; }
+    .staff-presence-dot { width:8px;height:8px;flex:0 0 8px;border-radius:50%;background:#38bdf8;box-shadow:0 0 12px currentColor; }
+    .drawer-service-btn {
+      display:block;width:100%;min-height:46px;margin-top:10px;padding:10px 14px;
+      border:1px solid rgba(242,207,132,.6);border-radius:13px;
+      background:linear-gradient(135deg,#b8842e,#f2cf84);color:#111827;
+      font:900 13px system-ui,Tahoma,sans-serif;cursor:pointer;
+    }
+    .drawer-service-btn:focus-visible { outline:3px solid #7dd3fc;outline-offset:3px; }
     .embed-portal-nav { display:none; }
     html.embed-mode .embed-portal-nav {
       display:block;position:fixed;z-index:35;right:50%;bottom:max(16px,env(safe-area-inset-bottom));
@@ -426,6 +440,12 @@
         </div>
       </div>
       <div id="dGate" class="gate-box"></div>
+      <div class="staff-presence" aria-live="polite">
+        <span class="staff-presence-dot" aria-hidden="true"></span>
+        <span id="dStaff">موظف المكتب الافتراضي</span>
+        <small>مساعد رقمي — ليس موظفًا بشريًا متصلًا</small>
+      </div>
+      <button id="dService" class="drawer-service-btn" type="button">الدخول إلى خدمة هذا المكتب</button>
     </section>
   </div>
 
@@ -583,6 +603,25 @@
       const btnSim = document.getElementById("btnSim");
       const btnRotate = document.getElementById("btnRotate");
       const btnReset = document.getElementById("btnReset");
+
+      const dStaff = document.getElementById("dStaff");
+      const dService = document.getElementById("dService");
+      const appTabByDepartment = {
+        GATE: "admin", "OPS-01": "admin", "UX-02": "register",
+        "DATA-03": "registry", "REV-04": "registry",
+        "FIELD-05": "register", "QA-06": "admin"
+      };
+      dService.addEventListener("click", () => {
+        const tab = appTabByDepartment[selectedId];
+        if (!tab) return;
+        if (window.parent !== window) {
+          window.parent.postMessage({ type: "JUSOOR_NAVIGATE", tab }, window.location.origin);
+        } else {
+          const url = new URL("../index.html", window.location.href);
+          url.searchParams.set("service", tab);
+          window.location.href = url.href;
+        }
+      });
 
       let selectedId = null;
       let autoRotate = !reducedMotion;
@@ -1124,6 +1163,8 @@
         dFlow.textContent = d.flow;
         dTools.textContent = d.tools;
         dGate.textContent = d.gate;
+        dStaff.textContent = d.staff + " — " + d.short;
+        dService.textContent = "الدخول إلى " + d.short;
         infoDrawer.classList.add("open");
 
         // In the embedded application, each 3D department is also a real app destination.
