@@ -318,6 +318,42 @@
       .sim-banner { top: 70px; font-size: 10.5px; }
     }
 
+    .embed-portal-nav { display:none; }
+    html.embed-mode .embed-portal-nav {
+      display:block;position:fixed;z-index:35;right:50%;bottom:max(16px,env(safe-area-inset-bottom));
+      transform:translateX(50%);width:min(680px,calc(100vw - 24px));padding:12px 14px;
+      border:1px solid rgba(217,169,78,.42);border-radius:20px;
+      background:linear-gradient(145deg,rgba(5,15,30,.91),rgba(10,23,42,.84));
+      box-shadow:0 18px 54px rgba(0,0,0,.48),0 0 28px rgba(56,189,248,.10);
+      backdrop-filter:blur(18px) saturate(145%);-webkit-backdrop-filter:blur(18px) saturate(145%);
+      color:#f8fafc;font-family:system-ui,Tahoma,sans-serif;
+    }
+    .embed-portal-nav-head { display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:9px; }
+    .embed-portal-nav-head strong { color:#f2cf84;font-size:13px;font-weight:900; }
+    .embed-portal-nav-head small { color:#b7c5d8;font-size:10px;margin-inline-start:auto; }
+    .embed-live-dot { width:8px;height:8px;border-radius:50%;background:#34d399;box-shadow:0 0 12px #34d399; }
+    .embed-portal-nav-actions { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px; }
+    .embed-portal-nav-actions button {
+      min-height:46px;padding:9px 8px;border:1px solid rgba(148,163,184,.26);border-radius:13px;
+      background:rgba(17,35,57,.9);color:#f8fafc;font:800 12px/1.35 system-ui,Tahoma,sans-serif;
+      cursor:pointer;touch-action:manipulation;
+    }
+    .embed-portal-nav-actions button:first-child {
+      color:#101827;background:linear-gradient(135deg,#c9973e,#f2cf84);
+      border-color:rgba(255,232,179,.65);
+    }
+    .embed-portal-nav-actions button:focus-visible { outline:3px solid #7dd3fc;outline-offset:3px; }
+    .embed-portal-nav p { margin-top:8px;color:#9fb0c4;font-size:10px;text-align:center; }
+    @media(max-width:420px) {
+      html.embed-mode .embed-portal-nav { bottom:max(9px,env(safe-area-inset-bottom));padding:9px;border-radius:16px; }
+      .embed-portal-nav-actions { gap:5px; }
+      .embed-portal-nav-actions button { min-height:44px;padding:7px 4px;font-size:10px; }
+      .embed-portal-nav-head { margin-bottom:6px; }
+      .embed-portal-nav p { display:none; }
+    }
+    @media(prefers-reduced-motion:reduce) {
+      .embed-portal-nav-actions button { transition:none; }
+    }
     html.embed-mode, html.embed-mode body { background: transparent !important; }
     html.embed-mode body { overflow: hidden; }
     html.embed-mode #scene-wrap { pointer-events: auto; }
@@ -352,6 +388,20 @@
   </div>
 
   <div id="simBanner" class="sim-banner" role="status" aria-live="polite"></div>
+
+  <nav id="embedPortalNav" class="embed-portal-nav" aria-label="اختيار خدمة جسور">
+    <div class="embed-portal-nav-head">
+      <span class="embed-live-dot" aria-hidden="true"></span>
+      <strong>مركز استقبال جسور</strong>
+      <small>اختر مكتب الخدمة</small>
+    </div>
+    <div class="embed-portal-nav-actions">
+      <button type="button" data-jusoor-tab="register"><span aria-hidden="true">✦</span> تسجيل طلب</button>
+      <button type="button" data-jusoor-tab="registry"><span aria-hidden="true">⌖</span> متابعة السجل</button>
+      <button type="button" data-jusoor-tab="admin"><span aria-hidden="true">◈</span> بوابة الموظفين</button>
+    </div>
+    <p>تفتح الخدمة في نافذة تفاعلية داخل المقر الرقمي.</p>
+  </nav>
 
   <div class="hud-bottom">
     <div id="deptBar" class="dept-bar" aria-label="أقسام شركة جسور"></div>
@@ -498,6 +548,19 @@
         { from: "GATE", to: "OPS-01", msg: "4/5 موافقة المؤسس ← تحويل الأمر إلى العمليات لمتابعة التنفيذ" },
         { from: "OPS-01", to: "REV-04", msg: "5/5 تحديث مؤشرات الشفافية وتقارير المانحين دون كشف أي بيانات شخصية" }
       ];
+
+      // Embedded service controls are real navigation into the existing app views.
+      document.querySelectorAll("[data-jusoor-tab]").forEach((button) => {
+        button.addEventListener("click", () => {
+          const tab = button.dataset.jusoorTab;
+          if (!["register", "registry", "admin"].includes(tab)) return;
+          if (window.parent !== window) {
+            window.parent.postMessage({ type: "JUSOOR_NAVIGATE", tab }, window.location.origin);
+          } else {
+            selectDept(tab === "register" ? "FIELD-05" : tab === "registry" ? "DATA-03" : "OPS-01");
+          }
+        });
+      });
 
       // Build UI chips
       const deptBar = document.getElementById("deptBar");
