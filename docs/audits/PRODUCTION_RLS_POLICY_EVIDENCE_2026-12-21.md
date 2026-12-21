@@ -139,3 +139,23 @@ The default-branch code search and read-only production function-definition insp
 5. Do not apply the existing legacy hardening draft to production: it is explicitly isolated-test-only and does not cover these portal functions or broad table grants.
 
 No production grants, policies, functions, rows, secrets, or deployments were changed during this review.
+
+
+## Trigger binding and ACL interpretation correction (2026-12-21)
+
+A further read-only catalog pass clarified an important distinction in the nine-function inventory:
+
+- `public.rls_auto_enable()` is bound to the enabled event trigger `ensure_rls` on `ddl_command_end`. Its EXECUTE ACL being available to API roles does not make it an ordinary callable RPC; PostgreSQL event-trigger functions cannot be invoked as normal SQL functions. Treat it as a DDL event hook and review its owner/search_path/behavior separately.
+- `public.notify_telegram()` is bound to the enabled row trigger `trg_notify_telegram`. Its EXECUTE ACL likewise does not make it an ordinary client RPC; it runs through its trigger binding. Review which table events fire it and verify that only authorized table writes can cause notifications.
+- The other exposed SECURITY DEFINER functions are ordinary function signatures in the public schema. Their effective EXECUTE access must be evaluated individually. In particular, `staff_review_displaced_request` does perform an internal staff check, but its current body still lacks visible status allowlisting, note bounds, and organization/assignment scope. The browser session check is not a substitute for these database-side invariants.
+- `is_app_admin()` and `is_verified_portal_staff()` return authorization booleans and are helpers, not data-returning endpoints. Their public EXECUTE exposure should still be narrowed to intended callers where compatible, but the direct data-exposure risk differs from the registration/tracking/reply RPCs.
+
+The public schema privilege check confirms `anon` and `authenticated` have USAGE but not CREATE. Default ACL catalog rows were separately confirmed for both `postgres` and `supabase_admin` in schema `public`: default EXECUTE is granted to `anon`, `authenticated`, and `service_role` for functions; default table privileges include broad DML/TRUNCATE-style rights for those roles; default sequence privileges include read/use rights. This confirms a broad future-object default ACL concern for objects created under those owners. It does not establish which owner will create every future object; migration and deployment role ownership must be verified before changing defaults.
+
+### CI verification
+
+For the latest PR #110 head commit `1dcc6ad6ff09640402166445a635a09a4b43b1f9`, GitHub Actions reported:
+- `فحص الملفات`: completed, success (run 50812273561).
+- `Check HTML JS`: completed, success (run 50812273484).
+
+These checks validate repository checks only. They do not validate production database authorization or function behavior. PR #110 remains a documentation-only draft; no production data, grants, policies, functions, secrets, or deployments were changed in this follow-up.
