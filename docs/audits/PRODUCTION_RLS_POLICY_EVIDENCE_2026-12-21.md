@@ -159,3 +159,15 @@ For the latest PR #110 head commit `1dcc6ad6ff09640402166445a635a09a4b43b1f9`, G
 - `Check HTML JS`: completed, success (run 50812273484).
 
 These checks validate repository checks only. They do not validate production database authorization or function behavior. PR #110 remains a documentation-only draft; no production data, grants, policies, functions, secrets, or deployments were changed in this follow-up.
+
+
+## Development fixture isolation check (2026-12-21)
+
+Read-only catalog checks were also run against the separate `jusoor-dev` project (`mvwngbgdjwwhfobfiudl`), without selecting synthetic table rows:
+
+- `jusoor_registration_contract_test`: `anon` and `authenticated` have no schema USAGE or CREATE; the test tables have no effective table privileges for either API role. `service_role` has schema USAGE and table privileges for the harness.
+- `jusoor_security_test`: `anon` has no schema USAGE; `authenticated` has schema USAGE but only SELECT on the three beneficiary/app-user fixture tables, with RLS enabled. The rate-limit and idempotency fixture tables have RLS disabled but no effective table privileges for `anon` or `authenticated`; service-role access is for the isolated harness.
+- These findings support the current separation between public API roles and the service-side synthetic registration harness. They do not prove that the Edge Function or HTTP path is deployed or end-to-end tested, and they do not authorize exposing either private schema through the Data API.
+- The development fixture schemas remain separate from production. No production object or data was touched, and no development privileges were changed in this pass.
+
+The development check confirms that the private test schemas are not generally available to anonymous clients. Keep the schemas unexposed and preserve these privilege boundaries when adding integration tests.
