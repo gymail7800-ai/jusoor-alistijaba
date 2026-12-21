@@ -318,6 +318,56 @@
       .sim-banner { top: 70px; font-size: 10.5px; }
     }
 
+    .staff-presence {
+      display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px;padding:10px 12px;
+      border:1px solid rgba(148,163,184,.2);border-radius:12px;background:rgba(15,28,46,.72);
+      color:#e2e8f0;font:700 11px/1.4 system-ui,Tahoma,sans-serif;
+    }
+    .staff-presence small { width:100%;padding-inline-start:16px;color:#9fb0c4;font-size:9px;font-weight:500; }
+    .staff-presence-dot { width:8px;height:8px;flex:0 0 8px;border-radius:50%;background:#38bdf8;box-shadow:0 0 12px currentColor; }
+    .drawer-service-btn {
+      display:block;width:100%;min-height:46px;margin-top:10px;padding:10px 14px;
+      border:1px solid rgba(242,207,132,.6);border-radius:13px;
+      background:linear-gradient(135deg,#b8842e,#f2cf84);color:#111827;
+      font:900 13px system-ui,Tahoma,sans-serif;cursor:pointer;
+    }
+    .drawer-service-btn:focus-visible { outline:3px solid #7dd3fc;outline-offset:3px; }
+    .embed-portal-nav { display:none; }
+    html.embed-mode .embed-portal-nav {
+      display:block;position:fixed;z-index:35;right:50%;bottom:max(16px,env(safe-area-inset-bottom));
+      transform:translateX(50%);width:min(680px,calc(100vw - 24px));padding:12px 14px;
+      border:1px solid rgba(217,169,78,.42);border-radius:20px;
+      background:linear-gradient(145deg,rgba(5,15,30,.91),rgba(10,23,42,.84));
+      box-shadow:0 18px 54px rgba(0,0,0,.48),0 0 28px rgba(56,189,248,.10);
+      backdrop-filter:blur(18px) saturate(145%);-webkit-backdrop-filter:blur(18px) saturate(145%);
+      color:#f8fafc;font-family:system-ui,Tahoma,sans-serif;
+    }
+    .embed-portal-nav-head { display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:9px; }
+    .embed-portal-nav-head strong { color:#f2cf84;font-size:13px;font-weight:900; }
+    .embed-portal-nav-head small { color:#b7c5d8;font-size:10px;margin-inline-start:auto; }
+    .embed-live-dot { width:8px;height:8px;border-radius:50%;background:#34d399;box-shadow:0 0 12px #34d399; }
+    .embed-portal-nav-actions { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px; }
+    .embed-portal-nav-actions button {
+      min-height:46px;padding:9px 8px;border:1px solid rgba(148,163,184,.26);border-radius:13px;
+      background:rgba(17,35,57,.9);color:#f8fafc;font:800 12px/1.35 system-ui,Tahoma,sans-serif;
+      cursor:pointer;touch-action:manipulation;
+    }
+    .embed-portal-nav-actions button:first-child {
+      color:#101827;background:linear-gradient(135deg,#c9973e,#f2cf84);
+      border-color:rgba(255,232,179,.65);
+    }
+    .embed-portal-nav-actions button:focus-visible { outline:3px solid #7dd3fc;outline-offset:3px; }
+    .embed-portal-nav p { margin-top:8px;color:#9fb0c4;font-size:10px;text-align:center; }
+    @media(max-width:420px) {
+      html.embed-mode .embed-portal-nav { bottom:max(9px,env(safe-area-inset-bottom));padding:9px;border-radius:16px; }
+      .embed-portal-nav-actions { gap:5px; }
+      .embed-portal-nav-actions button { min-height:44px;padding:7px 4px;font-size:10px; }
+      .embed-portal-nav-head { margin-bottom:6px; }
+      .embed-portal-nav p { display:none; }
+    }
+    @media(prefers-reduced-motion:reduce) {
+      .embed-portal-nav-actions button { transition:none; }
+    }
     html.embed-mode, html.embed-mode body { background: transparent !important; }
     html.embed-mode body { overflow: hidden; }
     html.embed-mode #scene-wrap { pointer-events: auto; }
@@ -353,6 +403,20 @@
 
   <div id="simBanner" class="sim-banner" role="status" aria-live="polite"></div>
 
+  <nav id="embedPortalNav" class="embed-portal-nav" aria-label="اختيار خدمة جسور">
+    <div class="embed-portal-nav-head">
+      <span class="embed-live-dot" aria-hidden="true"></span>
+      <strong>مركز استقبال جسور</strong>
+      <small>اختر مكتب الخدمة</small>
+    </div>
+    <div class="embed-portal-nav-actions">
+      <button type="button" data-jusoor-tab="register"><span aria-hidden="true">✦</span> تسجيل طلب</button>
+      <button type="button" data-jusoor-tab="registry"><span aria-hidden="true">⌖</span> متابعة السجل</button>
+      <button type="button" data-jusoor-tab="admin"><span aria-hidden="true">◈</span> بوابة الموظفين</button>
+    </div>
+    <p>تفتح الخدمة في نافذة تفاعلية داخل المقر الرقمي.</p>
+  </nav>
+
   <div class="hud-bottom">
     <div id="deptBar" class="dept-bar" aria-label="أقسام شركة جسور"></div>
 
@@ -376,6 +440,12 @@
         </div>
       </div>
       <div id="dGate" class="gate-box"></div>
+      <div class="staff-presence" aria-live="polite">
+        <span class="staff-presence-dot" aria-hidden="true"></span>
+        <span id="dStaff">موظف المكتب الافتراضي</span>
+        <small>مساعد رقمي — ليس موظفًا بشريًا متصلًا</small>
+      </div>
+      <button id="dService" class="drawer-service-btn" type="button">الدخول إلى خدمة هذا المكتب</button>
     </section>
   </div>
 
@@ -386,6 +456,7 @@
       const DEPARTMENTS = [
         {
           id: "GATE",
+          staff: "موظف بوابة القرار",
           code: "المؤسس",
           name: "بوابة الموافقة البشرية",
           short: "بوابة المؤسس",
@@ -400,6 +471,7 @@
         },
         {
           id: "OPS-01",
+          staff: "مدير العمليات الافتراضي",
           code: "OPS-01",
           name: "مدير العمليات الرقمية",
           short: "العمليات",
@@ -413,6 +485,7 @@
         },
         {
           id: "UX-02",
+          staff: "مصمم تجربة الزائر",
           code: "UX-02",
           name: "المصمم ومنتج الواجهة",
           short: "التصميم RTL",
@@ -426,6 +499,7 @@
         },
         {
           id: "DATA-03",
+          staff: "مسؤول البيانات والمتابعة",
           code: "DATA-03",
           name: "مهندس النزاهة والبيانات",
           short: "البيانات",
@@ -439,6 +513,7 @@
         },
         {
           id: "REV-04",
+          staff: "مسؤول الشراكات والشفافية",
           code: "REV-04",
           name: "الشراكات والمنح والشفافية",
           short: "المانحون",
@@ -452,6 +527,7 @@
         },
         {
           id: "FIELD-05",
+          staff: "موظف استقبال الحالات",
           code: "FIELD-05",
           name: "الاستجابة الميدانية والبحث",
           short: "الميدان",
@@ -465,6 +541,7 @@
         },
         {
           id: "QA-06",
+          staff: "مسؤول الجودة والمراجعة",
           code: "QA-06",
           name: "الجودة والتدقيق والتدريب",
           short: "الجودة",
@@ -499,6 +576,19 @@
         { from: "OPS-01", to: "REV-04", msg: "5/5 تحديث مؤشرات الشفافية وتقارير المانحين دون كشف أي بيانات شخصية" }
       ];
 
+      // Embedded service controls are real navigation into the existing app views.
+      document.querySelectorAll("[data-jusoor-tab]").forEach((button) => {
+        button.addEventListener("click", () => {
+          const tab = button.dataset.jusoorTab;
+          if (!["register", "registry", "admin"].includes(tab)) return;
+          if (window.parent !== window) {
+            window.parent.postMessage({ type: "JUSOOR_NAVIGATE", tab }, window.location.origin);
+          } else {
+            selectDept(tab === "register" ? "FIELD-05" : tab === "registry" ? "DATA-03" : "OPS-01");
+          }
+        });
+      });
+
       // Build UI chips
       const deptBar = document.getElementById("deptBar");
       const infoDrawer = document.getElementById("infoDrawer");
@@ -513,6 +603,25 @@
       const btnSim = document.getElementById("btnSim");
       const btnRotate = document.getElementById("btnRotate");
       const btnReset = document.getElementById("btnReset");
+
+      const dStaff = document.getElementById("dStaff");
+      const dService = document.getElementById("dService");
+      const appTabByDepartment = {
+        GATE: "admin", "OPS-01": "admin", "UX-02": "register",
+        "DATA-03": "registry", "REV-04": "registry",
+        "FIELD-05": "register", "QA-06": "admin"
+      };
+      dService.addEventListener("click", () => {
+        const tab = appTabByDepartment[selectedId];
+        if (!tab) return;
+        if (window.parent !== window) {
+          window.parent.postMessage({ type: "JUSOOR_NAVIGATE", tab }, window.location.origin);
+        } else {
+          const url = new URL("../index.html", window.location.href);
+          url.searchParams.set("service", tab);
+          window.location.href = url.href;
+        }
+      });
 
       let selectedId = null;
       let autoRotate = !reducedMotion;
@@ -689,6 +798,23 @@
           label.position.set(0, 3.3, 0);
           group.add(label);
 
+          const gateStaff = new THREE.Group();
+          const gateSkin = new THREE.MeshStandardMaterial({ color: 0xd9a77d, roughness: 0.78 });
+          const gateUniform = new THREE.MeshStandardMaterial({ color: 0xf2cf84, metalness: 0.22, roughness: 0.48 });
+          const gateHead = new THREE.Mesh(new THREE.SphereGeometry(0.25, 18, 16), gateSkin);
+          gateHead.position.set(0, 1.92, 0);
+          const gateBody = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.78, 0.34), gateUniform);
+          gateBody.position.set(0, 1.34, 0);
+          const gateArmL = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 0.58, 10), gateUniform);
+          gateArmL.position.set(-0.38, 1.38, 0); gateArmL.rotation.z = -0.38;
+          const gateArmR = gateArmL.clone(); gateArmR.position.x = 0.38; gateArmR.rotation.z = 0.38;
+          gateStaff.add(gateHead, gateBody, gateArmL, gateArmR);
+          gateStaff.position.set(1.8, 0, 0.3);
+          group.add(gateStaff);
+          [gateHead, gateBody, gateArmL, gateArmR].forEach((part) => { part.userData.deptId = d.id; });
+          pickables.push(gateHead, gateBody, gateArmL, gateArmR);
+          agentNodes.push({ agent: gateStaff, baseY: 0, phase: Math.random() * Math.PI * 2, isStaff: true });
+
           d.core = pillar;
           d.halo = halo;
           d.dome = dome;
@@ -727,20 +853,33 @@
           screen.position.set(0, 1.25, 0);
           group.add(screen);
 
-          // Stylized digital agent orb
-          const agent = new THREE.Mesh(
-            new THREE.SphereGeometry(0.28, 20, 20),
-            new THREE.MeshStandardMaterial({
-              color: d.color,
-              emissive: d.color,
-              emissiveIntensity: 0.55,
-              metalness: 0.35,
-              roughness: 0.25
-            })
-          );
-          agent.position.set(0, 1.9, 0);
-          group.add(agent);
-
+          // Stylized virtual human staff member at each workstation.
+          const staffAvatar = new THREE.Group();
+          const skin = new THREE.MeshStandardMaterial({ color: 0xd9a77d, roughness: 0.78 });
+          const uniform = new THREE.MeshStandardMaterial({ color: d.color, metalness: 0.18, roughness: 0.52 });
+          const darkUniform = new THREE.MeshStandardMaterial({ color: 0x17263b, metalness: 0.24, roughness: 0.62 });
+          const head = new THREE.Mesh(new THREE.SphereGeometry(0.25, 18, 16), skin);
+          head.position.set(0, 2.12, 0.52);
+          const hair = new THREE.Mesh(new THREE.SphereGeometry(0.255, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.52), darkUniform);
+          hair.position.copy(head.position);
+          const torso = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.68, 0.32), uniform);
+          torso.position.set(0, 1.58, 0.52);
+          const armL = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.105, 0.56, 10), uniform);
+          armL.position.set(-0.36, 1.48, 0.48); armL.rotation.z = -0.48;
+          const armR = armL.clone(); armR.position.x = 0.36; armR.rotation.z = 0.48;
+          const handL = new THREE.Mesh(new THREE.SphereGeometry(0.095, 10, 8), skin);
+          handL.position.set(-0.53, 1.22, 0.35);
+          const handR = handL.clone(); handR.position.x = 0.53;
+          const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.1, 0.16, 10), skin);
+          neck.position.set(0, 1.98, 0.52);
+          const badge = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.2, 0.025), new THREE.MeshBasicMaterial({ color: 0xf8fafc }));
+          badge.position.set(0.12, 1.62, 0.685);
+          staffAvatar.add(head, hair, torso, armL, armR, handL, handR, neck, badge);
+          staffAvatar.position.set(0, 0, 0.62);
+          group.add(staffAvatar);
+          agentNodes.push({ agent: staffAvatar, baseY: 0, phase: Math.random() * Math.PI * 2, isStaff: true });
+          [head, hair, torso, armL, armR, handL, handR].forEach((part) => { part.userData.deptId = d.id; });
+          pickables.push(head, hair, torso, armL, armR, handL, handR);
           // Floor glow pad
           const pad = new THREE.Mesh(
             new THREE.RingGeometry(1.15, 1.32, 32),
@@ -750,16 +889,15 @@
           pad.position.y = 0.02;
           group.add(pad);
 
-          const label = makeLabelSprite(d.code, d.short, d.hex);
+          const label = makeLabelSprite(d.staff, d.short, d.hex);
           label.position.set(0, 2.75, 0);
           group.add(label);
 
           group.lookAt(0, 0, 0);
           d.pad = pad;
           d.screen = screen;
-          d.agent = agent;
-          agentNodes.push({ agent, baseY: 1.9, phase: Math.random() * Math.PI * 2 });
-          pickables.push(desk, screen, agent);
+          d.agent = staffAvatar;
+          pickables.push(desk, screen);
         }
 
         [...group.children].forEach((child) => { child.userData.deptId = d.id; });
@@ -1021,10 +1159,12 @@
         dCode.style.color = d.hex;
         dCode.style.borderColor = d.hex;
         dTitle.textContent = d.name;
-        dSummary.textContent = d.summary;
+        dSummary.textContent = `${d.staff} — شخصية افتراضية إرشادية. ${d.summary}`;
         dFlow.textContent = d.flow;
         dTools.textContent = d.tools;
         dGate.textContent = d.gate;
+        dStaff.textContent = d.staff + " — " + d.short;
+        dService.textContent = "الدخول إلى " + d.short;
         infoDrawer.classList.add("open");
 
         // In the embedded application, each 3D department is also a real app destination.
@@ -1138,7 +1278,11 @@
         }
 
         agentNodes.forEach((n) => {
-          n.agent.position.y = n.baseY + (reducedMotion ? 0 : Math.sin(elapsed * 2.1 + n.phase) * 0.12);
+          if (n.isStaff) {
+            n.agent.rotation.y = reducedMotion ? 0 : Math.sin(elapsed * 0.42 + n.phase) * 0.045;
+          } else {
+            n.agent.position.y = n.baseY + (reducedMotion ? 0 : Math.sin(elapsed * 2.1 + n.phase) * 0.12);
+          }
         });
 
         if (!reducedMotion) {
