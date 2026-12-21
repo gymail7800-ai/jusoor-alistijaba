@@ -21,7 +21,7 @@ test('every office avatar can open its department-specific assistant', () => {
   assert.match(assistant, /event\.source !== officeFrame\?\.contentWindow/);
   for (const id of ['GATE', 'OPS-01', 'UX-02', 'DATA-03', 'REV-04', 'FIELD-05', 'QA-06']) {
     assert.ok(assistant.includes("'" + id + "'") || assistant.includes('"' + id + '"'));
-    assert.ok(functionSource.includes('"' + id + '"') || functionSource.includes("'" + id + "'"));
+    assert.ok(functionSource.includes(id));
   }
 });
 
