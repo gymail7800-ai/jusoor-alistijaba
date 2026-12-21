@@ -97,55 +97,33 @@
       
     }
 
-    async function checkBenSimilarity(name, wa, gov, camp) {
-      const normWa = normalizeWa(wa);
-      if (sb && navigator.onLine) {
-        try {
-          const { data, error } = await sb.rpc('check_beneficiary_similarity', {
-            p_head_name: name,
-            p_whatsapp_number: normWa,
-            p_governorate: gov,
-            p_camp: camp
-          });
-          if (!error && data) {
-            const hit = Array.isArray(data) ? data[0] : data;
-            if (hit && (hit.is_similar || hit.duplicate_flag || hit.match_count > 0 || hit.similarity_score >= 0.7)) {
-              return { isSimilar: true, reason: hit.reason || hit.similarity_reason || 'تطابق محتمل عبر فحص التشابه الآمن (check_beneficiary_similarity)' };
-            }
-          }
-        } catch (_) {}
-      }
-      const cleanName = String(name || '').trim().toLowerCase();
-      const match = (benState.list || []).find(b => {
-        const bWa = normalizeWa(b.whatsapp_number);
-        const bName = String(b.head_name || '').trim().toLowerCase();
-        return (normWa && bWa && normWa === bWa) || (cleanName && bName && cleanName === bName && b.governorate === gov);
-      });
-      if (match) {
-        return { isSimilar: true, reason: `تشابه محلي مع السجل ${match.beneficiary_ref || ''} (${match.governorate || ''} - ${match.camp || ''})` };
-      }
-      return { isSimilar: false, reason: null };
+    async function checkBenSimilarity(_name, _wa, _gov, _camp) {
+      // The legacy browser RPC has an incompatible signature and exposes a
+      // SECURITY DEFINER lookup. Never fall back to local PII comparisons:
+      // the browser registry may be incomplete and cannot prove no duplicate.
+      // Until a trusted, authenticated server endpoint is available, fail
+      // closed into human review while allowing the registration to be saved.
+      return {
+        isSimilar: false,
+        status: 'unavailable',
+        reason: 'تعذر إجراء فحص مركزي موثوق؛ يلزم تدقيق بشري قبل اعتماد الحالة.'
+      };
     }
 
     async function runSimilarityCheckUI() {
       const name = document.getElementById('regFullName').value.trim();
-      const gov = document.getElementById('regGovernorate').value;
-      const camp = document.getElementById('regCamp').value.trim();
       const wa = document.getElementById('regWhatsapp').value.trim();
       const box = document.getElementById('similarityAlertBox');
       if (!name && !wa) {
-        box.textContent = 'يرجى إدخال الاسم الكامل أو رقم الواتساب أولاً لإجراء فحص التشابه الآمن.';
+        box.textContent = 'يرجى إدخال الاسم الكامل أو رقم الواتساب أولاً لإجراء فحص التشابه.';
         box.className = 'mb-4 p-3.5 rounded-xl text-xs font-bold border bg-amber-50 border-amber-200 text-amber-800';
         return;
       }
-      const res = await checkBenSimilarity(name, wa, gov, camp);
-      if (res.isSimilar) {
-        box.textContent = 'تنبيه تشابه محتمل: ' + res.reason + ' — سيتم وضع الحالة قيد المراجعة عند الحفظ.';
-        box.className = 'mb-4 p-3.5 rounded-xl text-xs font-bold border bg-amber-50 border-amber-300 text-amber-900';
-      } else {
-        box.textContent = 'نتيجة فحص التشابه الآمن: لا يوجد تطابق أو تكرار مسجل مسبقاً.';
-        box.className = 'mb-4 p-3.5 rounded-xl text-xs font-bold border bg-emerald-50 border-emerald-200 text-emerald-800';
-      }
+      const res = await checkBenSimilarity(name, wa);
+      box.textContent = res.status === 'unavailable'
+        ? 'لم يكتمل الفحص المركزي. لن نعتبر التسجيل خالياً من التكرار؛ ستبقى الحالة قيد المراجعة البشرية.'
+        : (res.isSimilar ? 'ظهر تشابه محتمل؛ ستبقى الحالة قيد المراجعة البشرية.' : 'اكتمل الفحص المركزي دون تطابق.');
+      box.className = 'mb-4 p-3.5 rounded-xl text-xs font-bold border bg-amber-50 border-amber-200 text-amber-900';
     }
 
     function showRegFeedback(msg, ok) {
@@ -208,7 +186,7 @@
         priority_level,
         informed_consent: true,
         duplicate_flag: !!sim.isSimilar,
-        review_status: sim.isSimilar ? 'pending' : 'approved',
+        review_status: (sim.status === 'unavailable' || sim.isSimilar) ? 'pending' : 'approved',
         similarity_reason: sim.reason,
         created_by: benState.user ? benState.user.email : 'public_form',
         created_at: now
@@ -242,7 +220,7 @@
       e.target.reset();
       showRegFeedback(
         (savedOnline ? `تم تسجيل النازح بنجاح في Supabase (${ref}). ` : `تم حفظ التسجيل في طابور Dexie.js دون اتصال (${ref}) وسيُزامن تلقائياً عند توفر الشبكة. `) +
-        (sim.isSimilar ? 'تم تحويل الحالة لمراجعة التشابه.' : ''),
+        ((sim.status === 'unavailable' || sim.isSimilar) ? ' لم تُعتمد الحالة تلقائياً؛ أُحيلت للمراجعة البشرية لأن الفحص المركزي غير متاح أو أظهر تشابهاً محتملاً.' : ''),
         true
       );
       } catch (err) {
