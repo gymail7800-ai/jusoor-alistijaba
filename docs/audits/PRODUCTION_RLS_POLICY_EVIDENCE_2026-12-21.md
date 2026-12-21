@@ -88,3 +88,24 @@ A second read-only pass checked schema privileges, column grants, role membershi
 2. Explicitly review every SECURITY DEFINER function in exposed schemas, its owner, fixed search_path, body, and EXECUTE grants. For `check_beneficiary_similarity`, remove public execution only after the application has a tested replacement and rollback.
 3. Revoke unnecessary column/table privileges and TRUNCATE from API roles only in the coordinated production hardening migration after all direct clients are migrated. RLS does not protect against TRUNCATE.
 4. Validate the final state using catalog queries (`has_table_privilege`, `has_column_privilege`, `has_function_privilege`), Supabase security advisors, and synthetic HTTP tests. Never probe destructive permissions in production.
+
+
+## Exposed SECURITY DEFINER function inventory (metadata-only)
+
+A read-only inventory of every `SECURITY DEFINER` function in the exposed `public` schema found nine functions. All are owned by `postgres`, and the privilege check reports EXECUTE available to both `anon` and `authenticated`:
+
+- `check_beneficiary_similarity(text,text,text)`
+- `is_app_admin()`
+- `is_verified_portal_staff()`
+- `notify_telegram()`
+- `reply_displaced_request(text,text,text)`
+- `rls_auto_enable()`
+- `staff_review_displaced_request(uuid,text,text)`
+- `submit_displaced_request(...)`
+- `track_displaced_request(text,text)`
+
+This is an inventory of callable privileged functions, not a conclusion that all nine are exploitable. Function bodies, trigger-only intended use, parameter validation, authorization checks, side effects, and secret handling must be reviewed individually before any EXECUTE revocation. In particular, public EXECUTE on notification, submission, staff-review, and tracking functions warrants immediate priority review. No function bodies containing operational values or secrets were copied into this report. No RPC was invoked and no production function privilege was changed.
+
+### Function review gate
+
+Before changing EXECUTE grants, map every function to its real browser/server caller, inspect the body and ownership, verify authentication and authorization inside the function (not only in the UI), identify trigger-only functions, and run synthetic tests in the development project. For functions that must remain callable, move them behind an appropriately authorized endpoint or grant EXECUTE only to the intended role. Review function-specific rate limits and idempotency for public intake/tracking, and ensure notification functions cannot be triggered by arbitrary callers.
