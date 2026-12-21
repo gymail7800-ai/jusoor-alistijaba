@@ -109,3 +109,33 @@ This is an inventory of callable privileged functions, not a conclusion that all
 ### Function review gate
 
 Before changing EXECUTE grants, map every function to its real browser/server caller, inspect the body and ownership, verify authentication and authorization inside the function (not only in the UI), identify trigger-only functions, and run synthetic tests in the development project. For functions that must remain callable, move them behind an appropriately authorized endpoint or grant EXECUTE only to the intended role. Review function-specific rate limits and idempotency for public intake/tracking, and ensure notification functions cannot be triggered by arbitrary callers.
+
+
+## Application RPC caller and function-body review (2026-12-21)
+
+The default-branch code search and read-only production function-definition inspection establish the following direct dependencies and risks. No RPC was invoked.
+
+### Direct browser callers
+
+- `assets/js/portal-v2.js` calls `submit_displaced_request`, `track_displaced_request`, and `reply_displaced_request` directly through the public Supabase client.
+- The same file calls `staff_review_displaced_request` after checking that a user session exists and reading the staff list. A session check in browser code is not authorization; the database function must enforce staff authorization itself.
+- The portal UI calls the registration and tracking functions without a visible CAPTCHA or durable rate-limit integration in the inspected code. The submit function currently has no durable idempotency key in its signature.
+- The browser's tracking-message renderer expects `sender` / `sender_role` and `text` / `message` / `body`, while the database function returns `sender_role` and `message_text`. This is a response-contract mismatch and may render message text as blank. Fix in a tested client/API contract change, not by widening the database response.
+
+### Production function findings
+
+- `submit_displaced_request(...)` is SECURITY DEFINER and checks consent, then inserts request, PII, family members, needs, and audit record in one function transaction. It generates a six-digit tracking code and four-digit PIN using PostgreSQL `random()`, hashes the PIN with `crypt`, and returns the plaintext credentials once. The inspected body has no explicit input-size/array bounds, durable rate limit, or idempotency control. Collision handling depends on database constraints and is not explicitly retried in the function.
+- `track_displaced_request(code,pin)` verifies the PIN hash and returns request status, location, and message history. The function body has no explicit attempt throttling or durable lockout. Its SECURITY DEFINER role makes strong credential entropy, abuse controls, and generic failure behavior especially important.
+- `reply_displaced_request(code,pin,message)` verifies the same tracking credentials and inserts an applicant message, then updates the request timestamp. It has no explicit message length bound or attempt throttling in the inspected body.
+- `staff_review_displaced_request(id,status,note)` calls `is_verified_portal_staff()`, then updates the request status and audit log. The body does not visibly allowlist `p_new_status`, bound `p_note`, or constrain the request by reviewer organization/assignment. The helper accepts admin/reviewer role and checks a verified flag or active+status fallback, but does not visibly enforce organization scope. These are high-priority authorization/business-rule checks.
+- `is_verified_portal_staff()` is SECURITY DEFINER and uses `search_path=public`. It accepts a row where one of several identity fields matches `auth.uid()`, with role admin/reviewer and either a verified flag or active+status. The multiple identity columns need ambiguity handling; this body uses EXISTS and does not reject multiple matching rows.
+
+### Immediate remediation order
+
+1. Add staff-review server-side invariants first: strict status allowlist, bounded notes, one canonical unambiguous verified staff identity, and organization/assignment scope. Test unauthorized and cross-organization attempts using synthetic identities.
+2. Add durable throttling and abuse controls to tracking, reply, and submission. Use cryptographically secure tracking credentials with sufficient entropy, constant-time-safe verification where supported, and generic failures. Add payload bounds and idempotency for submission.
+3. Fix the tracking message response contract and test the public portal end-to-end against a synthetic database.
+4. Keep public registration/tracking/reply EXECUTE only where required, and retain no direct browser access to staff review unless the function's internal authorization is fully tested. Review all remaining SECURITY DEFINER bodies and trigger/event-trigger bindings before any ACL change.
+5. Do not apply the existing legacy hardening draft to production: it is explicitly isolated-test-only and does not cover these portal functions or broad table grants.
+
+No production grants, policies, functions, rows, secrets, or deployments were changed during this review.
