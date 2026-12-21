@@ -445,7 +445,7 @@
         <span id="dStaff">موظف المكتب الافتراضي</span>
         <small>مساعد رقمي — ليس موظفًا بشريًا متصلًا</small>
       </div>
-      <button id="dService" class="drawer-service-btn" type="button">الدخول إلى خدمة هذا المكتب</button>
+      <div class="drawer-actions"><button id="dService" class="drawer-service-btn" type="button">الدخول إلى خدمة هذا المكتب</button><button id="dAssistant" class="drawer-service-btn" type="button">التحدث مع مساعد المكتب الذكي</button></div>
     </section>
   </div>
 
@@ -619,6 +619,18 @@
         } else {
           const url = new URL("../index.html", window.location.href);
           url.searchParams.set("service", tab);
+          window.location.href = url.href;
+        }
+      });
+
+      const dAssistant = document.getElementById("dAssistant");
+      dAssistant.addEventListener("click", () => {
+        if (!selectedId) return;
+        if (window.parent !== window) {
+          window.parent.postMessage({ type: "JUSOOR_OPEN_ASSISTANT", department: selectedId }, window.location.origin);
+        } else {
+          const url = new URL("../index.html", window.location.href);
+          url.searchParams.set("assistant", selectedId);
           window.location.href = url.href;
         }
       });

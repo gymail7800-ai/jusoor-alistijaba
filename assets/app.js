@@ -2,6 +2,8 @@
     const SB_URL = 'https://' + 'qqblgfwujlvvngknaqow' + '.supabase' + '.co';
     const SB_KEY = 'sb_publishable_DX-RXO_67fsD6Ilc4KBC_w_oZ2hHjuM';
     let sb = null; try { if (window.supabase && typeof window.supabase.createClient === 'function') sb = window.supabase.createClient(SB_URL, SB_KEY); } catch (e) { console.warn('Supabase init failed:', e); }
+    // Share the existing publishable-key client with the office assistant; never expose server secrets.
+    window.jusoorSupabase = sb;
     let offlineDB = null; try { if (window.Dexie) offlineDB = new Dexie('jusoor_offline_db'); } catch (e) { console.warn('Dexie init failed:', e); offlineDB = null; }
     try { if (offlineDB) offlineDB.version(1).stores({ queue: '++id,kind,table,created_at' }); } catch (e) { console.warn('Dexie schema failed:', e); offlineDB = null; }
 

@@ -25,6 +25,7 @@
 <meta name="theme-color" content="#286b4b" />
   <link rel="stylesheet" href="assets/jusoor-office-theme.css" />
   <link rel="stylesheet" href="assets/jusoor-motion-experience.css?v=3" />
+  <link rel="stylesheet" href="assets/jusoor-office-assistant.css" />
 </head>
   <body class="min-h-screen flex flex-col jusoor-hybrid-experience">
   <div id="jusoor-3d-stage" aria-hidden="true">
@@ -484,6 +485,33 @@
   <section id="jusoor-portal-v2" class="max-w-6xl mx-auto px-4 pb-10" dir="rtl"></section>
   </main>
 
+
+  <aside id="jusoor-ai-assistant" class="jusoor-ai-assistant" hidden aria-hidden="true" role="dialog" aria-modal="false" aria-labelledby="jusoorAiTitle">
+    <header class="jusoor-ai-assistant__header">
+      <div>
+        <span class="jusoor-ai-assistant__eyebrow">✦ جسور — المساعد الرقمي للمكتب</span>
+        <h2 id="jusoorAiTitle" class="jusoor-ai-assistant__title" data-ai-title>بوابة جسور</h2>
+        <span class="jusoor-ai-assistant__subtitle" data-ai-subtitle>مساعد رقمي إرشادي</span>
+      </div>
+      <button type="button" class="jusoor-ai-assistant__close" data-ai-close aria-label="إغلاق المساعد">×</button>
+    </header>
+    <div class="jusoor-ai-assistant__privacy" role="note">
+      لحماية خصوصيتك، لا ترسل بيانات شخصية مثل اسمك أو رقم هاتفك أو هويتك أو رمز المتابعة أو تفاصيل أسرتك هنا. يُرسل سؤالك العام إلى مزود الذكاء الاصطناعي لتوليد الرد؛ استخدم نموذج التسجيل أو المتابعة الآمن للبيانات الشخصية.
+    </div>
+    <button type="button" class="jusoor-ai-assistant__start" data-ai-start>بدء جلسة ضيف مجهولة</button>
+    <div class="jusoor-ai-assistant__status" data-ai-status role="status" aria-live="polite">تُنشأ جلسة ضيف بلا اسم أو بريد عند الضغط، وقد تُحفظ جلسة الدخول في المتصفح. لا تبدأ المحادثة إلا إذا وافقت على إرسال سؤالك العام إلى مزود الذكاء الاصطناعي.</div>
+    <div class="jusoor-ai-assistant__messages" data-ai-messages role="log" aria-live="polite" aria-relevant="additions"></div>
+    <div class="jusoor-ai-assistant__actions">
+      <button type="button" data-ai-register>✦ تسجيل طلب</button>
+      <button type="button" data-ai-track>⌖ متابعة طلب</button>
+    </div>
+    <form class="jusoor-ai-assistant__form" data-ai-form hidden>
+      <label class="sr-only" for="jusoorAiInput">اكتب سؤالك العام</label>
+      <textarea id="jusoorAiInput" data-ai-input maxlength="900" rows="2" placeholder="اكتب سؤالك العام هنا..." disabled></textarea>
+      <button type="submit" data-ai-send disabled>إرسال</button>
+    </form>
+  </aside>
+
   <footer class="bg-white border-t border-slate-200 py-4 px-4 text-center text-xs text-slate-500">
     منصة جسور لتسجيل النازحين — مخصصة لتسجيل النازحين وإدارة السجل الميداني فقط
   </footer>
@@ -493,5 +521,6 @@
   <script src="assets/js/sync.js"></script>
   <script src="assets/app.js"></script>
 <script src="assets/js/portal-v2.js" defer></script>
+  <script src="assets/js/office-assistant.js" defer></script>
   </body>
 </html>

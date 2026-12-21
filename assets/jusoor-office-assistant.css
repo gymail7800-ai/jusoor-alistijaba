@@ -1,0 +1,73 @@
+.jusoor-ai-assistant[hidden] { display: none !important; }
+.jusoor-ai-assistant {
+  position: fixed; z-index: 1200; inset-inline-end: 16px; bottom: 16px;
+  width: min(440px, calc(100vw - 24px)); max-height: min(680px, calc(100dvh - 32px));
+  display: flex; flex-direction: column; overflow: hidden; color: #f8fafc;
+  background: rgba(7, 13, 25, .97); border: 1px solid rgba(242, 207, 132, .48);
+  border-radius: 22px; box-shadow: 0 24px 70px rgba(0,0,0,.5), 0 0 28px rgba(56,189,248,.12);
+  backdrop-filter: blur(18px); font-family: "Tajawal", system-ui, sans-serif;
+}
+.jusoor-ai-assistant__header {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+  padding: 16px; border-bottom: 1px solid rgba(148,163,184,.2);
+  background: linear-gradient(120deg, rgba(20,40,65,.92), rgba(20,30,48,.72));
+}
+.jusoor-ai-assistant__eyebrow { display:block; color:#f2cf84; font-size:11px; font-weight:800; margin-bottom:3px; }
+.jusoor-ai-assistant__title { margin:0; color:#fff; font-size:17px; font-weight:800; }
+.jusoor-ai-assistant__subtitle { display:block; margin-top:4px; color:#a8b7cb; font-size:11px; }
+.jusoor-ai-assistant__close {
+  flex:0 0 auto; width:34px; height:34px; border:1px solid rgba(255,255,255,.18);
+  border-radius:11px; background:rgba(255,255,255,.07); color:#fff; font-size:22px; cursor:pointer;
+}
+.jusoor-ai-assistant__privacy {
+  margin:12px 14px 0; padding:10px 12px; border:1px solid rgba(245,158,11,.28);
+  border-radius:12px; background:rgba(120,70,12,.18); color:#fde7b0; font-size:11px; line-height:1.7;
+}
+.jusoor-ai-assistant__start {
+  margin:12px 14px 0; padding:11px 14px; border:1px solid rgba(242,207,132,.7);
+  border-radius:13px; background:linear-gradient(135deg,#c28b35,#f2cf84);
+  color:#111827; font:inherit; font-weight:800; cursor:pointer;
+}
+.jusoor-ai-assistant__status { min-height:20px; margin:8px 14px 0; color:#9fb0c7; font-size:11px; }
+.jusoor-ai-assistant__messages {
+  min-height:120px; max-height:340px; overflow-y:auto; display:flex; flex-direction:column;
+  gap:9px; padding:14px; overscroll-behavior:contain;
+}
+.jusoor-ai-message {
+  max-width:92%; padding:10px 12px; border-radius:14px; font-size:13px;
+  line-height:1.75; white-space:pre-wrap; overflow-wrap:anywhere;
+}
+.jusoor-ai-message--assistant {
+  align-self:flex-start; color:#e6edf7; background:rgba(51,75,105,.52);
+  border:1px solid rgba(125,165,210,.2);
+}
+.jusoor-ai-message--user { align-self:flex-end; color:#102018; background:#b8f1d4; }
+.jusoor-ai-assistant__actions { display:flex; gap:8px; padding:0 14px 12px; }
+.jusoor-ai-assistant__actions button {
+  flex:1; min-height:38px; border:1px solid rgba(56,189,248,.35); border-radius:11px;
+  background:rgba(14,116,144,.18); color:#d8f3ff; font:inherit; font-size:12px;
+  font-weight:800; cursor:pointer;
+}
+.jusoor-ai-assistant__form {
+  display:flex; align-items:flex-end; gap:8px; padding:12px 14px 14px;
+  border-top:1px solid rgba(148,163,184,.2);
+}
+.jusoor-ai-assistant__form textarea {
+  flex:1; min-width:0; min-height:44px; max-height:110px; resize:vertical; padding:10px 11px;
+  border:1px solid rgba(148,163,184,.35); border-radius:12px; background:rgba(15,23,42,.95);
+  color:#f8fafc; font:inherit; font-size:13px; outline:none;
+}
+.jusoor-ai-assistant__form textarea:focus { border-color:#38bdf8; box-shadow:0 0 0 3px rgba(56,189,248,.14); }
+.jusoor-ai-assistant__form button {
+  min-width:72px; min-height:44px; border:0; border-radius:12px;
+  background:#38bdf8; color:#082032; font:inherit; font-size:12px; font-weight:900; cursor:pointer;
+}
+.jusoor-ai-assistant button:disabled, .jusoor-ai-assistant textarea:disabled { opacity:.55; cursor:not-allowed; }
+@media (max-width:600px) {
+  .jusoor-ai-assistant { inset-inline:10px; bottom:10px; width:auto; max-height:calc(100dvh - 20px); border-radius:18px; }
+  .jusoor-ai-assistant__messages { max-height:min(36dvh,280px); }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .jusoor-ai-assistant { animation:jusoorAssistantEnter .18s ease-out; }
+  @keyframes jusoorAssistantEnter { from {opacity:0;transform:translateY(12px) scale(.985)} to {opacity:1;transform:translateY(0) scale(1)} }
+}
