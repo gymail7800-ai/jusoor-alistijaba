@@ -37,5 +37,5 @@ test('registration remains the existing application form, not a visual simulatio
 });
 
 test('PWA cache version advances for the office navigation release', () => {
-  assert.match(sw, /jusoor-pwa-v13/);
+  assert.match(sw, /jusoor-pwa-v14/);
 });
