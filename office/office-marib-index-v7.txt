@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>جسور — مقر مأرب الافتراضي (الهوية المحلية التفاعلية)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #060a13;
+      --glass: rgba(8, 14, 27, 0.88);
+      --glass-strong: rgba(7, 12, 24, 0.96);
+      --border: rgba(148, 163, 184, 0.22);
+      --gold: #c9973e;
+      --gold-light: #e8c67f;
+      --teal: #38bdf8;
+      --emerald: #34d399;
+      --rose: #fb7185;
+      --text: #f8fafc;
+      --soft: #cbd5e1;
+      --muted: #94a3b8;
+      --font: "IBM Plex Sans Arabic", system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--text); font-family: var(--font); }
+
+    /* Real Camera-Zoom Virtual Office Stage */
+    .stage {
+      position: fixed;
+      inset: 0;
+      perspective: 1200px;
+      overflow: hidden;
+      background: #05080f;
+    }
+
+    .world {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transform-origin: center center;
+      transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), filter 0.45s ease;
+    }
+
+    .world.zoomed { filter: brightness(0.68) blur(1px); }
+
+    .office-img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center center;
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+
+    .scrim {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: linear-gradient(180deg, rgba(6,10,19,0.72) 0%, rgba(6,10,19,0.06) 24%, rgba(6,10,19,0.12) 70%, rgba(6,10,19,0.88) 100%);
+    }
+
+    /* Enterable Office Desks / Rooms */
+    .desk-pin {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      z-index: 15;
+      border: 1.5px solid var(--gold-light);
+      background: rgba(8, 14, 27, 0.88);
+      backdrop-filter: blur(10px);
+      color: #fff;
+      border-radius: 14px;
+      padding: 7px 11px;
+      font-family: var(--font);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 14px 30px rgba(0,0,0,0.55), 0 0 24px rgba(232,198,127,0.22);
+      transition: transform 0.18s ease, opacity 0.25s ease;
+      text-align: right;
+    }
+
+    .desk-pin:hover { transform: translate(-50%, -50%) scale(1.06); }
+    .world.zoomed .desk-pin { opacity: 0.22; pointer-events: none; }
+
+    .pin-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      animation: ring 2s infinite;
+    }
+
+    @keyframes ring {
+      0% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.72); }
+      70% { box-shadow: 0 0 0 10px rgba(52, 211, 153, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0); }
+    }
+
+    .pin-meta strong { display: block; font-size: 11.5px; color: #fff; line-height: 1.25; }
+    .pin-meta span { display: block; font-size: 9.5px; color: var(--gold-light); }
+
+    #pin-reception { left: 45%; top: 54%; border-color: #e8c67f; }
+    #pin-data      { left: 79%; top: 61%; border-color: #34d399; }
+    #pin-founder   { left: 25%; top: 44%; border-color: #38bdf8; }
+    #pin-wall      { left: 82%; top: 38%; border-color: #e8c67f; }
+
+    /* Top Bar */
+    .topbar {
+      position: fixed;
+      top: 10px;
+      right: 10px;
+      left: 10px;
+      z-index: 40;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .brand {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      background: var(--glass);
+      border: 1px solid rgba(232,198,127,0.42);
+      border-radius: 14px;
+      padding: 7px 12px;
+      backdrop-filter: blur(14px);
+    }
+
+    .logo {
+      width: 30px; height: 30px; border-radius: 9px;
+      background: linear-gradient(135deg, #b8852f, #e8c67f);
+      color: #070b14; font-weight: 800; display: grid; place-items: center;
+    }
+
+    .brand strong { display: block; font-size: 13px; color: var(--gold-light); line-height: 1.2; }
+    .brand span { display: block; font-size: 10px; color: var(--muted); }
+
+    .back-btn {
+      pointer-events: auto;
+      min-height: 40px;
+      padding: 0 13px;
+      border-radius: 12px;
+      border: 1px solid var(--gold-light);
+      background: rgba(8, 14, 27, 0.92);
+      color: var(--gold-light);
+      font-family: var(--font);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: none;
+      backdrop-filter: blur(12px);
+    }
+
+    .back-btn.show { display: inline-flex; align-items: center; gap: 6px; }
+
+    /* Mode badge (Safe Preview vs Live Supabase RPC) */
+    .mode-chip {
+      pointer-events: auto;
+      min-height: 36px;
+      padding: 0 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--glass);
+      color: var(--soft);
+      font-family: var(--font);
+      font-size: 10.5px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+
+    .mode-chip.live { border-color: var(--emerald); color: #d1fae5; }
+
+    /* Active Desk Workstation Screen (Modal inside the zoomed room) */
+    .workstation {
+      position: fixed;
+      inset: 62px 12px 74px 12px;
+      z-index: 35;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+    }
+
+    .workstation.open { display: flex; }
+
+    .screen {
+      pointer-events: auto;
+      width: 100%;
+      max-width: 520px;
+      max-height: 100%;
+      overflow-y: auto;
+      background: var(--glass-strong);
+      border: 1px solid rgba(232,198,127,0.48);
+      border-radius: 22px;
+      padding: 16px;
+      backdrop-filter: blur(22px);
+      box-shadow: 0 28px 70px rgba(0,0,0,0.78);
+      animation: screenIn 0.25s ease;
+    }
+
+    @keyframes screenIn {
+      from { opacity: 0; transform: translateY(14px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .staff-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding-bottom: 11px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 11px;
+    }
+
+    .avatar {
+      width: 42px; height: 42px; border-radius: 13px;
+      background: linear-gradient(135deg, #b8852f, #38bdf8);
+      color: #060a13; font-weight: 800; font-size: 16px;
+      display: grid; place-items: center; flex-shrink: 0;
+    }
+
+    .staff-header strong { display: block; font-size: 14px; color: #fff; }
+    .staff-header span { display: block; font-size: 11px; color: var(--gold-light); }
+
+    .field { margin-top: 10px; }
+    .field label { display: block; font-size: 11.5px; font-weight: 600; color: var(--soft); margin-bottom: 4px; }
+    .field input, .field select, .field textarea {
+      width: 100%; min-height: 44px; border-radius: 11px;
+      border: 1px solid rgba(148,163,184,0.28);
+      background: rgba(5,9,18,0.92); color: #fff;
+      font-family: var(--font); font-size: 13px; padding: 9px 12px; outline: none;
+    }
+    .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--gold-light); }
+
+    .btn-primary {
+      width: 100%; min-height: 46px; margin-top: 12px; border-radius: 12px; border: none;
+      background: linear-gradient(135deg, #b8852f, #e8c67f); color: #070b14;
+      font-family: var(--font); font-size: 13.5px; font-weight: 700; cursor: pointer;
+    }
+
+    .btn-sec {
+      width: 100%; min-height: 44px; margin-top: 9px; border-radius: 12px;
+      border: 1px solid rgba(56,189,248,0.45); background: rgba(14,116,144,0.22);
+      color: #e0f2fe; font-family: var(--font); font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+
+    .status-box {
+      margin-top: 11px; padding: 11px 12px; border-radius: 12px;
+      background: rgba(52,211,153,0.12); border: 1px solid rgba(52,211,153,0.42);
+      color: #d1fae5; font-size: 12px; line-height: 1.6;
+    }
+
+    .status-box.warn {
+      background: rgba(245,158,11,0.12); border-color: rgba(245,158,11,0.45); color: #fef3c7;
+    }
+
+    .arc-grid { display: flex; gap: 8px; margin-top: 10px; }
+    .arc-card {
+      flex: 1; aspect-ratio: 3/4; border-radius: 14px;
+      border: 1px solid var(--border);
+      background: linear-gradient(180deg, rgba(22,34,58,0.96), rgba(9,14,26,0.98));
+      padding: 10px 7px; display: flex; flex-direction: column;
+      justify-content: space-between; align-items: center; text-align: center;
+      font-size: 10.5px; color: var(--soft);
+    }
+    .arc-card.mid { border-color: var(--gold-light); box-shadow: 0 0 22px rgba(232,198,127,0.22); transform: scale(1.04); }
+
+    .service-row {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px;
+    }
+    .svc-card {
+      padding: 10px; border-radius: 12px; border: 1px solid var(--border);
+      background: rgba(255,255,255,0.03); font-size: 11.5px;
+    }
+    .svc-card strong { display: block; color: var(--gold-light); margin-bottom: 3px; font-size: 12px; }
+
+    /* Bottom Dock */
+    .dock-wrap {
+      position: fixed;
+      right: 10px;
+      left: 10px;
+      bottom: 10px;
+      z-index: 40;
+      display: flex;
+      justify-content: center;
+    }
+
+    .dock {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      max-width: 100%;
+      padding: 6px;
+      border-radius: 16px;
+      background: var(--glass);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(16px);
+      scrollbar-width: none;
+    }
+    .dock::-webkit-scrollbar { display: none; }
+
+    .dock button {
+      min-height: 44px; padding: 0 13px; border-radius: 11px;
+      border: 1px solid transparent; background: rgba(255,255,255,0.04);
+      color: var(--soft); font-family: var(--font); font-size: 12px; font-weight: 600;
+      cursor: pointer; white-space: nowrap;
+    }
+    .dock button.primary { background: linear-gradient(135deg, #b8852f, #e8c67f); color: #070b14; font-weight: 700; }
+    .dock button.active { border-color: var(--gold-light); color: var(--gold-light); }
+
+    .note { font-size: 11px; color: var(--muted); margin-top: 8px; line-height: 1.45; }
+
+    @media (max-width: 640px) {
+      .desk-pin { padding: 5px 8px; gap: 6px; }
+      .pin-meta strong { font-size: 10px; }
+      .pin-meta span { font-size: 8.5px; }
+      #pin-reception { left: 32%; top: 53%; }
+      #pin-data { left: 74%; top: 62%; }
+      #pin-founder { left: 53%; top: 41%; }
+      #pin-wall { left: 82%; top: 33%; }
+      .service-row { grid-template-columns: 1fr; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .world, .screen { transition: none; animation: none; }
+      .pin-dot { animation: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="stage">
+    <div id="world" class="world">
+      <img class="office-img" src="./marib-hq.jpg" alt="مقر شركة جسور الافتراضي التفاعلي" />
+      <div class="scrim"></div>
+
+      <button id="pin-reception" class="desk-pin" type="button" data-room="reception">
+        <span class="pin-dot" style="background:#e8c67f"></span>
+        <span class="pin-meta"><strong>مكتب الاستقبال</strong><span>سارة — التسجيل الفوري</span></span>
+      </button>
+
+      <button id="pin-data" class="desk-pin" type="button" data-room="data">
+        <span class="pin-dot" style="background:#34d399"></span>
+        <span class="pin-meta"><strong>قاعة البيانات</strong><span>م. طارق — تتبع الطلب</span></span>
+      </button>
+
+      <button id="pin-founder" class="desk-pin" type="button" data-room="founder">
+        <span class="pin-dot" style="background:#38bdf8"></span>
+        <span class="pin-meta"><strong>غرفة القرار</strong><span>الشفافية والمؤسس</span></span>
+      </button>
+
+      <button id="pin-wall" class="desk-pin" type="button" data-room="wall">
+        <span class="pin-dot" style="background:#e8c67f"></span>
+        <span class="pin-meta"><strong>جدار اللوحات</strong><span>قوس 3:4 المحمي</span></span>
+      </button>
+    </div>
+  </div>
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">ج</div>
+      <div>
+        <strong>شركة جسور — مقر مأرب الافتراضي</strong>
+        <span>اختر مكتباً للدخول والتعامل المباشر</span>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:6px;align-items:center">
+      <button id="modeBtn" class="mode-chip" type="button" title="تبديل وضع الربط">وضع المعاينة الآمنة</button>
+      <button id="dAssistant" class="mode-chip" type="button" title="مساعد القسم الذكي">مساعد القسم</button>
+      <button id="backBtn" class="back-btn" type="button">← بهو المكتب</button>
+    </div>
+  </header>
+
+  <section id="workstation" class="workstation" aria-live="polite">
+    <div id="screen" class="screen"></div>
+  </section>
+
+  <footer class="dock-wrap">
+    <nav id="embedPortalNav" class="dock embed-portal-nav" aria-label="أقسام المكتب">
+      <button class="primary" data-room="reception" data-jusoor-tab="register" type="button">دخول الاستقبال</button>
+      <button data-room="data" data-jusoor-tab="registry" type="button">دخول قاعة البيانات</button>
+      <button data-room="wall" data-jusoor-tab="ticker" type="button">جدار اللوحات</button>
+      <button data-room="founder" data-jusoor-tab="admin" type="button">غرفة القرار</button>
+    </nav>
+  </footer>
+
+  <script>
+    (function () {
+      // Verified Jusoor Supabase public connection (no secrets/service_role)
+      const SB_URL = "https://qqblgfwujlvvngknaqow.supabase.co";
+      const SB_ANON = "sb_publishable_DX-RX0_67fsD6Il4KBC_w_oZ2hHjuM";
+
+      let liveMode = false; // Default safe preview mode inside Canvas
+      const demoStore = new Map([
+        ["JSR-240105", { status: "قيد مراجعة الجودة (QA-06)", need: "سلة غذائية", area: "مأرب (عينة تجريبية)", note: "طلب افتراضي تجريبي لأغراض المعاينة." }]
+      ]);
+
+      const world = document.getElementById("world");
+      const workstation = document.getElementById("workstation");
+      const screen = document.getElementById("screen");
+      const backBtn = document.getElementById("backBtn");
+      const modeBtn = document.getElementById("modeBtn");
+
+      const ZOOM = {
+        reception: "scale(1.55) translate(4%, -4%)",
+        data:      "scale(1.55) translate(-22%, -8%)",
+        founder:   "scale(1.50) translate(18%, 4%)",
+        wall:      "scale(1.65) translate(-24%, 11%)"
+      };
+
+      modeBtn.addEventListener("click", () => {
+        liveMode = !liveMode;
+        modeBtn.classList.toggle("live", liveMode);
+        modeBtn.textContent = liveMode ? "متصل بخادم Supabase" : "وضع المعاينة الآمنة";
+      });
+
+      function setDockActive(room) {
+        document.querySelectorAll(".dock button").forEach((b) => {
+          b.classList.toggle("active", b.dataset.room === room);
+        });
+      }
+
+      function exitRoom() {
+        world.style.transform = "scale(1) translate(0, 0)";
+        world.classList.remove("zoomed");
+        workstation.classList.remove("open");
+        backBtn.classList.remove("show");
+        setDockActive(null);
+      }
+
+      backBtn.addEventListener("click", exitRoom);
+      const dAssistant = document.getElementById("dAssistant");
+      if (dAssistant) {
+        dAssistant.addEventListener("click", () => {
+          const active = document.querySelector(".dock button.active");
+          const room = active ? active.dataset.room : "reception";
+          if (window.parent !== window) {
+            window.parent.postMessage({ type: "JUSOOR_OPEN_ASSISTANT", department: room }, window.location.origin);
+          }
+          enterRoom(room);
+        });
+      }
+
+      async function callRpc(fnName, payload) {
+        const res = await fetch(`${SB_URL}/rest/v1/rpc/${fnName}`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "apikey": SB_ANON,
+            "Authorization": `Bearer ${SB_ANON}`
+          },
+          body: JSON.stringify(payload)
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.json();
+      }
+
+      // Same-origin bridge to parent Jusoor app tabs (satisfies tests/motion-design.test.mjs)
+      const ROOM_TO_TAB = {
+        reception: "register",
+        data: "registry",
+        founder: "admin"
+      };
+      function notifyParentTab(room) {
+        const tab = ROOM_TO_TAB[room];
+        if (!["register", "registry", "admin"].includes(tab) || window.parent === window) return;
+        window.parent.postMessage({ type: "JUSOOR_NAVIGATE", tab }, window.location.origin);
+      }
+
+      function enterRoom(room) {
+        notifyParentTab(room);
+        world.style.transform = ZOOM[room] || "scale(1)";
+        world.classList.add("zoomed");
+        workstation.classList.add("open");
+        backBtn.classList.add("show");
+        setDockActive(room);
+
+        if (room === "reception") {
+          screen.innerHTML = `
+            <div class="staff-header">
+              <div class="avatar">س</div>
+              <div>
+                <strong>سارة — مكتب الاستقبال (مرشدة افتراضية)</strong>
+                <span>الوظيفة: تسجيل الطلبات ومراجعة البيانات قبل الإرسال</span>
+              </div>
+            </div>
+            <form id="recForm">
+              <div class="field">
+                <label for="rNeed">نوع الاحتياج</label>
+                <select id="rNeed" required>
+                  <option value="سلة غذائية">سلة غذائية</option>
+                  <option value="مأوى / خيمة">مأوى / خيمة</option>
+                  <option value="مياه وصرف صحي">مياه وصرف صحي</option>
+                  <option value="رعاية صحية">رعاية صحية</option>
+                  <option value="تعليم / حماية">تعليم / حماية</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="rArea">المنطقة أو المخيم (عام)</label>
+                <input id="rArea" type="text" placeholder="مثال: مأرب المدينة — مخيم عام" required />
+              </div>
+              <div class="field">
+                <label for="rConsent">الموافقة على عرض الاسم المختصر في جدار اللوحات</label>
+                <select id="rConsent">
+                  <option value="no">لا — إبقاء الطلب خاصاً (الافتراضي)</option>
+                  <option value="yes">نعم — موافقة صريحة</option>
+                </select>
+              </div>
+              <button class="btn-primary" type="submit">مراجعة وتسجيل الطلب</button>
+            </form>
+            <div id="recOut"></div>
+            <p class="note">شاشة المكتب مرتبطة بـ <code>submit_displaced_request</code>. في وضع المعاينة الآمنة تُحفظ التجربة محلياً فقط دون أي إرسال للخادم.</p>
+          `;
+
+          document.getElementById("recForm").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const need = document.getElementById("rNeed").value;
+            const area = document.getElementById("rArea").value.trim();
+            const consent = document.getElementById("rConsent").value === "yes";
+            const out = document.getElementById("recOut");
+
+            if (!liveMode) {
+              const code = "JSR-" + Math.floor(100000 + Math.random() * 900000);
+              demoStore.set(code, { status: "تم الاستلام — محوّل لمكتب البيانات (DATA-03)", need, area, note: consent ? "بموافقة صريحة للعرض" : "خاص ومخفي للخصوصية" });
+              out.innerHTML = `<div class="status-box"><strong>تم التسجيل في وضع المعاينة — ${code}</strong><br />الاحتياج: ${need} · المنطقة: ${area}<button id="goData" class="btn-sec" type="button">انتقل لمكتب م. طارق لمتابعة الطلب</button></div>`;
+              document.getElementById("goData").addEventListener("click", () => enterRoom("data"));
+              return;
+            }
+
+            out.innerHTML = `<div class="status-box warn">جاري الاتصال الآمن ببوابة جسور (Supabase)...</div>`;
+            try {
+              const data = await callRpc("submit_displaced_request", { p_need: need, p_location: area, p_public_consent: consent });
+              out.innerHTML = `<div class="status-box"><strong>تم إرسال الطلب بنجاح!</strong><br />${typeof data === "object" ? JSON.stringify(data) : String(data)}</div>`;
+            } catch (err) {
+              out.innerHTML = `<div class="status-box warn">لا يمكن إكمال الإرسال المباشر من بيئة المعاينة الحالية؛ استخدم «وضع المعاينة الآمنة» أو افتح الموقع الحي الرسمي على GitHub Pages.</div>`;
+            }
+          });
+          return;
+        }
+
+        if (room === "data") {
+          const defaultRef = [...demoStore.keys()].pop() || "JSR-240105";
+          screen.innerHTML = `
+            <div class="staff-header">
+              <div class="avatar" style="background:linear-gradient(135deg,#34d399,#0284c7)">ط</div>
+              <div>
+                <strong>م. طارق — قاعة البيانات (DATA-03 / QA-06)</strong>
+                <span>الوظيفة: منع التكرار، حماية الخصوصية، وتتبع الطلبات</span>
+              </div>
+            </div>
+            <div class="field">
+              <label for="dRef">الرقم المرجعي للطلب</label>
+              <input id="dRef" type="text" value="${defaultRef}" placeholder="JSR-XXXXXX" />
+            </div>
+            <button id="dCheck" class="btn-sec" type="button">فحص حالة الطلب الآن</button>
+            <div id="dOut"></div>
+            <p class="note">مرتبط بخدمة التتبّع <code>track_displaced_request</code> مع سياسات حماية RLS.</p>
+          `;
+
+          const check = async () => {
+            const ref = document.getElementById("dRef").value.trim().toUpperCase();
+            const out = document.getElementById("dOut");
+            if (!liveMode) {
+              const item = demoStore.get(ref);
+              out.innerHTML = item
+                ? `<div class="status-box"><strong>${ref}</strong> — ${item.status}<br />${item.need} · ${item.area}<br />${item.note}</div>`
+                : `<div class="status-box warn">لم يُعثر على (${ref}) في هذه الجلسة التجريبية.</div>`;
+              return;
+            }
+            out.innerHTML = `<div class="status-box warn">جاري الاستعلام من Supabase...</div>`;
+            try {
+              const res = await callRpc("track_displaced_request", { p_reference_code: ref });
+              out.innerHTML = `<div class="status-box">${typeof res === "object" ? JSON.stringify(res) : String(res)}</div>`;
+            } catch (err) {
+              out.innerHTML = `<div class="status-box warn">تعذّر الاتصال المباشر بالخادم من المعاينة الحالية.</div>`;
+            }
+          };
+          document.getElementById("dCheck").addEventListener("click", check);
+          check();
+          return;
+        }
+
+        if (room === "wall") {
+          screen.innerHTML = `
+            <div class="staff-header">
+              <div class="avatar" style="background:linear-gradient(135deg,#e8c67f,#b8852f)">ل</div>
+              <div>
+                <strong>جدار اللوحات الزجاجي (UX-02)</strong>
+                <span>الوظيفة: عرض الأسماء المصرح بنشرها فقط بنسبة 3:4</span>
+              </div>
+            </div>
+            <div class="arc-grid">
+              <div class="arc-card"><span>لوحة ١</span><strong>خصوصية محفوظة</strong><span>بموافقة فقط</span></div>
+              <div class="arc-card mid"><span>المركزية</span><strong>كل مشاركة تصنع أثراً</strong><span>جسور</span></div>
+              <div class="arc-card"><span>لوحة ٣</span><strong>بلا بيانات عامة</strong><span>مراجعة QA-06</span></div>
+            </div>
+            <p class="note">تبقى هذه الشاشة بدون أسماء شخصية حتى يوافق صاحب الطلب صراحةً وتعتمدها المراجعة.</p>
+          `;
+          return;
+        }
+
+        screen.innerHTML = `
+          <div class="staff-header">
+            <div class="avatar" style="background:linear-gradient(135deg,#38bdf8,#e8c67f)">م</div>
+            <div>
+              <strong>غرفة القرار والشفافية — بوابة المؤسس</strong>
+              <span>الوظيفة: الاعتماد البشري، المانحون، والربط المباشر</span>
+            </div>
+          </div>
+          <div class="service-row">
+            <div class="svc-card"><strong>ذاكرة Supabase</strong>6 جداول محمية بسياسات RLS وسجل تدقيق append-only.</div>
+            <div class="svc-card"><strong>بوت تيليجرام</strong>@ioioiiiiiiiiibot لتنسيق الإشعارات الفورية.</div>
+            <div class="svc-card"><strong>لوحة الموظفين</strong>15 ملف React جاهز على فرع <code>feat/staff-admin-atomic-crm</code>.</div>
+            <div class="svc-card"><strong>قرار المؤسس</strong>لا يُصرف مبلغ ولا يُنشر اسم دون موافقة بشرية صريحة.</div>
+          </div>
+          <button id="fGoRec" class="btn-primary" type="button">انتقل إلى مكتب الاستقبال لتجربة التسجيل</button>
+        `;
+        document.getElementById("fGoRec").addEventListener("click", () => enterRoom("reception"));
+      }
+
+      document.querySelectorAll("[data-room]").forEach((el) => {
+        el.addEventListener("click", () => enterRoom(el.dataset.room));
+      });
+    })();
+  </script>
+</body>
+</html>
