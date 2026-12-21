@@ -171,3 +171,24 @@ Read-only catalog checks were also run against the separate `jusoor-dev` project
 - The development fixture schemas remain separate from production. No production object or data was touched, and no development privileges were changed in this pass.
 
 The development check confirms that the private test schemas are not generally available to anonymous clients. Keep the schemas unexposed and preserve these privilege boundaries when adding integration tests.
+
+
+## Direct function-body verification (2026-12-21)
+
+The exact definitions of the production portal functions were fetched from PostgreSQL catalogs (definitions only; no application rows were read):
+
+- `submit_displaced_request(...)` is SECURITY DEFINER with `search_path=public, extensions`. It checks consent, generates a six-digit tracking code and four-digit PIN using PostgreSQL `random()`, writes the request, PII, family members, needs, and audit event in one function transaction, and returns the tracking code and PIN. The inspected body has no explicit field-length limits, JSON array count limits, durable rate-limit check, or idempotency key. Database uniqueness constraints may still reject collisions, but the function contains no collision retry. The low-entropy credentials and missing throttling are high-priority risks for a public endpoint.
+- `staff_review_displaced_request(uuid,text,text)` checks `is_verified_portal_staff()`, fetches the old status, then updates the request and audit log. It does not visibly validate a transition allowlist, note length, or organization/assignment scope. It sets `assigned_reviewer_id=auth.uid()` during the update but does not first require that the request belongs to the caller's organization or assignment.
+- `is_verified_portal_staff()` accepts any matching `app_users` row with admin/reviewer role and either a verified flag or an active+status fallback. It checks multiple possible identity columns via an EXISTS expression, so it does not reject ambiguous multiple-row identity matches.
+- `is_app_admin()` checks either `auth_uid` or `auth_user_id`, admin role, and active status. It is a boolean helper, not a record-returning endpoint; nevertheless, canonical identity mapping and ambiguity rejection should be made consistent across authorization helpers.
+- The catalog query did not return definitions for the requested tracking/reply signatures in this pass, so their previously documented behavior remains based on the earlier audit. Do not infer a fresh function-body verification for those signatures from this query.
+
+### Required safe implementation sequence
+
+1. In a new development-only migration, implement a canonical staff-identity resolver that returns exactly one active, approved staff row for `auth.uid()`; reject zero or multiple matches.
+2. Add an explicit allowed transition set and bounded note/message lengths to staff review. Derive organization scope from the resolved staff row and require the request's organization/assignment to match. Preserve admin exceptions only when explicitly defined and tested.
+3. For public submission, add strict server-side input/JSON bounds, durable rate limiting, idempotency, and cryptographically secure tracking credentials with a sufficient entropy budget. Keep credential verification failures generic.
+4. Add synthetic integration tests for unauthorized, pending, ambiguous identity, wrong organization, invalid transition, oversized note, repeated submission, throttling, and rollback.
+5. Only after those tests pass should a separately reviewed production migration be prepared. Do not change production ACLs or deploy the new function during this audit phase.
+
+No production functions, grants, policies, rows, secrets, or deployments were changed.
