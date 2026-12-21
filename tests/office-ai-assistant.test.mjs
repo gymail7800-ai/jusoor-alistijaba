@@ -35,7 +35,7 @@ test('assistant is connected to the existing Supabase client and Edge Function',
 });
 
 test('assistant protects visitor privacy and routes sensitive tasks to secure forms', () => {
-  assert.match(app, /لا ترسل/);
+  assert.match(app, /لا تكتب/);
   assert.match(app, /بيانات شخصية/);
   assert.match(assistant, /data-ai-register/);
   assert.match(assistant, /data-ai-track/);
