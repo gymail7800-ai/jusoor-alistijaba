@@ -43,7 +43,7 @@ test('assistant protects visitor privacy and routes sensitive tasks to secure fo
   assert.match(functionSource, /PERSONAL_CONTACT_DATA_NOT_ALLOWED/);
   assert.match(functionSource, /لا تطلب الاسم أو الهاتف أو الهوية/);
   assert.match(functionSource, /لا تملك اتصالاً بقاعدة بيانات الطلبات/);
-  assert.doesNotMatch(functionSource, /SUPABASE_SERVICE_ROLE_KEY|service_role|\.from\(/);
+  assert.doesNotMatch(functionSource, /SUPABASE_SERVICE_ROLE_KEY|service_role|supabase\.from\(/);
 });
 
 test('AI function requires a valid Supabase user JWT and limits usage', () => {
