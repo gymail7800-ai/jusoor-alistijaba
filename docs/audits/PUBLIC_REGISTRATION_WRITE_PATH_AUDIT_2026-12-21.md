@@ -83,3 +83,23 @@ This audit does not change the production default `status = 'active'` or declare
 ## Safety boundary
 
 Documentation only. No production schema, policy, function, data, or frontend code was changed by this audit.
+
+
+## Development Edge Function inventory — verified 2026-12-21
+
+The connected development project `jusoor-dev` (project ref `mvwngbgdjwwhfobfiudl`) was inspected using the Supabase Edge Function listing and a read of the only active function source.
+
+- The project currently lists only `jusoor-ai-chat` as an active Edge Function.
+- `jusoor-ai-chat` has JWT verification enabled and handles department guidance requests; its source does not implement beneficiary registration, beneficiary/PII inserts, registration idempotency, or a registration transaction.
+- No `beneficiary-registration` Edge Function exists in the development project at the time of inspection.
+- The existing chat function's in-memory request window is process-local and is not a durable registration abuse-control mechanism. It must not be reused or represented as satisfying registration rate-limit requirements.
+
+Therefore, an HTTP registration test cannot yet be run against the development project: there is no registration endpoint to exercise. The next implementation unit must be a development-only registration Edge Function and its HTTP tests, after the production-shaped schema, state-machine decision, CAPTCHA provider/configuration, and durable rate/idempotency mechanism are resolved. Do not deploy it to production as part of this audit.
+
+## Verification update
+
+GitHub Actions for this audit commit completed successfully:
+- `فحص الملفات`: success.
+- `Check HTML JS`: success.
+
+The same two checks also completed successfully for the adjacent registration validation and dev-fixture advisory commits. These are repository checks only; they do not constitute HTTP registration, Supabase deployment, CAPTCHA, or end-to-end proof.
