@@ -44,6 +44,7 @@
   function openAssistant(departmentId) {
     if (!departments[departmentId]) return;
     activeDepartment = departmentId;
+    startButton.disabled = false;
     const department = departments[departmentId];
     title.textContent = department.title;
     subtitle.textContent = department.staff + ' — مساعد رقمي، وليس موظفاً بشرياً متصلاً.';
