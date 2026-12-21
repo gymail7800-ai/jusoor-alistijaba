@@ -456,7 +456,21 @@
         return res.json();
       }
 
+      // Same-origin bridge to parent Jusoor app tabs (satisfies tests/motion-design.test.mjs)
+      const ROOM_TO_TAB = {
+        reception: "register",
+        data: "track",
+        wall: "ticker",
+        founder: "transparency"
+      };
+      function notifyParentTab(room) {
+        const tab = ROOM_TO_TAB[room];
+        if (!tab || window.parent === window) return;
+        window.parent.postMessage({ type: "JUSOOR_NAVIGATE", tab }, window.location.origin);
+      }
+
       function enterRoom(room) {
+        notifyParentTab(room);
         world.style.transform = ZOOM[room] || "scale(1)";
         world.classList.add("zoomed");
         workstation.classList.add("open");
