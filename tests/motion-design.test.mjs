@@ -7,14 +7,14 @@ const css = readFileSync(new URL('../assets/jusoor-motion-experience.css', impor
 const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
 
 test('main application loads the motion-office design layer', () => {
-  assert.match(html, /assets\/jusoor-motion-experience\.css\?v=2/);
+  assert.match(html, /assets\/jusoor-motion-experience\.css\?v=3/);
   assert.match(css, /#mainContent>\.marib-hero/);
   assert.match(css, /#view-registry #displacedMap/);
   assert.match(css, /#view-admin #saasAdminShell/);
 });
 
 test('motion-office design remains available through the PWA cache', () => {
-  assert.match(sw, /jusoor-pwa-v11/);
+  assert.match(sw, /jusoor-pwa-v12/);
   assert.match(sw, /\.\/assets\/jusoor-motion-experience\.css/);
 });
 
@@ -40,4 +40,12 @@ test('the office is interactive and page scrolling is replaced by a bounded cont
   assert.match(css, /height:100dvh; min-height:100dvh; overflow:hidden/);
   assert.match(css, /max-height:55dvh/);
   assert.match(css, /jusoor-no-3d/);
+});
+
+
+test('3D office is the primary navigation and floating shortcut bar is fallback-only', () => {
+  assert.match(css, /not\(\.jusoor-no-3d\):not\(\.jusoor-lite-mode\) #jusoorOpsHud\s*\{\s*display:none!important/);
+  assert.match(css, /اختر محطة مضيئة داخل المكتب لفتح القسم/);
+  assert.match(css, /jusoor-no-3d/);
+  assert.match(css, /jusoor-lite-mode/);
 });
