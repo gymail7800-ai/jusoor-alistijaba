@@ -1,0 +1,20 @@
+name: Validate public registration Edge Function
+
+on:
+  pull_request:
+    paths:
+      - "supabase/functions/beneficiary-registration/**"
+      - ".github/workflows/validate-public-registration-edge.yml"
+
+jobs:
+  deno-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check public registration Edge Function
+        run: deno check supabase/functions/beneficiary-registration/index.ts
+      - name: Run registration validation tests
+        run: deno test supabase/functions/beneficiary-registration/validation_test.ts
