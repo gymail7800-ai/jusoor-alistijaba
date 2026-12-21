@@ -1,6 +1,6 @@
 # Dev public-registration atomic persistence harness
 
-**Scope:** synthetic development-only persistence harness in Supabase project `jusoor-dev` (`mvwngbgdjwwhfobfiudl`). This migration must never be applied to production.
+**Scope:** synthetic development-only persistence harness in Supabase project `jusoor-dev` (`mvwngbgdjwwhfobfiudl`). These migrations must never be applied to production.
 
 ## What was added
 
@@ -11,6 +11,7 @@
 - Reusing a key with the same payload returns the original tracking reference; reusing it with a different payload is rejected.
 - Beneficiary, linked PII, and idempotency rows are inserted within one database transaction. An error rolls back the complete function call.
 - Rate policy values are passed by the trusted server caller and bounded by the RPC. The test uses 2 requests per 600 seconds only as a fixture value; this is not a production policy decision.
+- The SECURITY DEFINER RPC has a fixed search path containing only `pg_catalog` and the private fixture schema.
 
 ## Verification performed in jusoor-dev
 
@@ -29,6 +30,10 @@ A separate privilege/RLS query verified:
 - `service_role` can execute the RPC.
 - RLS is enabled on both new private-schema tables.
 
+A post-test count query confirmed zero rows remain in the synthetic beneficiaries, PII, idempotency, and rate-limit tables after rollback.
+
+The Supabase security advisor reports `rls_enabled_no_policy` for the new private tables (and other pre-existing tables). This is intentional deny-by-default for the private fixture: public client roles have no schema/table access, while the trusted service role has the required access. No broad RLS policies were added. Other pre-existing advisor findings are outside this change and need separate review.
+
 All synthetic test writes were rolled back. No production project, real beneficiary rows, or real personal data were used.
 
 ## Explicitly not completed
@@ -43,4 +48,4 @@ All synthetic test writes were rolled back. No production project, real benefici
 
 ## Test command
 
-Run `supabase/tests/dev_public_registration_atomic_persistence.sql` only against `jusoor-dev` after applying the matching dev-only migration.
+Run `supabase/tests/dev_public_registration_atomic_persistence.sql` only against `jusoor-dev` after applying the matching dev-only migrations.
