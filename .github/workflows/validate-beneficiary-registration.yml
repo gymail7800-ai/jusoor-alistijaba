@@ -1,0 +1,23 @@
+name: Validate Public Registration Input Contract
+
+on:
+  pull_request:
+    paths:
+      - "supabase/functions/beneficiary-registration/**"
+      - ".github/workflows/validate-beneficiary-registration.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Run synthetic input validation tests
+        run: deno test --check supabase/functions/beneficiary-registration/validation_test.ts
