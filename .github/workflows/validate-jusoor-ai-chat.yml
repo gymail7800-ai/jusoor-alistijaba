@@ -11,6 +11,7 @@ on:
     branches: [main]
     paths:
       - 'supabase/functions/jusoor-ai-chat/**'
+      - 'supabase/functions/beneficiary-similarity/**'
       - 'supabase/config.toml'
       - '.github/workflows/validate-jusoor-ai-chat.yml'
 
