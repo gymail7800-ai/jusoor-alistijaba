@@ -31,22 +31,25 @@ No invented `review_status` column or pending default was added. This deliberate
 - No policies are defined for public or authenticated access.
 - The schema is private and separate from the existing `jusoor_security_test` fixture.
 
-## Test performed
+The Supabase security advisor reports `rls_enabled_no_policy` for these two fixture tables. This is expected for the current private, deny-by-default test schema: no public or authenticated policies are intended. The advisor also reports the same informational condition on several existing public tables; those are outside this fixture change and were not modified.
 
-A transaction inserted a synthetic beneficiary with a linked synthetic PII row using the production-shaped columns and explicit `pending` status, then rolled back.
+## Tests performed
 
-Verification after rollback returned zero rows for the synthetic reference. No test data persisted.
+1. A transaction inserted a synthetic beneficiary and linked synthetic PII row using the production-shaped columns, then rolled back.
+2. A second rollback-only transaction verified:
+   - `status` defaults to `active`.
+   - A null required `gov` value is rejected.
+   - Duplicate `ref_code` is rejected.
+   - A second PII row for the same `beneficiary_id` is rejected.
+   - Deleting a beneficiary cascades to its PII row.
+   - Deleting a referenced beneficiary sets another row's `duplicate_of` to null.
+3. A post-test count confirmed zero remaining synthetic beneficiary and PII rows.
 
-Security metadata verified:
-- RLS enabled on both tables.
-- anon schema usage = false.
-- anon SELECT = false.
-- authenticated SELECT = false.
-- service_role INSERT = true.
+All assertions completed without a database error. No test data persisted.
 
 ## Remaining test work
 
-This is schema parity and a rollback smoke test only. It does not yet prove:
+This is schema parity and database-constraint verification only. It does not yet prove:
 - Edge Function HTTP behavior.
 - CAPTCHA verification.
 - Durable rate limiting and concurrent idempotency.
