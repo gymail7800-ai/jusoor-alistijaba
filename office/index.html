@@ -390,9 +390,9 @@
   <footer class="dock-wrap">
     <nav class="dock" aria-label="أقسام المكتب">
       <button class="primary" data-room="reception" data-jusoor-tab="register" type="button">دخول الاستقبال</button>
-      <button data-room="data" data-jusoor-tab="track" type="button">دخول قاعة البيانات</button>
+      <button data-room="data" data-jusoor-tab="registry" type="button">دخول قاعة البيانات</button>
       <button data-room="wall" data-jusoor-tab="ticker" type="button">جدار اللوحات</button>
-      <button data-room="founder" data-jusoor-tab="transparency" type="button">غرفة القرار</button>
+      <button data-room="founder" data-jusoor-tab="admin" type="button">غرفة القرار</button>
     </nav>
   </footer>
 
@@ -459,13 +459,12 @@
       // Same-origin bridge to parent Jusoor app tabs (satisfies tests/motion-design.test.mjs)
       const ROOM_TO_TAB = {
         reception: "register",
-        data: "track",
-        wall: "ticker",
-        founder: "transparency"
+        data: "registry",
+        founder: "admin"
       };
       function notifyParentTab(room) {
         const tab = ROOM_TO_TAB[room];
-        if (!tab || window.parent === window) return;
+        if (!["register", "registry", "admin"].includes(tab) || window.parent === window) return;
         window.parent.postMessage({ type: "JUSOOR_NAVIGATE", tab }, window.location.origin);
       }
 
