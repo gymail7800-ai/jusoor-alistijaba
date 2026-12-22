@@ -591,6 +591,12 @@
         return res.json();
       }
 
+      function escapeHTML(value) {
+        return String(value).replace(/[&<>"']/g, (char) => ({
+          "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+        })[char]);
+      }
+
       function setActiveDock(room) {
         document.querySelectorAll(".dock button").forEach((b) => b.classList.toggle("active", b.dataset.room === room));
       }
@@ -655,13 +661,13 @@
             if (!liveMode) {
               const code = "JSR-" + Math.floor(100000 + Math.random() * 900000);
               demoStore.set(code, { status: "تم التسليم لمكتب البيانات (DATA-03)", need, area });
-              out.innerHTML = `<div class="status-box"><strong>تم التسجيل — ${code}</strong><br />${need} · ${area} (${consent ? "بموافقة عرض" : "خاص"})<button id="goData" class="btn-sec" type="button">انتقل لمكتب م. طارق ثلاثي الأبعاد</button></div>`;
+              out.innerHTML = `<div class="status-box"><strong>تم التسجيل — ${escapeHTML(code)}</strong><br />${escapeHTML(need)} · ${escapeHTML(area)} (${consent ? "بموافقة عرض" : "خاص"})<button id="goData" class="btn-sec" type="button">انتقل لمكتب م. طارق ثلاثي الأبعاد</button></div>`;
               document.getElementById("goData").addEventListener("click", () => enterRoom("data"));
               return;
             }
             try {
               const res = await callRpc("submit_displaced_request", { p_need: need, p_location: area, p_public_consent: consent });
-              out.innerHTML = `<div class="status-box">${JSON.stringify(res)}</div>`;
+              out.innerHTML = `<div class="status-box">${escapeHTML(JSON.stringify(res))}</div>`;
             } catch {
               out.innerHTML = `<div class="status-box warn">تعذّر الاتصال المباشر من المعاينة؛ استخدم وضع المعاينة الآمنة.</div>`;
             }
@@ -673,7 +679,7 @@
           const def = [...demoStore.keys()].pop() || "JSR-240105";
           screen.innerHTML = `
             <div class="staff-head"><div class="avatar" style="background:linear-gradient(135deg,#34d399,#0284c7)">ط</div><div><strong>م. طارق — قاعة البيانات (DATA-03)</strong><span>تتبع الطلبات وحماية RLS ومنع التكرار</span></div></div>
-            <div class="field"><label for="tRef">الرقم المرجعي</label><input id="tRef" value="${def}" /></div>
+            <div class="field"><label for="tRef">الرقم المرجعي</label><input id="tRef" value="${escapeHTML(def)}" /></div>
             <button id="tBtn" class="btn-sec" type="button">فحص الحالة</button>
             <div id="tOut"></div>
           `;
@@ -681,8 +687,8 @@
             const ref = document.getElementById("tRef").value.trim().toUpperCase();
             const item = demoStore.get(ref);
             document.getElementById("tOut").innerHTML = item
-              ? `<div class="status-box"><strong>${ref}</strong> — ${item.status}<br />${item.need} · ${item.area}</div>`
-              : `<div class="status-box warn">غير موجود في جلسة المعاينة: ${ref}</div>`;
+              ? `<div class="status-box"><strong>${escapeHTML(ref)}</strong> — ${escapeHTML(item.status)}<br />${escapeHTML(item.need)} · ${escapeHTML(item.area)}</div>`
+              : `<div class="status-box warn">غير موجود في جلسة المعاينة: ${escapeHTML(ref)}</div>`;
           };
           document.getElementById("tBtn").addEventListener("click", run);
           run();
