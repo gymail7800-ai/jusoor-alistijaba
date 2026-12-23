@@ -726,8 +726,12 @@
       });
 
       const clock = new THREE.Clock();
+      let animationFrameId = 0;
+
       function animate() {
-        requestAnimationFrame(animate);
+        animationFrameId = 0;
+        if (document.hidden) return;
+
         const dt = Math.min(clock.getDelta(), 0.05);
         const t = clock.elapsedTime;
 
@@ -752,8 +756,26 @@
         }
 
         renderer.render(scene, camera);
+        animationFrameId = requestAnimationFrame(animate);
       }
-      animate();
+
+      function startAnimation() {
+        if (!document.hidden && !animationFrameId) {
+          animationFrameId = requestAnimationFrame(animate);
+        }
+      }
+
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden) {
+          if (animationFrameId) cancelAnimationFrame(animationFrameId);
+          animationFrameId = 0;
+        } else {
+          clock.getDelta();
+          startAnimation();
+        }
+      });
+
+      startAnimation();
     })();
   </script>
 </body>
