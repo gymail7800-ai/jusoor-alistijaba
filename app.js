@@ -15,7 +15,7 @@
    * بعد التفعيل يمكنك استبدال البريد بالرابط المُرمَّز الذي يرسله FormSubmit.
    */
   const EMAIL_CONFIG = {
-    LIVE_EMAIL_ENABLED: false,
+    LIVE_EMAIL_ENABLED: true,
     ENDPOINT: 'https://formsubmit.co/ajax/ghlamjwjy@gmail.com',
     TIMEZONE: 'Asia/Aden (UTC+3 - Marib)'
   };
