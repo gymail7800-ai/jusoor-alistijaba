@@ -320,6 +320,12 @@ $$;
 revoke all on function public.is_verified_portal_staff() from public, anon;
 grant execute on function public.is_verified_portal_staff() to authenticated;
 
+-- Authenticated staff may query these tables only through the RLS policies above.
+-- Applicants use the narrowly scoped RPCs; anonymous clients get no table access.
+grant select on public.registration_requests, public.request_pii,
+  public.family_members, public.request_needs, public.request_messages,
+  public.request_audit_log to authenticated;
+
 revoke all on function public.submit_displaced_request(text,text,text,text,text,text,text,text,boolean,jsonb,jsonb) from public;
 grant execute on function public.submit_displaced_request(text,text,text,text,text,text,text,text,boolean,jsonb,jsonb) to anon, authenticated;
 
