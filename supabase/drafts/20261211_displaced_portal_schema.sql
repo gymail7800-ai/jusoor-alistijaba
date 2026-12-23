@@ -75,7 +75,7 @@ RETURNS boolean
 LANGUAGE sql
 STABLE
 SECURITY DEFINER
-SET search_path = public
+SET search_path = pg_catalog, public, pg_temp
 AS $$
   SELECT EXISTS (
     SELECT 1
@@ -87,9 +87,9 @@ AS $$
     )
     AND u.role IN ('admin', 'reviewer')
     AND (
-      coalesce((to_jsonb(u)->>'verified')::boolean, (to_jsonb(u)->>'is_verified')::boolean, false) = true
+      lower(coalesce(to_jsonb(u)->>'verified', to_jsonb(u)->>'is_verified', 'false')) = 'true'
       OR (
-        coalesce((to_jsonb(u)->>'is_active')::boolean, false) = true
+        lower(coalesce(to_jsonb(u)->>'is_active', 'false')) = 'true'
         AND coalesce(to_jsonb(u)->>'status', '') = 'active'
       )
     )
@@ -136,7 +136,7 @@ create or replace function public.submit_displaced_request(
 returns jsonb
 language plpgsql
 security definer
-set search_path = public, extensions
+set search_path = pg_catalog, public, extensions, pg_temp
 as $$
 declare
   v_req_id uuid;
@@ -147,13 +147,14 @@ begin
     raise exception 'Informed consent is required';
   end if;
 
-  v_code := 'JSR-' || lpad((floor(random() * 900000 + 100000))::int::text, 6, '0');
-  v_pin := lpad((floor(random() * 9000 + 1000))::int::text, 4, '0');
+  -- Generate identifiers using pgcrypto rather than PostgreSQL random().
+  v_code := 'JSR-' || upper(encode(extensions.gen_random_bytes(8), 'hex'));
+  v_pin := upper(encode(extensions.gen_random_bytes(8), 'hex'));
 
   insert into public.registration_requests (
     tracking_code, tracking_pin_hash, governorate, district, camp, housing_type, priority_level, status
   ) values (
-    v_code, crypt(v_pin, gen_salt('bf')), p_governorate, p_district, p_camp, p_housing_type, coalesce(p_priority_level, 'normal'), 'submitted'
+    v_code, extensions.crypt(v_pin, extensions.gen_salt('bf')), p_governorate, p_district, p_camp, p_housing_type, coalesce(p_priority_level, 'normal'), 'submitted'
   )
   returning id into v_req_id;
 
@@ -182,7 +183,7 @@ create or replace function public.track_displaced_request(
 returns jsonb
 language plpgsql
 security definer
-set search_path = public, extensions
+set search_path = pg_catalog, public, extensions, pg_temp
 as $$
 declare
   v_req public.registration_requests%rowtype;
@@ -192,7 +193,9 @@ begin
   from public.registration_requests
   where tracking_code = upper(trim(p_tracking_code));
 
-  if not found or v_req.tracking_pin_hash <> crypt(trim(p_pin), v_req.tracking_pin_hash) then
+  if not found
+     or length(trim(coalesce(p_pin, ''))) <> 16
+     or v_req.tracking_pin_hash <> extensions.crypt(upper(trim(p_pin)), v_req.tracking_pin_hash) then
     return jsonb_build_object('found', false);
   end if;
 
@@ -224,7 +227,7 @@ create or replace function public.reply_displaced_request(
 returns jsonb
 language plpgsql
 security definer
-set search_path = public, extensions
+set search_path = pg_catalog, public, extensions, pg_temp
 as $$
 declare
   v_req public.registration_requests%rowtype;
@@ -237,7 +240,9 @@ begin
   from public.registration_requests
   where tracking_code = upper(trim(p_tracking_code));
 
-  if not found or v_req.tracking_pin_hash <> crypt(trim(p_pin), v_req.tracking_pin_hash) then
+  if not found
+     or length(trim(coalesce(p_pin, ''))) <> 16
+     or v_req.tracking_pin_hash <> extensions.crypt(upper(trim(p_pin)), v_req.tracking_pin_hash) then
     return jsonb_build_object('ok', false, 'error', 'Invalid tracking code or PIN');
   end if;
 
@@ -260,8 +265,8 @@ create or replace function public.staff_review_displaced_request(
 returns jsonb
 language plpgsql
 security definer
-set search_path = public
-as $$
+set search_path = pg_catalog, public, pg_temp
+as $
 declare
   v_old_status text;
 begin
@@ -289,6 +294,14 @@ begin
   return jsonb_build_object('ok', true, 'old_status', v_old_status, 'new_status', p_new_status);
 end;
 $$;
+
+revoke all on function public.is_verified_portal_staff() from public, anon;
+grant execute on function public.is_verified_portal_staff() to authenticated;
+
+-- Staff table reads are mediated by the RLS policies defined above.
+grant select on public.registration_requests, public.request_pii,
+  public.family_members, public.request_needs, public.request_messages,
+  public.request_audit_log to authenticated;
 
 revoke all on function public.submit_displaced_request(text,text,text,text,text,text,text,text,boolean,jsonb,jsonb) from public;
 grant execute on function public.submit_displaced_request(text,text,text,text,text,text,text,text,boolean,jsonb,jsonb) to anon, authenticated;
