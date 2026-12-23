@@ -117,7 +117,7 @@ code {
 .hero-media {
   position: absolute;
   inset: 0;
-  background: url('assets/hero-marib.jpg') center/cover no-repeat;
+  background: url('assets/watermarked_img_4558543030709941624.jpg') center/cover no-repeat;
   transform: scale(1.02);
 }
 .hero-shade {
