@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>جسور — مقر مأرب الكامل ثلاثي الأبعاد (3D)</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -132,6 +132,29 @@
     .dock button.primary { background: linear-gradient(135deg, #b8852f, #e8c67f); color: #070b14; font-weight: 700; }
     .dock button.active { border-color: var(--gold-light); color: var(--gold-light); }
 
+    @media (max-width: 600px) {
+      .topbar { top: max(6px, env(safe-area-inset-top)); right: 6px; left: 6px; align-items: flex-start; gap: 6px; }
+      .brand { min-width: 0; max-width: 48%; gap: 6px; padding: 6px 8px; }
+      .brand strong { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; }
+      .brand span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 9px; }
+      .logo { width: 26px; height: 26px; flex: 0 0 26px; }
+      .top-actions { max-width: 52%; flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; scrollbar-width: none; }
+      .top-actions::-webkit-scrollbar { display: none; }
+      .chip-btn { min-height: 34px; padding: 0 9px; font-size: 10px; }
+      .workstation { inset: calc(54px + env(safe-area-inset-top)) 7px calc(68px + env(safe-area-inset-bottom)) 7px; }
+      .screen { max-width: none; width: 100%; max-height: 100%; padding: 12px; border-radius: 17px; }
+      .dock-wrap { right: 6px; left: 6px; bottom: max(6px, env(safe-area-inset-bottom)); }
+      .dock { width: 100%; justify-content: flex-start; }
+      .dock button { min-height: 42px; padding: 0 11px; }
+      .arc-grid { gap: 5px; }
+      .arc-card { padding: 8px 4px; font-size: 9px; }
+    }
+    @media (max-height: 520px) and (orientation: landscape) {
+      .workstation { inset: 48px 8px 58px; }
+      .screen { max-height: 100%; padding: 10px; }
+      .dock-wrap { bottom: 5px; }
+      .brand span { display: none; }
+    }
     @media (prefers-reduced-motion: reduce) { .screen { animation: none; } }
   </style>
 </head>
@@ -195,10 +218,11 @@
       scene.fog = new THREE.FogExp2(0x10182b, 0.018);
 
       const camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.1, 160);
-      const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      const compactDevice = window.matchMedia && window.matchMedia("(max-width: 600px)").matches;
+      const renderer = new THREE.WebGLRenderer({ antialias: !compactDevice, powerPreference: compactDevice ? "low-power" : "high-performance" });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, compactDevice ? 1.35 : 2));
       renderer.setSize(window.innerWidth, window.innerHeight);
-      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.enabled = !compactDevice;
       wrap.appendChild(renderer.domElement);
 
       // Lighting (Marib golden twilight + interior architectural warmth)
