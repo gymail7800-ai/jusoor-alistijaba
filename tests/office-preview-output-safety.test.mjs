@@ -18,6 +18,6 @@ test('office preview escapes user-controlled and RPC output before HTML renderin
 });
 
 test('office output keeps dynamic values escaped in both preview and tracking panels', () => {
-  assert.match(office, /تم التسجيل — \$\{escapeHTML\(code\)\}/);
-  assert.match(office, /غير موجود في جلسة المعاينة: \$\{escapeHTML\(ref\)\}/);
+  assert.match(office, /تم إنشاء سجل تجريبي — \$\{escapeHTML\(code\)\}/);
+  assert.match(office, /لا يوجد سجل بهذا الرقم داخل جلسة المعاينة الحالية: \$\{escapeHTML\(ref\)\}/);
 });
