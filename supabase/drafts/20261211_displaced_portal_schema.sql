@@ -75,7 +75,7 @@ RETURNS boolean
 LANGUAGE sql
 STABLE
 SECURITY DEFINER
-SET search_path = pg_catalog, public
+SET search_path = pg_catalog, public, pg_temp
 AS $
   SELECT EXISTS (
     SELECT 1
@@ -136,7 +136,7 @@ create or replace function public.submit_displaced_request(
 returns jsonb
 language plpgsql
 security definer
-set search_path = public, extensions
+set search_path = pg_catalog, public, extensions, pg_temp
 as $$
 declare
   v_req_id uuid;
@@ -147,26 +147,7 @@ begin
     raise exception 'Informed consent is required';
   end if;
 
-  if length(trim(coalesce(p_head_name, ''))) not between 2 and 120
-     or length(trim(coalesce(p_phone, ''))) not between 7 and 32
-     or length(trim(coalesce(p_governorate, ''))) not between 2 and 80
-     or length(trim(coalesce(p_camp, ''))) not between 1 and 120
-     or length(coalesce(p_district, '')) > 120
-     or length(coalesce(p_housing_type, '')) > 80
-     or length(coalesce(p_notes, '')) > 2000 then
-    raise exception 'One or more registration fields are invalid';
-  end if;
-
-  if jsonb_typeof(coalesce(p_members, '[]'::jsonb)) <> 'array'
-     or jsonb_typeof(coalesce(p_needs, '[]'::jsonb)) <> 'array' then
-    raise exception 'Members and needs must be arrays';
-  end if;
-  if jsonb_array_length(coalesce(p_members, '[]'::jsonb)) > 30
-     or jsonb_array_length(coalesce(p_needs, '[]'::jsonb)) > 20 then
-    raise exception 'Too many member or need entries';
-  end if;
-
-  -- Generate both public identifiers with pgcrypto, not PostgreSQL random().
+  -- Generate identifiers using pgcrypto rather than PostgreSQL random().
   v_code := 'JSR-' || upper(encode(extensions.gen_random_bytes(8), 'hex'));
   v_pin := upper(encode(extensions.gen_random_bytes(8), 'hex'));
 
@@ -202,7 +183,7 @@ create or replace function public.track_displaced_request(
 returns jsonb
 language plpgsql
 security definer
-set search_path = public, extensions
+set search_path = pg_catalog, public, extensions, pg_temp
 as $$
 declare
   v_req public.registration_requests%rowtype;
@@ -212,131 +193,8 @@ begin
   from public.registration_requests
   where tracking_code = upper(trim(p_tracking_code));
 
-  if not found or length(trim(coalesce(p_pin, ''))) <> 16
-     or trim(p_pin) !~ '^[A-Fa-f0-9]{16} then
-    return jsonb_build_object('found', false);
-  end if;
-
-  select coalesce(jsonb_agg(jsonb_build_object(
-    'sender_role', sender_role,
-    'message_text', message_text,
-    'created_at', created_at
-  ) order by created_at asc), '[]'::jsonb)
-  into v_msgs
-  from public.request_messages
-  where request_id = v_req.id;
-
-  return jsonb_build_object(
-    'found', true,
-    'tracking_code', v_req.tracking_code,
-    'status', v_req.status,
-    'governorate', v_req.governorate,
-    'camp', v_req.camp,
-    'updated_at', v_req.updated_at,
-    'messages', v_msgs
-  );
-end;
-$$;
-create or replace function public.reply_displaced_request(
-  p_tracking_code text,
-  p_pin text,
-  p_message text
-)
-returns jsonb
-language plpgsql
-security definer
-set search_path = public, extensions
-as $$
-declare
-  v_req public.registration_requests%rowtype;
-begin
-  if p_message is null or length(trim(p_message)) = 0 or length(trim(p_message)) > 2000 then
-    raise exception 'Message must contain between 1 and 2000 characters';
-  end if;
-
-  select * into v_req
-  from public.registration_requests
-  where tracking_code = upper(trim(p_tracking_code));
-
-  if not found or v_req.tracking_pin_hash <> crypt(trim(p_pin), v_req.tracking_pin_hash) then
-    return jsonb_build_object('ok', false, 'error', 'Invalid tracking code or PIN');
-  end if;
-
-  insert into public.request_messages (request_id, sender_role, message_text)
-  values (v_req.id, 'applicant', trim(p_message));
-
-  update public.registration_requests
-  set updated_at = now()
-  where id = v_req.id;
-
-  return jsonb_build_object('ok', true);
-end;
-$$;
-
-create or replace function public.staff_review_displaced_request(
-  p_request_id uuid,
-  p_new_status text,
-  p_note text default null
-)
-returns jsonb
-language plpgsql
-security definer
-set search_path = public
-as $$
-declare
-  v_old_status text;
-begin
-  if not public.is_verified_portal_staff() then
-    raise exception 'Unauthorized staff reviewer';
-  end if;
-  if p_new_status not in ('submitted', 'under_review', 'needs_info', 'approved', 'rejected') then
-    raise exception 'Invalid request status';
-  end if;
-  if length(coalesce(p_note, '')) > 2000 then
-    raise exception 'Review note is too long';
-  end if;
-
-  select status into v_old_status from public.registration_requests where id = p_request_id;
-  if not found then
-    raise exception 'Request not found';
-  end if;
-
-  update public.registration_requests
-  set status = p_new_status, assigned_reviewer_id = auth.uid(), updated_at = now()
-  where id = p_request_id;
-
-  insert into public.request_audit_log (request_id, actor_id, old_status, new_status, note)
-  values (p_request_id, auth.uid(), v_old_status, p_new_status, p_note);
-
-  if p_note is not null and length(trim(p_note)) > 0 and p_new_status = 'needs_info' then
-    insert into public.request_messages (request_id, sender_role, message_text)
-    values (p_request_id, 'staff', trim(p_note));
-  end if;
-
-  return jsonb_build_object('ok', true, 'old_status', v_old_status, 'new_status', p_new_status);
-end;
-$$;
-
-revoke all on function public.is_verified_portal_staff() from public, anon;
-grant execute on function public.is_verified_portal_staff() to authenticated;
-
--- Authenticated staff may query these tables only through the RLS policies above.
--- Applicants use the narrowly scoped RPCs; anonymous clients get no table access.
-grant select on public.registration_requests, public.request_pii,
-  public.family_members, public.request_needs, public.request_messages,
-  public.request_audit_log to authenticated;
-
-revoke all on function public.submit_displaced_request(text,text,text,text,text,text,text,text,boolean,jsonb,jsonb) from public;
-grant execute on function public.submit_displaced_request(text,text,text,text,text,text,text,text,boolean,jsonb,jsonb) to anon, authenticated;
-
-revoke all on function public.track_displaced_request(text,text) from public;
-grant execute on function public.track_displaced_request(text,text) to anon, authenticated;
-revoke all on function public.reply_displaced_request(text,text,text) from public;
-grant execute on function public.reply_displaced_request(text,text,text) to anon, authenticated;
-
-revoke all on function public.staff_review_displaced_request(uuid,text,text) from public;
-grant execute on function public.staff_review_displaced_request(uuid,text,text) to authenticated;
-
+  if not found
+     or length(trim(coalesce(p_pin, ''))) <> 16
      or v_req.tracking_pin_hash <> extensions.crypt(upper(trim(p_pin)), v_req.tracking_pin_hash) then
     return jsonb_build_object('found', false);
   end if;
@@ -369,7 +227,7 @@ create or replace function public.reply_displaced_request(
 returns jsonb
 language plpgsql
 security definer
-set search_path = public, extensions
+set search_path = pg_catalog, public, extensions, pg_temp
 as $$
 declare
   v_req public.registration_requests%rowtype;
@@ -382,7 +240,9 @@ begin
   from public.registration_requests
   where tracking_code = upper(trim(p_tracking_code));
 
-  if not found or v_req.tracking_pin_hash <> crypt(trim(p_pin), v_req.tracking_pin_hash) then
+  if not found
+     or length(trim(coalesce(p_pin, ''))) <> 16
+     or v_req.tracking_pin_hash <> extensions.crypt(upper(trim(p_pin)), v_req.tracking_pin_hash) then
     return jsonb_build_object('ok', false, 'error', 'Invalid tracking code or PIN');
   end if;
 
@@ -405,8 +265,8 @@ create or replace function public.staff_review_displaced_request(
 returns jsonb
 language plpgsql
 security definer
-set search_path = public
-as $$
+set search_path = pg_catalog, public, pg_temp
+as $
 declare
   v_old_status text;
 begin
