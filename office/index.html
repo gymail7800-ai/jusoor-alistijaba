@@ -635,11 +635,9 @@
       }
 
       backBtn.addEventListener("click", exitRoom);
-      modeBtn.addEventListener("click", () => {
-        liveMode = !liveMode;
-        modeBtn.classList.toggle("live", liveMode);
-        modeBtn.textContent = liveMode ? "متصل بـ Supabase" : "معاينة آمنة";
-      });
+      modeBtn.textContent = "معاينة آمنة فقط";
+      modeBtn.disabled = true;
+      modeBtn.title = "التسجيل والمتابعة المباشران غير مفعّلين في هذه المعاينة";
       btnRotate.addEventListener("click", () => { autoRotate = !autoRotate; btnRotate.textContent = autoRotate ? "إيقاف" : "تدوير"; });
       btnRotate.textContent = autoRotate ? "إيقاف" : "تدوير";
 
@@ -674,7 +672,7 @@
               <button class="btn-primary" type="submit">مراجعة وتسجيل الطلب</button>
             </form>
             <div id="recOut"></div>
-            <p class="note">مرتبط بخدمة <code>submit_displaced_request</code> مع وضع المعاينة الآمنة افتراضياً.</p>
+            <p class="note">هذه معاينة تفاعلية محلية؛ لا يتم إرسال طلب حقيقي أو إنشاء رقم متابعة على الخادم.</p>
           `;
           document.getElementById("recForm").addEventListener("submit", async (e) => {
             e.preventDefault();
@@ -685,7 +683,7 @@
             if (!liveMode) {
               const code = "JSR-" + Math.floor(100000 + Math.random() * 900000);
               demoStore.set(code, { status: "تم التسليم لمكتب البيانات (DATA-03)", need, area });
-              out.innerHTML = `<div class="status-box"><strong>تم التسجيل — ${escapeHTML(code)}</strong><br />${escapeHTML(need)} · ${escapeHTML(area)} (${consent ? "بموافقة عرض" : "خاص"})<button id="goData" class="btn-sec" type="button">انتقل لمكتب م. طارق ثلاثي الأبعاد</button></div>`;
+              out.innerHTML = `<div class="status-box"><strong>تم إنشاء سجل تجريبي — ${escapeHTML(code)}</strong><br />${escapeHTML(need)} · ${escapeHTML(area)} (${consent ? "بموافقة عرض" : "خاص"})<button id="goData" class="btn-sec" type="button">انتقل لمكتب م. طارق ثلاثي الأبعاد</button></div>`;
               document.getElementById("goData").addEventListener("click", () => enterRoom("data"));
               return;
             }
@@ -702,7 +700,7 @@
         if (room === "data") {
           const def = [...demoStore.keys()].pop() || "JSR-240105";
           screen.innerHTML = `
-            <div class="staff-head"><div class="avatar" style="background:linear-gradient(135deg,#34d399,#0284c7)">ط</div><div><strong>م. طارق — قاعة البيانات (DATA-03)</strong><span>تتبع الطلبات وحماية RLS ومنع التكرار</span></div></div>
+            <div class="staff-head"><div class="avatar" style="background:linear-gradient(135deg,#34d399,#0284c7)">ط</div><div><strong>م. طارق — قاعة البيانات (DATA-03)</strong><span>تجربة تتبع محلية — لا تعرض طلبات الخادم</span></div></div>
             <div class="field"><label for="tRef">الرقم المرجعي</label><input id="tRef" value="${escapeHTML(def)}" /></div>
             <button id="tBtn" class="btn-sec" type="button">فحص الحالة</button>
             <div id="tOut"></div>
@@ -712,7 +710,7 @@
             const item = demoStore.get(ref);
             document.getElementById("tOut").innerHTML = item
               ? `<div class="status-box"><strong>${escapeHTML(ref)}</strong> — ${escapeHTML(item.status)}<br />${escapeHTML(item.need)} · ${escapeHTML(item.area)}</div>`
-              : `<div class="status-box warn">غير موجود في جلسة المعاينة: ${escapeHTML(ref)}</div>`;
+              : `<div class="status-box warn">لا يوجد سجل بهذا الرقم داخل جلسة المعاينة الحالية: ${escapeHTML(ref)}</div>`;
           };
           document.getElementById("tBtn").addEventListener("click", run);
           run();
