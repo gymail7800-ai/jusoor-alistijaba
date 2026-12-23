@@ -76,7 +76,7 @@ LANGUAGE sql
 STABLE
 SECURITY DEFINER
 SET search_path = pg_catalog, public, pg_temp
-AS $
+AS $$
   SELECT EXISTS (
     SELECT 1
     FROM public.app_users u
