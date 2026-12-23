@@ -339,7 +339,9 @@
       return false;
     }
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.0));
-    renderer.setSize(window.innerWidth, window.innerHeight);
+    const w = vrMount.clientWidth || window.innerWidth;
+  const h = vrMount.clientHeight || window.innerHeight;
+  renderer.setSize(w, h, false);
     vrMount.innerHTML = '';
     vrMount.appendChild(renderer.domElement);
 
@@ -497,7 +499,9 @@
       if (!camera || !renderer) return;
       camera.aspect = window.innerWidth / window.innerHeight;
       camera.updateProjectionMatrix();
-      renderer.setSize(window.innerWidth, window.innerHeight);
+      const w = vrMount.clientWidth || window.innerWidth;
+    const h = vrMount.clientHeight || window.innerHeight;
+    renderer.setSize(w, h, false);
     });
 
     initialized = true;
@@ -806,6 +810,13 @@
   function enterVR(stationId = null) {
     vrShell.classList.add('open');
     vrShell.setAttribute('aria-hidden', 'false');
+  if (camera && renderer) {
+    const rw = vrMount.clientWidth || window.innerWidth;
+    const rh = vrMount.clientHeight || window.innerHeight;
+    camera.aspect = rw / rh;
+    camera.updateProjectionMatrix();
+    renderer.setSize(rw, rh, false);
+  }
     vrOpen = true;
     paused = false;
     panelOpen = false;
