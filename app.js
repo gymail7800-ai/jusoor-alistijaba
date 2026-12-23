@@ -338,7 +338,7 @@
       showFallbackReason('المتصفح الحالي عطّل WebGL أو لا يدعم الرسوم ثلاثية الأبعاد. يمكنك تفعيل تسريع الرسوم في إعدادات Chrome أو استخدام الصفحة التقليدية.');
       return false;
     }
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.0));
     renderer.setSize(window.innerWidth, window.innerHeight);
     vrMount.innerHTML = '';
     vrMount.appendChild(renderer.domElement);
