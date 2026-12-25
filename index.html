@@ -3,253 +3,564 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#0d3c3b" />
-  <meta name="description" content="جسور — منصة اجتماعية للتكافل والمساعدة المتبادلة للنازحين في مأرب مع مقر افتراضي ثلاثي الأبعاد تفاعلي." />
-  <title>جسور | المقر المجتمعي الافتراضي في مأرب</title>
+  <meta name="theme-color" content="#FFBC00" />
+  <meta name="description" content="جسور — منصة اجتماعية وخدمية للنازحين في مأرب لربط الأسر بالخدمات والطلبات والتواصل المباشر مع مقر افتراضي ثلاثي الأبعاد." />
+  <title>جسور | المنصة المجتمعية للنازحين في مأرب</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <!-- Fixed Institutional Header -->
+  <!-- Top Navigation Bar (YemenHR style: white, 4px bottom border, ringed logo, 8px tab indicators) -->
   <header class="site-header" id="siteHeader">
-    <a class="brand" href="#home" aria-label="جسور، الصفحة الرئيسية">
-      <img class="brand-logo" src="assets/watermarked_img_13327981197714564131.jpg" alt="شعار جسور" />
-      <span class="brand-text">
-        <strong>جسور</strong>
-        <small>منصة اجتماعية للنازحين · مأرب</small>
-      </span>
-    </a>
+    <div class="header-inner">
+      <a class="brand" href="#home" aria-label="جسور، الصفحة الرئيسية">
+        <span class="brand-ring">
+          <img class="brand-logo" src="assets/watermarked_img_13327981197714564131.jpg" alt="شعار جسور" />
+        </span>
+        <span class="brand-text">
+          <strong>جسور</strong>
+          <small>مأرب · خدمات النازحين</small>
+        </span>
+      </a>
 
-    <nav class="main-nav" aria-label="التنقل الرئيسي">
-      <a href="#about">من نحن</a>
-      <a href="#services">الخدمات</a>
-      <a href="#transparency">الشفافية</a>
-      <a href="#request" class="nav-cta">تقديم طلب</a>
-      <a href="#contact" class="nav-cta secondary">تواصل معنا</a>
-    </nav>
+      <nav class="main-nav" id="mainNav" aria-label="التنقل الرئيسي">
+        <div class="nav-group nav-primary">
+          <a href="#home" class="nav-tab active">الرئيسية</a>
+          <a href="#services" class="nav-tab">الخدمات والمكاتب</a>
+          <a href="#updates" class="nav-tab">الإعلانات والشفافية</a>
+        </div>
+        <div class="nav-group nav-actions">
+          <button type="button" class="nav-tab nav-btn-tab" id="enterFromNavBtn">المقر 3D</button>
+          <a href="#request" class="nav-tab">تقديم طلب</a>
+          <a href="#contact" class="nav-tab">تواصل معنا</a>
+        </div>
+      </nav>
 
-    <button class="menu-toggle" id="menuToggle" type="button" aria-label="فتح القائمة" aria-expanded="false">☰</button>
+      <button class="menu-toggle" id="menuToggle" type="button" aria-label="فتح القائمة" aria-expanded="false">☰</button>
+    </div>
   </header>
 
   <main>
-    <!-- Fullscreen Hero Landing Page -->
+    <!-- Hero Section (YemenHR style: bg-slate-50, shadow-xl, rotated highlight underlines) -->
     <section class="hero" id="home">
-      <div class="hero-media" role="img" aria-label="الواجهة الخارجية لمقر جسور المجتمعي في مأرب"></div>
-      <div class="hero-shade"></div>
-      <div class="hero-content">
-        <span class="eyebrow">منصة إنسانية وتنموية من مأرب</span>
-        <h1>حين تتصل الأيادي،<br /><em>تصبح الاستجابة أقرب.</em></h1>
+      <div class="hero-inner">
+        <h1 class="hero-title-ar">
+          المصدر الأول
+          <span class="hl-wrap">
+            <span class="hl-text">للخدمات</span>
+            <span class="hl-bar hl-yellow" aria-hidden="true"></span>
+          </span>
+          و
+          <span class="hl-wrap">
+            <span class="hl-text">الدعم</span>
+            <span class="hl-bar hl-red" aria-hidden="true"></span>
+          </span>
+          للنازحين في مأرب
+        </h1>
+        <p class="hero-title-sub" dir="ltr">
+          Jusoor Marib; connecting displaced families to
+          <span class="hl-wrap">
+            <span class="hl-text">Services</span>
+            <span class="hl-bar hl-yellow" aria-hidden="true"></span>
+          </span>
+          &amp;
+          <span class="hl-wrap">
+            <span class="hl-text">Support</span>
+            <span class="hl-bar hl-red" aria-hidden="true"></span>
+          </span>
+        </p>
         <p class="hero-lead">
-          ادخل المقر الافتراضي ثلاثي الأبعاد لتفحّص أوراق واستمارات كل مكتب مباشرةً (دون مجسمات موظفين)، أو قدّم طلبك وتواصل مع فريق جسور عبر النماذج التقليدية الواضحة.
+          منصة مجتمعية واضحة تتيح تقديم الطلبات ومتابعة الحالة والتواصل المباشر بسهولة — عبر الصفحة التقليدية أو من داخل المقر الافتراضي ثلاثي الأبعاد.
         </p>
         <div class="hero-actions">
-          <button class="btn btn-gold" id="enterNowBtn" type="button">دخول الآن <span>←</span></button>
-          <a class="btn btn-teal" href="#request">تقديم طلب مساعدة</a>
-          <a class="btn btn-glass" href="#contact">تواصل معنا</a>
+          <button class="yh-btn yh-btn-primary" id="enterNowBtn" type="button">
+            <span>دخول المقر 3D</span>
+          </button>
+          <a class="yh-btn yh-btn-primary" href="#request">
+            <span>تقديم طلب مساعدة</span>
+          </a>
+          <a class="yh-link-action" href="#contact">تواصل معنا ←</a>
         </div>
         <div class="hero-meta">
           <span>توقيت الخدمة المحلي: مأرب (Asia/Aden · UTC+3)</span>
-          <span>متوافق مع الهاتف ولوحة المفاتيح</span>
+          <span>متوافق مع الهاتف وسهل الوصول</span>
         </div>
       </div>
     </section>
 
-    <!-- About Section -->
-    <section class="section" id="about">
-      <div class="section-head">
-        <span class="kicker">من نحن</span>
-        <h2>مساحة مجتمعية واضحة تحفظ الكرامة والخصوصية</h2>
-        <p>
-          صُمّمت منصة «جسور» لخدمة الأسر النازحة في مأرب بهوية مؤسسية هادئة وموثوقة، وتجمع بين سهولة التقديم التقليدي وتجربة المقر الافتراضي التفاعلي على صفحة واحدة.
-        </p>
-      </div>
-      <div class="grid-3">
-        <article class="card">
-          <span class="card-num">01</span>
-          <h3>استمارة واضحة في كل مكتب</h3>
-          <p>كل مكتب داخل المقر يحتوي على أوراقه الخاصة فقط دون تعقيد أو خطوات مخفية.</p>
-        </article>
-        <article class="card">
-          <span class="card-num">02</span>
-          <h3>خصوصية وموافقة صريحة</h3>
-          <p>لا تُنشر أي أسماء أو صور أو قصص على جدار الشفافية إلا بموافقة خطية صريحة.</p>
-        </article>
-        <article class="card">
-          <span class="card-num">03</span>
-          <h3>بديل تقليدي متاح دائمًا</h3>
-          <p>يمكن تصفّح كل الخدمات وإرسال الطلبات مباشرة من هذه الصفحة دون تشغيل العرض ثلاثي الأبعاد.</p>
-        </article>
+    <!-- Featured Service Cards Strip (mirrors YemenHR Tender Carousel cards) -->
+    <section class="section section-featured" aria-label="أبرز خدمات ومكاتب جسور">
+      <div class="container">
+        <div class="featured-strip">
+          <article class="featured-card">
+            <div class="featured-bg" style="background-image: linear-gradient(to top, rgba(31,41,55,0.92), rgba(31,41,55,0.28)), url('assets/watermarked_img_4558543030709941624.jpg');"></div>
+            <div class="featured-top">
+              <span class="org-chip">جسور</span>
+              <span class="type-pill">استقبال طلبات</span>
+            </div>
+            <div class="featured-body">
+              <h3>بهو الاستقبال — تسجيل احتياج جديد</h3>
+              <div class="featured-foot">
+                <span class="loc-pill">مأرب</span>
+                <button class="featured-cta" type="button" data-open-form="طلب مساعدة — بهو الاستقبال">افتح الاستمارة</button>
+              </div>
+            </div>
+          </article>
+
+          <article class="featured-card">
+            <div class="featured-bg featured-grad-red"></div>
+            <div class="featured-top">
+              <span class="org-chip">المتابعة</span>
+              <span class="type-pill">استعلام وتوضيح</span>
+            </div>
+            <div class="featured-body">
+              <h3>مكتب المتابعة — حالة الطلبات السابقة</h3>
+              <div class="featured-foot">
+                <span class="loc-pill">مأرب</span>
+                <button class="featured-cta" type="button" data-open-form="متابعة طلب — مكتب المتابعة">فتح المتابعة</button>
+              </div>
+            </div>
+          </article>
+
+          <article class="featured-card">
+            <div class="featured-bg featured-grad-slate"></div>
+            <div class="featured-top">
+              <span class="org-chip">الدعم</span>
+              <span class="type-pill">تواصل مباشر</span>
+            </div>
+            <div class="featured-body">
+              <h3>ركن الدعم — استفسار ومراجعة بشرية</h3>
+              <div class="featured-foot">
+                <span class="loc-pill">مأرب</span>
+                <button class="featured-cta" type="button" data-open-form="تواصل واستفسار — ركن الدعم">تواصل الآن</button>
+              </div>
+            </div>
+          </article>
+
+          <article class="featured-card">
+            <div class="featured-bg featured-grad-dark"></div>
+            <div class="featured-top">
+              <span class="org-chip">3D</span>
+              <span class="type-pill">جولة تفاعلية</span>
+            </div>
+            <div class="featured-body">
+              <h3>المقر الافتراضي — استعراض أوراق المكاتب</h3>
+              <div class="featured-foot">
+                <span class="loc-pill">بدون موظفين</span>
+                <button class="featured-cta" type="button" data-enter-station="reception">دخول 3D</button>
+              </div>
+            </div>
+          </article>
+        </div>
       </div>
     </section>
 
-    <!-- Services Section (mirrors the 3D desks) -->
+    <!-- Latest Updates & Transparency Section (Red accent like YemenHR "Latest Tenders") -->
+    <section class="section" id="updates">
+      <div class="container">
+        <div class="section-heading-row red-theme">
+          <h2>أحدث الإعلانات والشفافية</h2>
+          <span class="count-circle red-ring" aria-label="عدد البنود"><strong>4</strong><small>بنود</small></span>
+          <span class="section-heading-en" dir="ltr">Updates &amp; Transparency</span>
+        </div>
+
+        <!-- Desktop Table -->
+        <div class="yh-table-wrap desktop-only border-bottom-red">
+          <table class="yh-table">
+            <thead class="divide-red">
+              <tr>
+                <th>نُشر</th>
+                <th>القسم</th>
+                <th>العنوان</th>
+                <th>الموقع</th>
+                <th>الحالة</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="cell-muted">عام</td>
+                <td class="cell-org">الاستقبال</td>
+                <td class="cell-title">
+                  آلية استقبال ومراجعة طلبات الأسر النازحة
+                  <span class="badge-new">جديد</span>
+                </td>
+                <td class="cell-muted">مأرب</td>
+                <td class="cell-action"><button type="button" class="link-red" data-open-form="طلب مساعدة — بهو الاستقبال">تقديم طلب</button></td>
+              </tr>
+              <tr>
+                <td class="cell-muted">عام</td>
+                <td class="cell-org">الخصوصية</td>
+                <td class="cell-title">
+                  حماية البيانات الشخصية وعدم نشر الأسماء أو الصور إلا بموافقة خطية
+                  <span class="badge-updated">محدّث</span>
+                </td>
+                <td class="cell-muted">مأرب</td>
+                <td class="cell-action"><span class="status-text">سياسة معتمدة</span></td>
+              </tr>
+              <tr>
+                <td class="cell-muted">عام</td>
+                <td class="cell-org">التوقيت</td>
+                <td class="cell-title">تسجيل جميع الطلبات الموقوتة بتوقيت مأرب المحلي (Asia/Aden · UTC+3)</td>
+                <td class="cell-muted">مأرب</td>
+                <td class="cell-action"><span class="status-text">مفعّل</span></td>
+              </tr>
+              <tr>
+                <td class="cell-muted">عام</td>
+                <td class="cell-org">الإدارة</td>
+                <td class="cell-title">بوابة المراجعة الداخلية محمية ومفصولة عن استمارات الزوار العامة</td>
+                <td class="cell-muted">داخلي</td>
+                <td class="cell-action"><button type="button" class="link-muted" data-enter-station="admin">استكشاف 3D</button></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Mobile Stacked Cards (mirrors YemenHR sm:hidden) -->
+        <div class="mobile-cards mobile-only border-bottom-red">
+          <article class="m-card">
+            <div class="m-card-top">
+              <span class="m-org">الاستقبال</span>
+              <span class="badge-new">جديد</span>
+            </div>
+            <h3>آلية استقبال ومراجعة طلبات الأسر النازحة</h3>
+            <div class="m-card-meta">
+              <span>الموقع: مأرب</span>
+              <button type="button" class="link-red" data-open-form="طلب مساعدة — بهو الاستقبال">تقديم طلب</button>
+            </div>
+          </article>
+          <article class="m-card">
+            <div class="m-card-top">
+              <span class="m-org">الخصوصية</span>
+              <span class="badge-updated">محدّث</span>
+            </div>
+            <h3>حماية البيانات وعدم نشر الأسماء أو الصور إلا بموافقة خطية</h3>
+            <div class="m-card-meta">
+              <span>الموقع: مأرب</span>
+              <span class="status-text">سياسة معتمدة</span>
+            </div>
+          </article>
+          <article class="m-card">
+            <div class="m-card-top">
+              <span class="m-org">التوقيت</span>
+              <span class="m-meta-date">UTC+3</span>
+            </div>
+            <h3>تسجيل جميع الطلبات الموقوتة بتوقيت مأرب (Asia/Aden)</h3>
+            <div class="m-card-meta">
+              <span>الموقع: مأرب</span>
+              <span class="status-text">مفعّل</span>
+            </div>
+          </article>
+          <article class="m-card">
+            <div class="m-card-top">
+              <span class="m-org">الإدارة</span>
+              <span class="m-meta-date">داخلي</span>
+            </div>
+            <h3>بوابة المراجعة الداخلية مفصولة عن استمارات الزوار العامة</h3>
+            <div class="m-card-meta">
+              <span>صلاحية داخلية</span>
+              <button type="button" class="link-muted" data-enter-station="admin">استكشاف 3D</button>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Services & Desks Section (Yellow accent like YemenHR "Latest Jobs") -->
     <section class="section section-alt" id="services">
-      <div class="section-head">
-        <span class="kicker">مكاتب وخدمات المقر</span>
-        <h2>اختر الخدمة مباشرةً أو ادخل لاستكشافها في المقر 3D</h2>
-      </div>
-      <div class="grid-2">
-        <article class="service-card">
-          <div class="service-icon">📝</div>
-          <h3>بهو الاستقبال — تقديم طلب</h3>
-          <p>تقديم طلب مساعدة جديد أو تسجيل احتياج أسرة نازحة مع تحديد نوع الخدمة والمنطقة.</p>
-          <div class="service-actions">
-            <button class="btn-link" type="button" data-open-form="طلب مساعدة — بهو الاستقبال">افتح استمارة الطلب ←</button>
-            <button class="btn-link muted" type="button" data-enter-station="reception">اذهب للمكتب 3D</button>
-          </div>
-        </article>
+      <div class="container">
+        <div class="section-heading-row yellow-theme">
+          <h2>مكاتب وخدمات جسور</h2>
+          <span class="count-circle yellow-ring" aria-label="عدد الخدمات"><strong id="servicesCount">4</strong><small>مكاتب</small></span>
+          <span class="section-heading-en" dir="ltr">Services &amp; Desks</span>
+        </div>
 
-        <article class="service-card">
-          <div class="service-icon">🔎</div>
-          <h3>مكتب المتابعة — استعلام وتوضيح</h3>
-          <p>متابعة حالة طلب سابق أو إرسال ملاحظة وتوضيح إضافي للفريق المختص.</p>
-          <div class="service-actions">
-            <button class="btn-link" type="button" data-open-form="متابعة طلب — مكتب المتابعة">افتح نموذج المتابعة ←</button>
-            <button class="btn-link muted" type="button" data-enter-station="tracking">اذهب للمكتب 3D</button>
-          </div>
-        </article>
+        <!-- Pastel Category Filter Pills (YemenHR Browse by Category style) -->
+        <div class="cat-pills" role="group" aria-label="تصفية الخدمات حسب القسم">
+          <button type="button" class="cat-pill cat-all active" data-cat="all">
+            <span>الكل</span>
+            <small>4</small>
+          </button>
+          <button type="button" class="cat-pill cat-sky" data-cat="reception">
+            <span>الاستقبال والطلبات</span>
+            <small>1</small>
+          </button>
+          <button type="button" class="cat-pill cat-indigo" data-cat="tracking">
+            <span>المتابعة</span>
+            <small>1</small>
+          </button>
+          <button type="button" class="cat-pill cat-teal" data-cat="support">
+            <span>الدعم والتواصل</span>
+            <small>1</small>
+          </button>
+          <button type="button" class="cat-pill cat-blue" data-cat="admin">
+            <span>الإدارة المحمية</span>
+            <small>1</small>
+          </button>
+        </div>
 
-        <article class="service-card">
-          <div class="service-icon">💬</div>
-          <h3>ركن الدعم — تواصل واستفسار</h3>
-          <p>إرسال رسالة أو استفسار مباشر لفريق جسور، أو طلب تواصل ومراجعة بشرية.</p>
-          <div class="service-actions">
-            <button class="btn-link" type="button" data-open-form="تواصل واستفسار — ركن الدعم">افتح نموذج التواصل ←</button>
-            <button class="btn-link muted" type="button" data-enter-station="support">اذهب للمكتب 3D</button>
-          </div>
-        </article>
+        <!-- Centered Search Bar (YemenHR 2px yellow/30 rounded-lg) -->
+        <div class="yh-search-wrap">
+          <input
+            type="search"
+            id="serviceSearch"
+            class="yh-search-input"
+            placeholder="ابحث عن خدمة أو مكتب (مثال: طلب مساعدة، متابعة، دعم)..."
+            aria-label="ابحث في خدمات ومكاتب جسور"
+          />
+        </div>
 
-        <article class="service-card">
-          <div class="service-icon">🛡️</div>
-          <h3>بوابة الموظفين — قسم محمي</h3>
-          <p>مدخل تعريفي مخصّص لفريق المراجعة الداخلية (مفصول عن استمارات الزوار العامة).</p>
-          <div class="service-actions">
-            <span class="badge-muted">يتطلب صلاحية داخلية</span>
-            <button class="btn-link muted" type="button" data-enter-station="admin">استكشف البوابة 3D</button>
-          </div>
-        </article>
+        <!-- Desktop Table -->
+        <div class="yh-table-wrap desktop-only border-bottom-yellow">
+          <table class="yh-table" id="servicesTable">
+            <thead class="divide-yellow">
+              <tr>
+                <th>القسم</th>
+                <th>اسم المكتب</th>
+                <th>الخدمة المتاحة</th>
+                <th>المنطقة</th>
+                <th>الإجراء</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="service-row" data-cat="reception" data-search="بهو الاستقبال تقديم طلب مساعدة تسجيل اسرة نازحة">
+                <td class="cell-muted">الاستقبال</td>
+                <td class="cell-org">بهو الاستقبال</td>
+                <td class="cell-title">
+                  تقديم طلب مساعدة جديد أو تسجيل احتياج أسرة نازحة
+                  <span class="badge-new">جديد</span>
+                </td>
+                <td class="cell-muted">مأرب</td>
+                <td class="cell-actions">
+                  <button type="button" class="tbl-btn-yellow" data-open-form="طلب مساعدة — بهو الاستقبال">افتح الاستمارة</button>
+                  <button type="button" class="tbl-btn-ghost" data-enter-station="reception">3D</button>
+                </td>
+              </tr>
+              <tr class="service-row" data-cat="tracking" data-search="مكتب المتابعة استعلام توضيح حالة طلب سابق">
+                <td class="cell-muted">المتابعة</td>
+                <td class="cell-org">مكتب المتابعة</td>
+                <td class="cell-title">
+                  متابعة حالة طلب سابق أو إرسال ملاحظة وتوضيح إضافي
+                  <span class="badge-updated">محدّث</span>
+                </td>
+                <td class="cell-muted">مأرب</td>
+                <td class="cell-actions">
+                  <button type="button" class="tbl-btn-yellow" data-open-form="متابعة طلب — مكتب المتابعة">فتح المتابعة</button>
+                  <button type="button" class="tbl-btn-ghost" data-enter-station="tracking">3D</button>
+                </td>
+              </tr>
+              <tr class="service-row" data-cat="support" data-search="ركن الدعم تواصل استفسار رسالة مراجعة بشرية">
+                <td class="cell-muted">الدعم</td>
+                <td class="cell-org">ركن الدعم والتواصل</td>
+                <td class="cell-title">إرسال رسالة أو استفسار مباشر لفريق جسور وطلب مراجعة بشرية</td>
+                <td class="cell-muted">مأرب</td>
+                <td class="cell-actions">
+                  <button type="button" class="tbl-btn-yellow" data-open-form="تواصل واستفسار — ركن الدعم">تواصل الآن</button>
+                  <button type="button" class="tbl-btn-ghost" data-enter-station="support">3D</button>
+                </td>
+              </tr>
+              <tr class="service-row" data-cat="admin" data-search="بوابة الموظفين قسم محمي صلاحيات داخلية إدارة">
+                <td class="cell-muted">الإدارة</td>
+                <td class="cell-org">بوابة الموظفين</td>
+                <td class="cell-title">مدخل تعريفي مخصّص لفريق المراجعة الداخلية (يتطلب صلاحية)</td>
+                <td class="cell-muted">داخلي</td>
+                <td class="cell-actions">
+                  <span class="badge-muted">داخلي</span>
+                  <button type="button" class="tbl-btn-ghost" data-enter-station="admin">3D</button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Mobile Stacked Cards -->
+        <div class="mobile-cards mobile-only border-bottom-yellow" id="servicesMobileCards">
+          <article class="m-card service-m-card" data-cat="reception" data-search="بهو الاستقبال تقديم طلب مساعدة تسجيل اسرة نازحة">
+            <div class="m-card-top">
+              <span class="m-org">بهو الاستقبال</span>
+              <span class="badge-new">جديد</span>
+            </div>
+            <h3>تقديم طلب مساعدة جديد أو تسجيل احتياج أسرة نازحة</h3>
+            <div class="m-card-meta">
+              <button type="button" class="tbl-btn-yellow" data-open-form="طلب مساعدة — بهو الاستقبال">افتح الاستمارة</button>
+              <button type="button" class="tbl-btn-ghost" data-enter-station="reception">اذهب للمكتب 3D</button>
+            </div>
+          </article>
+          <article class="m-card service-m-card" data-cat="tracking" data-search="مكتب المتابعة استعلام توضيح حالة طلب سابق">
+            <div class="m-card-top">
+              <span class="m-org">مكتب المتابعة</span>
+              <span class="badge-updated">محدّث</span>
+            </div>
+            <h3>متابعة حالة طلب سابق أو إرسال ملاحظة وتوضيح إضافي</h3>
+            <div class="m-card-meta">
+              <button type="button" class="tbl-btn-yellow" data-open-form="متابعة طلب — مكتب المتابعة">فتح المتابعة</button>
+              <button type="button" class="tbl-btn-ghost" data-enter-station="tracking">اذهب للمكتب 3D</button>
+            </div>
+          </article>
+          <article class="m-card service-m-card" data-cat="support" data-search="ركن الدعم تواصل استفسار رسالة مراجعة بشرية">
+            <div class="m-card-top">
+              <span class="m-org">ركن الدعم والتواصل</span>
+              <span class="m-meta-date">مأرب</span>
+            </div>
+            <h3>إرسال رسالة أو استفسار مباشر لفريق جسور وطلب مراجعة بشرية</h3>
+            <div class="m-card-meta">
+              <button type="button" class="tbl-btn-yellow" data-open-form="تواصل واستفسار — ركن الدعم">تواصل الآن</button>
+              <button type="button" class="tbl-btn-ghost" data-enter-station="support">اذهب للمكتب 3D</button>
+            </div>
+          </article>
+          <article class="m-card service-m-card" data-cat="admin" data-search="بوابة الموظفين قسم محمي صلاحيات داخلية إدارة">
+            <div class="m-card-top">
+              <span class="m-org">بوابة الموظفين</span>
+              <span class="badge-muted">داخلي</span>
+            </div>
+            <h3>مدخل تعريفي مخصّص لفريق المراجعة الداخلية (يتطلب صلاحية)</h3>
+            <div class="m-card-meta">
+              <span class="m-meta-date">مفصول عن الزوار</span>
+              <button type="button" class="tbl-btn-ghost" data-enter-station="admin">استكشف البوابة 3D</button>
+            </div>
+          </article>
+        </div>
+
+        <p class="empty-search" id="emptySearchMsg" hidden>لا توجد خدمات مطابقة لبحثك. جرّب كلمة أخرى أو اختر «الكل».</p>
       </div>
     </section>
 
-    <!-- Transparency Gallery 3:4 -->
-    <section class="section" id="transparency">
-      <div class="section-head">
-        <span class="kicker">جدار الشفافية (لوحات 3:4)</span>
-        <h2>معلومات عامة وقصص مصرّح بنشرها فقط</h2>
-        <p>البطاقات التالية نماذج توضيحية لآلية العرض؛ تُستبدَل بمؤشراتكم الفعلية المعتمدة قبل الإطلاق الرسمي.</p>
-      </div>
-      <div class="gallery-grid">
-        <article class="gallery-card">
-          <span class="pill">مثال توضيحي · 01</span>
-          <h3>آلية استقبال ومراجعة الطلبات</h3>
-          <p>تُراجع كل استمارة من فريق مختص لتحديد الأولويات وتوجيه الرد المناسب عبر وسيلة التواصل المحددة.</p>
-        </article>
-        <article class="gallery-card">
-          <span class="pill">مثال توضيحي · 02</span>
-          <h3>حماية البيانات الشخصية</h3>
-          <p>تُجمع المعلومات الضرورية فقط ولا تُعرض أي بيانات أسرية أو صور في الصفحات العامة.</p>
-        </article>
-        <article class="gallery-card">
-          <span class="pill">مثال توضيحي · 03</span>
-          <h3>توقيت العمل والاستجابة</h3>
-          <p>تُسجَّل جميع الطلبات الموقوتة وفق التوقيت المحلي لمأرب (<strong>Asia/Aden · UTC+3</strong>).</p>
-        </article>
-      </div>
-    </section>
-
-    <!-- Unified Request & Contact Form (FormSubmit.co ready, safe preview mode until activated) -->
-    <section class="section section-alt" id="request">
-      <div class="form-layout">
+    <!-- Unified Request & Contact Form Section -->
+    <section class="section" id="request">
+      <div class="container form-layout">
         <div class="form-info">
-          <span class="kicker">نموذج موحّد</span>
+          <span class="kicker-yellow">نموذج موحّد</span>
           <h2>تقديم طلب مساعدة أو رسالة تواصل</h2>
           <p>يُستخدم هذا النموذج نفسه من الصفحة التقليدية ومن داخل المقر ثلاثي الأبعاد، مع تحديد المكتب أو الخدمة المختارة تلقائيًا.</p>
           <div class="notice-box" id="deliveryStatusBanner">
-            <strong>حالة الإرسال الإلكتروني:</strong> يعمل النموذج حاليًا بـ <strong>وضع المعاينة التجريبي الآمن</strong> (لا يُرسَل بريد حقيقي بعد). بعد رفع الموقع على نطاقه النهائي، يُفعَّل الربط مع <strong>FormSubmit.co</strong> برسالة تأكيد واحدة على بريد الاستقبال المعتمد.
+            <strong>حالة الإرسال الإلكتروني:</strong> يعمل النموذج حاليًا بـ <strong>الربط المباشر مع FormSubmit.co</strong> لإرسال الطلبات إلى بريد الاستقبال المعتمد.
           </div>
           <ul class="plain-list">
             <li>الرد المباشر (Reply-To) يوجّه ردك تلقائيًا إلى بريد الزائر.</li>
             <li>الموعد المفضّل إن وُجد يُعرض ويُرسَل بتوقيت <strong>مأرب (Asia/Aden · UTC+3)</strong>.</li>
-            <li>يمكن تعديل رابط الاستقبال لاحقًا من ملف <code>app.js</code> دون تغيير تصميم الصفحة.</li>
+            <li>بياناتك محفوظة ولا تُنشر في الصفحات العامة مطلقًا.</li>
           </ul>
         </div>
 
         <form class="request-form" id="unifiedForm" novalidate>
-          <input type="text" name="_honey" class="hp-field" tabindex="-1" autocomplete="off" aria-hidden="true" />
-          <input type="hidden" name="_subject" id="hiddenSubject" value="طلب مساعدة — جسور" />
-          <input type="hidden" name="_template" value="table" />
-          <input type="hidden" name="المنطقة_الزمنية" value="Asia/Aden (UTC+3 - Marib)" />
-
-          <div class="field">
-            <label for="reqType">نوع الطلب / القسم</label>
-            <select id="reqType" name="نوع_الطلب" required>
-              <option value="طلب مساعدة — بهو الاستقبال">طلب مساعدة — بهو الاستقبال</option>
-              <option value="تسجيل أسرة نازحة — بهو الاستقبال">تسجيل أسرة نازحة — بهو الاستقبال</option>
-              <option value="متابعة طلب — مكتب المتابعة">متابعة طلب — مكتب المتابعة</option>
-              <option value="تواصل واستفسار — ركن الدعم">تواصل واستفسار — ركن الدعم</option>
-            </select>
+          <div class="form-card-head">
+            <strong>استمارة جسور الموحّدة</strong>
+            <span class="tz-badge">مأرب · UTC+3</span>
           </div>
+          <div class="form-card-body">
+            <input type="text" name="_honey" class="hp-field" tabindex="-1" autocomplete="off" aria-hidden="true" />
+            <input type="hidden" name="_subject" id="hiddenSubject" value="طلب مساعدة — جسور" />
+            <input type="hidden" name="_template" value="table" />
+            <input type="hidden" name="المنطقة_الزمنية" value="Asia/Aden (UTC+3 - Marib)" />
 
-          <div class="field">
-            <label for="reqName">الاسم الكامل</label>
-            <input id="reqName" name="الاسم" type="text" autocomplete="name" required maxlength="80" placeholder="أدخل اسمك" />
+            <div class="field">
+              <label for="reqType">نوع الطلب / القسم</label>
+              <select id="reqType" name="نوع_الطلب" required>
+                <option value="طلب مساعدة — بهو الاستقبال">طلب مساعدة — بهو الاستقبال</option>
+                <option value="تسجيل أسرة نازحة — بهو الاستقبال">تسجيل أسرة نازحة — بهو الاستقبال</option>
+                <option value="متابعة طلب — مكتب المتابعة">متابعة طلب — مكتب المتابعة</option>
+                <option value="تواصل واستفسار — ركن الدعم">تواصل واستفسار — ركن الدعم</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="reqName">الاسم الكامل</label>
+              <input id="reqName" name="الاسم" type="text" autocomplete="name" required maxlength="80" placeholder="أدخل اسمك" />
+            </div>
+
+            <div class="field">
+              <label for="reqEmail">البريد الإلكتروني للرد (Reply-To)</label>
+              <input id="reqEmail" name="email" type="email" autocomplete="email" required dir="ltr" placeholder="name@example.com" />
+            </div>
+
+            <div class="field">
+              <label for="reqArea">المنطقة أو المخيم في مأرب</label>
+              <input id="reqArea" name="المنطقة" type="text" maxlength="100" placeholder="مثال: مدينة مأرب / الجفينة" />
+            </div>
+
+            <div class="field">
+              <label for="reqWhen">
+                وقت التواصل المفضّل (اختياري)
+                <span class="tz-badge">Asia/Aden · UTC+3</span>
+              </label>
+              <input id="reqWhen" name="وقت_التواصل_المفضل" type="datetime-local" />
+            </div>
+
+            <div class="field">
+              <label for="reqDetails">تفاصيل الطلب أو الرسالة</label>
+              <textarea id="reqDetails" name="التفاصيل" rows="4" required maxlength="1500" placeholder="اكتب وصفًا مختصرًا لما تحتاجه أو استفسارك..."></textarea>
+            </div>
+
+            <button class="yh-btn yh-btn-primary full-width" id="submitBtn" type="submit">
+              <span>إرسال الطلب</span>
+            </button>
+            <div class="form-feedback" id="formFeedback" role="status" aria-live="polite"></div>
           </div>
-
-          <div class="field">
-            <label for="reqEmail">البريد الإلكتروني للرد (Reply-To)</label>
-            <input id="reqEmail" name="email" type="email" autocomplete="email" required dir="ltr" placeholder="name@example.com" />
-          </div>
-
-          <div class="field">
-            <label for="reqArea">المنطقة أو المخيم في مأرب</label>
-            <input id="reqArea" name="المنطقة" type="text" maxlength="100" placeholder="مثال: مدينة مأرب / الجفينة" />
-          </div>
-
-          <div class="field">
-            <label for="reqWhen">
-              وقت التواصل المفضّل (اختياري)
-              <span class="tz-badge">بتوقيت مأرب Asia/Aden · UTC+3</span>
-            </label>
-            <input id="reqWhen" name="وقت_التواصل_المفضل" type="datetime-local" />
-          </div>
-
-          <div class="field">
-            <label for="reqDetails">تفاصيل الطلب أو الرسالة</label>
-            <textarea id="reqDetails" name="التفاصيل" rows="4" required maxlength="1500" placeholder="اكتب وصفًا مختصرًا لما تحتاجه أو استفسارك..."></textarea>
-          </div>
-
-          <button class="btn btn-gold full-width" id="submitBtn" type="submit">إرسال الطلب</button>
-          <div class="form-feedback" id="formFeedback" role="status" aria-live="polite"></div>
         </form>
       </div>
     </section>
 
-    <!-- Contact Section -->
+    <!-- Contact Support Band -->
     <section class="section contact-band" id="contact">
-      <div>
-        <span class="kicker light">تواصل معنا</span>
-        <h2>كل خطوة تبدأ برسالة واضحة.</h2>
-        <p>فريق جسور يستقبل طلبات المساعدة والاستفسارات المجتمعية عبر النموذج أعلاه أو من داخل المقر الافتراضي.</p>
-      </div>
-      <div class="contact-actions">
-        <a class="btn btn-gold" href="#request">افتح نموذج التواصل</a>
-        <button class="btn btn-glass" type="button" id="enterFromContactBtn">ادخل المقر 3D</button>
+      <div class="container contact-inner">
+        <div>
+          <span class="kicker-yellow">تواصل معنا</span>
+          <h2>هل لديك استفسار أو تحتاج إلى مساعدة؟</h2>
+          <p>فريق جسور يستقبل طلبات المساعدة والاستفسارات المجتمعية عبر النموذج الموحّد أعلاه أو من داخل المقر الافتراضي.</p>
+        </div>
+        <div class="contact-actions">
+          <a class="yh-btn yh-btn-primary" href="#request"><span>افتح نموذج التواصل</span></a>
+          <button class="yh-btn yh-btn-outline" type="button" id="enterFromContactBtn"><span>دخول المقر 3D</span></button>
+        </div>
       </div>
     </section>
   </main>
 
+  <!-- Footer (YemenHR style: bg-slate-100, border-t-4 #FFBC00, structured columns) -->
   <footer class="site-footer">
-    <div class="brand">
-      <img class="brand-logo small" src="assets/watermarked_img_13327981197714564131.jpg" alt="شعار جسور" />
-      <span class="brand-text">
-        <strong>جسور</strong>
-        <small>منصة اجتماعية للنازحين · مأرب</small>
-      </span>
+    <div class="container footer-grid">
+      <div class="footer-brand">
+        <div class="brand">
+          <span class="brand-ring small">
+            <img class="brand-logo small" src="assets/watermarked_img_13327981197714564131.jpg" alt="شعار جسور" />
+          </span>
+          <span class="brand-text">
+            <strong>جسور</strong>
+            <small>منصة اجتماعية للنازحين · مأرب</small>
+          </span>
+        </div>
+        <p class="footer-blurb">المصدر المجتمعي لربط الأسر النازحة في مأرب بالطلبات والدعم والتواصل المباشر بوضوح وخصوصية.</p>
+      </div>
+
+      <div class="footer-col">
+        <h3>خدمات جسور</h3>
+        <ul>
+          <li><a href="#request">بهو الاستقبال — تقديم طلب</a></li>
+          <li><a href="#services">مكتب المتابعة والاستعلام</a></li>
+          <li><a href="#contact">ركن الدعم والتواصل</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-col">
+        <h3>مناطق الخدمة</h3>
+        <ul>
+          <li><a href="#request">مدينة مأرب</a></li>
+          <li><a href="#request">الجفينة</a></li>
+          <li><a href="#request">مديرية الوادي والمخيمات</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-col">
+        <h4 class="footer-support-title">هل لديك أسئلة؟</h4>
+        <p class="footer-support-text">تواصل معنا مباشرة عبر نموذج الدعم الموحّد بتوقيت مأرب.</p>
+        <a href="#request" class="footer-cta-link">أرسل رسالة ←</a>
+      </div>
     </div>
-    <p>© <span id="year"></span> جسور. محتوى المعاينة والبطاقات التوضيحية قابلة للتعديل الكامل من الملفات المصدرية.</p>
-    <a href="#home">العودة للأعلى ↑</a>
+    <div class="container footer-bottom">
+      <p>© <span id="year"></span> جسور. جميع الحقوق محفوظة.</p>
+      <a href="#home">العودة للأعلى ↑</a>
+    </div>
   </footer>
 
   <!-- Fullscreen 3D Experience Layer -->
@@ -274,7 +585,7 @@
     <!-- Context Prompt near Doors / Desk Papers -->
     <div class="vr-context" id="vrContext" hidden>
       <span id="vrContextText">بهو الاستقبال</span>
-      <button class="btn btn-gold btn-sm" id="vrContextAction" type="button">فتح استمارة المكتب</button>
+      <button class="yh-btn yh-btn-primary btn-sm" id="vrContextAction" type="button"><span>فتح استمارة المكتب</span></button>
     </div>
 
     <!-- Pause Overlay (Escape) -->
@@ -283,8 +594,8 @@
         <h3>تم إيقاف الجولة مؤقتًا</h3>
         <p>اضغط متابعة للعودة إلى التنقّل داخل المقر، أو استخدم القائمة للوصول إلى الأقسام.</p>
         <div class="hero-actions center">
-          <button class="btn btn-gold" id="vrResumeBtn" type="button">متابعة الجولة</button>
-          <button class="btn btn-glass" id="vrPauseExitBtn" type="button">العودة للصفحة الرئيسية</button>
+          <button class="yh-btn yh-btn-primary" id="vrResumeBtn" type="button"><span>متابعة الجولة</span></button>
+          <button class="yh-btn yh-btn-outline light-on-dark" id="vrPauseExitBtn" type="button"><span>العودة للصفحة الرئيسية</span></button>
         </div>
       </div>
     </div>
@@ -319,8 +630,8 @@
         </div>
         <p id="vrDeskText" class="vr-desk-text"></p>
         <div class="hero-actions">
-          <button class="btn btn-gold" id="vrDeskFormBtn" type="button">فتح الاستمارة الموحّدة</button>
-          <button class="btn btn-glass" id="vrDeskContinueBtn" type="button">مواصلة الاستكشاف</button>
+          <button class="yh-btn yh-btn-primary" id="vrDeskFormBtn" type="button"><span>فتح الاستمارة الموحّدة</span></button>
+          <button class="yh-btn yh-btn-outline light-on-dark" id="vrDeskContinueBtn" type="button"><span>مواصلة الاستكشاف</span></button>
         </div>
       </div>
     </div>
@@ -330,7 +641,7 @@
       <div class="vr-pause-card">
         <h3>العرض ثلاثي الأبعاد غير متاح على هذا المتصفح</h3>
         <p>يمكنك الوصول إلى جميع خدمات جسور وتقديم طلبك عبر الصفحة التقليدية مباشرةً.</p>
-        <button class="btn btn-gold" id="vrFallbackExitBtn" type="button">العودة إلى الخدمات والنموذج</button>
+        <button class="yh-btn yh-btn-primary" id="vrFallbackExitBtn" type="button"><span>العودة إلى الخدمات والنموذج</span></button>
       </div>
     </div>
   </div>
