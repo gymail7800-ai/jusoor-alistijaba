@@ -339,9 +339,7 @@
       return false;
     }
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.0));
-    const w = vrMount.clientWidth || window.innerWidth;
-  const h = vrMount.clientHeight || window.innerHeight;
-  renderer.setSize(w, h, false);
+    renderer.setSize(window.innerWidth, window.innerHeight);
     vrMount.innerHTML = '';
     vrMount.appendChild(renderer.domElement);
 
@@ -499,9 +497,7 @@
       if (!camera || !renderer) return;
       camera.aspect = window.innerWidth / window.innerHeight;
       camera.updateProjectionMatrix();
-      const w = vrMount.clientWidth || window.innerWidth;
-    const h = vrMount.clientHeight || window.innerHeight;
-    renderer.setSize(w, h, false);
+      renderer.setSize(window.innerWidth, window.innerHeight);
     });
 
     initialized = true;
@@ -810,13 +806,6 @@
   function enterVR(stationId = null) {
     vrShell.classList.add('open');
     vrShell.setAttribute('aria-hidden', 'false');
-  if (camera && renderer) {
-    const rw = vrMount.clientWidth || window.innerWidth;
-    const rh = vrMount.clientHeight || window.innerHeight;
-    camera.aspect = rw / rh;
-    camera.updateProjectionMatrix();
-    renderer.setSize(rw, rh, false);
-  }
     vrOpen = true;
     paused = false;
     panelOpen = false;
@@ -843,6 +832,13 @@
         camYaw = 0;
         camPitch = 0;
       }
+      if (renderer && camera && vrMount) {
+        const w = vrMount.clientWidth || window.innerWidth;
+        const h = vrMount.clientHeight || window.innerHeight;
+        renderer.setSize(w, h, false);
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+      }
       lastTime = performance.now();
       if (!rafId) loop(lastTime);
     };
@@ -864,6 +860,12 @@
   }
 
   document.getElementById('enterNowBtn').addEventListener('click', () => enterVR());
+  const enterFromNavBtn = document.getElementById('enterFromNavBtn');
+  if (enterFromNavBtn) enterFromNavBtn.addEventListener('click', () => {
+    if (mainNav) { mainNav.classList.remove('open'); }
+    if (menuToggle) { menuToggle.setAttribute('aria-expanded', 'false'); }
+    enterVR();
+  });
   document.getElementById('enterFromContactBtn').addEventListener('click', () => enterVR());
   document.querySelectorAll('[data-enter-station]').forEach((b) => {
     b.addEventListener('click', () => enterVR(b.dataset.enterStation));
@@ -912,4 +914,46 @@
     exitVR();
     openConventionalForm(st ? st.formType : 'طلب مساعدة — بهو الاستقبال');
   });
+
+  /* ===== 3b. البحث والتصفية السريعة للخدمات (ستايل YemenHR) ===== */
+  const catPills = document.querySelectorAll('.cat-pill');
+  const serviceSearch = document.getElementById('serviceSearch');
+  const serviceRows = document.querySelectorAll('.service-row');
+  const serviceCards = document.querySelectorAll('.service-m-card');
+  const servicesCountEl = document.getElementById('servicesCount');
+  const emptySearchMsg = document.getElementById('emptySearchMsg');
+  let activeCat = 'all';
+
+  function applyServiceFilters() {
+    const q = (serviceSearch ? serviceSearch.value : '').trim().toLowerCase();
+    let visibleCount = 0;
+    const matchItem = (el) => {
+      const cat = el.dataset.cat || '';
+      const hay = ((el.dataset.search || '') + ' ' + el.textContent).toLowerCase();
+      return (activeCat === 'all' || cat === activeCat) && (!q || hay.includes(q));
+    };
+    serviceRows.forEach((row) => {
+      const ok = matchItem(row);
+      row.hidden = !ok;
+      if (ok) visibleCount++;
+    });
+    serviceCards.forEach((card) => {
+      card.hidden = !matchItem(card);
+    });
+    if (servicesCountEl) servicesCountEl.textContent = String(visibleCount);
+    if (emptySearchMsg) emptySearchMsg.hidden = visibleCount > 0;
+  }
+
+  catPills.forEach((pill) => {
+    pill.addEventListener('click', () => {
+      catPills.forEach((p) => p.classList.remove('active'));
+      pill.classList.add('active');
+      activeCat = pill.dataset.cat || 'all';
+      applyServiceFilters();
+    });
+  });
+  if (serviceSearch) {
+    serviceSearch.addEventListener('input', applyServiceFilters);
+  }
+
 })();
