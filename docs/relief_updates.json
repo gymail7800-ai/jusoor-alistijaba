@@ -1,7 +1,22 @@
 {
-  "updated_utc": "2026-12-29 15:21 UTC",
+  "updated_utc": "2026-12-30 14:39 UTC",
   "source": "ReliefWeb (Yemen)",
   "items": [
+    {
+      "title": "Yemen: El CICR lleva insumos médicos urgentes a Taiz, y pide que el acceso humanitario no se interrumpa",
+      "url": "https://reliefweb.int/report/yemen/yemen-el-cicr-lleva-insumos-medicos-urgentes-taiz-y-pide-que-el-acceso-humanitario-no-se-interrumpa",
+      "published": "Wed, 30 Dec 2026 02:49:57 +0000"
+    },
+    {
+      "title": "Yemen: Yémen : le CICR achemine du matériel médical d’urgence à Taïz et appelle à assurer durablement l’accès humanitaire",
+      "url": "https://reliefweb.int/report/yemen/yemen-le-cicr-achemine-du-materiel-medical-durgence-taiz-et-appelle-assurer-durablement-lacces-humanitaire",
+      "published": "Wed, 30 Dec 2026 02:48:28 +0000"
+    },
+    {
+      "title": "Yemen: ICRC delivers urgent medical supplies to Taiz, calls for sustained humanitarian access [EN/AR/DE/RU/ZH]",
+      "url": "https://reliefweb.int/report/yemen/yemen-icrc-delivers-urgent-medical-supplies-taiz-calls-sustained-humanitarian-access-enarderuzh",
+      "published": "Wed, 30 Dec 2026 02:43:45 +0000"
+    },
     {
       "title": "Yemen: Weekly Mobility and Needs Monitoring (20 – 26 December 2026)",
       "url": "https://reliefweb.int/report/yemen/yemen-weekly-mobility-and-needs-monitoring-20-26-december-2026",
@@ -16,21 +31,6 @@
       "title": "WHO supports national emergency medical teams to deliver lifesaving care across three governorates in Yemen",
       "url": "https://reliefweb.int/report/yemen/who-supports-national-emergency-medical-teams-deliver-lifesaving-care-across-three-governorates-yemen",
       "published": "Mon, 28 Dec 2026 11:09:07 +0000"
-    },
-    {
-      "title": "Yemen: El CICR llama a que se protejan las instalaciones de salud en un contexto de tensión para los hospitales a causa de las hostilidades",
-      "url": "https://reliefweb.int/report/yemen/yemen-el-cicr-llama-que-se-protejan-las-instalaciones-de-salud-en-un-contexto-de-tension-para-los-hospitales-causa-de-las-hostilidades",
-      "published": "Mon, 28 Dec 2026 03:22:18 +0000"
-    },
-    {
-      "title": "Yemen SLSC Situation Update - 27 December 2026 - DTM Displacement Data",
-      "url": "https://reliefweb.int/report/yemen/yemen-slsc-situation-update-27-december-2026-dtm-displacement-data",
-      "published": "Sun, 27 Dec 2026 08:39:59 +0000"
-    },
-    {
-      "title": "Yemen SLSC Situation Update - 27 December 2026 - RRM Displacement Data",
-      "url": "https://reliefweb.int/report/yemen/yemen-slsc-situation-update-27-december-2026-rrm-displacement-data",
-      "published": "Sun, 27 Dec 2026 08:36:07 +0000"
     }
   ]
 }
