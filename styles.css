@@ -1454,3 +1454,66 @@ button { font-family: inherit; }
   html { scroll-behavior: auto; }
   * { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
 }
+
+/* ===== Digital Job Opportunities Roadmap ===== */
+.roadmap-lead {
+  max-width: 720px;
+  margin: -10px auto 26px;
+  text-align: center;
+  color: var(--ink-500);
+  font-size: 16px;
+}
+.roadmap-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(235px, 1fr));
+  gap: 16px;
+}
+.roadmap-card {
+  background: var(--white);
+  border: 1px solid var(--border-soft);
+  border-bottom: 4px solid var(--yh-yellow);
+  border-radius: 8px 8px 0 0;
+  padding: 20px;
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.18s ease, box-shadow 0.2s ease;
+}
+.roadmap-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+.roadmap-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.roadmap-step {
+  font-family: 'Inter', sans-serif;
+  font-size: 20px;
+  font-weight: 800;
+  color: #B45309;
+}
+.cat-mini {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 999px;
+  color: var(--ink-800);
+}
+.roadmap-card h3 {
+  margin: 0 0 8px;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--ink-800);
+}
+.roadmap-card p {
+  margin: 0;
+  font-size: 14.5px;
+  color: var(--ink-500);
+  line-height: 1.55;
+}
+.roadmap-cta {
+  margin-top: 24px;
+  text-align: center;
+}
