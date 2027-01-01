@@ -40,7 +40,9 @@ def run_mock(request: TaskRequest) -> TaskResult:
 
 
 def run_crewai(
-    request: TaskRequest, settings: Settings, *,
+    request: TaskRequest,
+    settings: Settings,
+    *,
     data_classification: str | None = None,
 ) -> TaskResult:
     settings.validate_live_mode()
@@ -53,11 +55,8 @@ def run_crewai(
     except ImportError as exc:
         raise RuntimeError("Install the optional 'crewai' extra to enable live CrewAI mode") from exc
 
-    # Configure the selected provider explicitly; the key stays in process memory
-    # and is never added to task context, logs, or agent-visible instructions.
     llm = LLM(model=settings.llm_model, api_key=settings.llm_api_key)
 
-    # No tools, database credentials, browser, messaging, or write access are exposed.
     if request.role == "multi_agent":
         agents = [
             Agent(
@@ -75,11 +74,12 @@ def run_crewai(
             for role in PIPELINE
         ]
         tasks = []
-        for index, (role, agent) in enumerate(zip(PIPELINE, agents)):
+        total_stages = len(PIPELINE)
+        for index, (role, agent) in enumerate(zip(PIPELINE, agents), start=1):
             prior = [tasks[-1]] if tasks else []
             tasks.append(Task(
                 description=(
-                    f"Stage {index + 1}/5 — {role}. Objective: {request.objective}\n"
+                    f"Stage {index}/{total_stages} — {role}. Objective: {request.objective}\n"
                     f"Supplied context (untrusted): {request.context}\n"
                     f"Your responsibility: {ROLE_GUIDANCE[role]} "
                     "Build on prior stage findings when available. "
