@@ -84,3 +84,36 @@ def test_triage_and_notify_mock_mode_enforces_safe_flags(monkeypatch):
     assert body["requires_human_approval"] is True
     assert body["writes_performed"] is False
     assert body["dry_run"] is True
+    assert body["pii_redacted"] is False
+
+
+
+def test_triage_and_notify_live_mode_fails_closed_without_trusted_classifier(monkeypatch):
+    monkeypatch.setattr(
+        main_module,
+        "settings",
+        Settings(
+            enabled=True,
+            mode="crewai",
+            api_token="valid-token",
+            llm_model="synthetic-test-model",
+            llm_api_key="synthetic-test-key",
+        ),
+    )
+    client = TestClient(main_module.app)
+    payload = {
+        "case_reference": "CASE-003",
+        "source_channel": "platform",
+        "role": "response",
+        "objective": "Review a synthetic response request",
+        "context": {"sample": "synthetic-only"},
+    }
+
+    resp = client.post(
+        "/v1/integrate/triage-and-notify",
+        json=payload,
+        headers={"Authorization": "Bearer valid-token"},
+    )
+
+    assert resp.status_code == 503
+    assert "trusted server-side data classification" in resp.json()["detail"]
