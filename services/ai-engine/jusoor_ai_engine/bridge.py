@@ -112,7 +112,7 @@ def execute_triage_and_notify(
     return IntegrationTriageResult(
         status=engine_result.status,
         dry_run=bool(package["dry_run"]),
-        pii_redacted=True,
+        pii_redacted=False,
         case_reference=clean_case_ref,
         source_channel=req.source_channel,
         role=req.role,
