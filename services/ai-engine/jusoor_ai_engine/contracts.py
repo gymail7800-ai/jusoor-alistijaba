@@ -26,6 +26,7 @@ class TaskResult(BaseModel):
     requires_human_approval: bool = True
     writes_performed: bool = False
 
+
 class IntegrationTriageRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     case_reference: str = Field(min_length=3, max_length=120)
@@ -47,7 +48,8 @@ class IntegrationTriageResult(BaseModel):
     model_config = ConfigDict(extra="forbid")
     status: Literal["simulated", "completed", "blocked"]
     dry_run: bool = True
-    pii_redacted: bool = True
+    # Pattern redaction is incomplete; True is reserved for a future verified classifier/redactor.
+    pii_redacted: bool = False
     case_reference: str
     source_channel: Literal["platform", "telegram", "web"]
     role: AgentRole
