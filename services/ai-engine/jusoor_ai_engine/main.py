@@ -44,6 +44,7 @@ def create_task(request: TaskRequest, authorization: str | None = Header(default
         # Do not expose provider internals, prompts, or secrets to callers.
         raise HTTPException(status_code=502, detail="Agent execution failed") from exc
 
+
 @app.post("/v1/integrate/triage-and-notify", response_model=IntegrationTriageResult)
 def integrate_triage_and_notify(
     request: IntegrationTriageRequest,
@@ -57,8 +58,9 @@ def integrate_triage_and_notify(
     if not settings.enabled:
         raise HTTPException(status_code=423, detail="AI engine is disabled")
     try:
-        return execute_triage_and_notify(request, mode=settings.mode)
+        return execute_triage_and_notify(request, mode=settings.mode, settings=settings)
     except RuntimeError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
     except Exception as exc:
+        # Do not expose provider internals, prompts, or raw request context.
         raise HTTPException(status_code=502, detail="Integration bridge execution failed") from exc
