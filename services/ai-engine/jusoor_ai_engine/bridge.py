@@ -2,25 +2,26 @@ import logging
 import re
 from typing import Any
 
+from .config import Settings
 from .contracts import IntegrationTriageRequest, IntegrationTriageResult, TaskRequest
 from .crew_runtime import run_crewai, run_mock
 
 logger = logging.getLogger("jusoor_ai_engine.bridge")
 
-_EMAIL_RE = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
+_EMAIL_RE = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}")
 _PHONE_RE = re.compile(
-    r"(?<!\w)(?:\+\d{1,3}[\s.-]?|\b00\d{1,3}[\s.-]?|\b0\d{1,3}[\s.-]?)"
-    r"(?:\(?\d{2,4}\)?[\s.-]?){1,3}\d{3,4}(?!\w)"
-    r"|\b\d{3}[-.\s]\d{3}[-.\s]\d{3,4}\b"
+    r"(?<!\\w)(?:\\+\\d{1,3}[\\s.-]?|\\b00\\d{1,3}[\\s.-]?|\\b0\\d{1,3}[\\s.-]?)"
+    r"(?:\\(?\\d{2,4}\\)?[\\s.-]?){1,3}\\d{3,4}(?!\\w)"
+    r"|\\b\\d{3}[-.\\s]\\d{3}[-.\\s]\\d{3,4}\\b"
 )
 _ID_RE = re.compile(
-    r"(?i)(?:\b(?:id|national[_\s-]*id|passport|nid|ssn)[\s:#-]*[A-Za-z0-9-]{4,}\b"
-    r"|\b\d{6,16}\b)"
+    r"(?i)(?:\\b(?:id|national[_\\s-]*id|passport|nid|ssn)[\\s:#-]*[A-Za-z0-9-]{4,}\\b"
+    r"|\\b\\d{6,16}\\b)"
 )
 
 
 def redact_pii(text: str) -> str:
-    """Remove emails, phone numbers, and ID numbers before agent execution or logging."""
+    """Apply limited pattern redaction; this is not a data-classification guarantee."""
     if not text:
         return text
     sanitized = _EMAIL_RE.sub("[REDACTED_EMAIL]", text)
@@ -30,7 +31,7 @@ def redact_pii(text: str) -> str:
 
 
 def redact_context(context: dict[str, str]) -> dict[str, str]:
-    """Return a copy of context with all keys and values redacted for PII."""
+    """Return a copy of context with known-pattern redaction applied."""
     return {redact_pii(str(k)): redact_pii(str(v)) for k, v in context.items()}
 
 
@@ -42,7 +43,7 @@ def build_safe_integration_payload(
     telegram_chat_ref: str | None = None,
     mode: str = "mock",
 ) -> dict[str, Any]:
-    """Build and format the safe integration payload for platform, Telegram, and engine."""
+    """Build review-only integration payloads; never sends or writes."""
     is_dry_run = mode == "mock"
     safe_case_ref = redact_pii(case_reference)
     safe_summary = redact_pii(engine_summary)
@@ -56,7 +57,6 @@ def build_safe_integration_payload(
         "sent": False,
         "requires_human_approval": True,
     }
-
     platform_payload: dict[str, str | bool] = {
         "case_reference": safe_case_ref,
         "source_channel": source_channel,
@@ -65,7 +65,6 @@ def build_safe_integration_payload(
         "requires_human_approval": True,
         "writes_performed": False,
     }
-
     return {
         "dry_run": is_dry_run,
         "telegram_draft": telegram_draft,
@@ -77,19 +76,17 @@ def build_safe_integration_payload(
 
 def execute_triage_and_notify(
     req: IntegrationTriageRequest,
+    *,
     mode: str = "mock",
+    settings: Settings,
 ) -> IntegrationTriageResult:
-    """Redact PII, run the AI engine in safe mode, and format the review-ready payload."""
+    """Run mock triage or fail closed until a trusted classifier is integrated."""
     clean_case_ref = redact_pii(req.case_reference)
     clean_objective = redact_pii(req.objective)
     clean_context = redact_context(req.context)
 
-    logger.info(
-        "Running integration triage bridge for case=%s channel=%s mode=%s",
-        clean_case_ref,
-        req.source_channel,
-        mode,
-    )
+    # Avoid logging case references or request content, even after regex redaction.
+    logger.info("Running integration triage bridge mode=%s channel=%s", mode, req.source_channel)
 
     task_req = TaskRequest(
         role=req.role,
@@ -100,7 +97,9 @@ def execute_triage_and_notify(
     if mode == "mock":
         engine_result = run_mock(task_req)
     else:
-        engine_result = run_crewai(task_req)
+        # No trusted classification resolver is wired into this route yet.
+        # run_crewai therefore rejects the request before importing CrewAI/LLM.
+        engine_result = run_crewai(task_req, settings)
 
     safe_summary = redact_pii(engine_result.summary)
     package = build_safe_integration_payload(
@@ -110,7 +109,6 @@ def execute_triage_and_notify(
         telegram_chat_ref=req.telegram_chat_ref,
         mode=mode,
     )
-
     return IntegrationTriageResult(
         status=engine_result.status,
         dry_run=bool(package["dry_run"]),
