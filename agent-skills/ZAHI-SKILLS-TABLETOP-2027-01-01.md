@@ -12,10 +12,10 @@
 |---|---|---|
 | system-analyst | `system-analyst/SKILL.md` | `79a4c5d3d80b78cee839c225dd63183b46e3ce87` |
 | db-designer | `db-designer/SKILL.md` | `f88ae9b3fb6b0d5ecf3da9c4bbdae3121f6cacfa` |
-| security-check | `security-check/SKILL.md` | `(راجع بصمة الملف في المصدر قبل أي إعادة استخدام)` |
+| security-check | `security-check/SKILL.md` | `529eeb91b34d224ef3dd88aaae29a16dc202c3b5` |
 | project-memory | `project-memory/SKILL.md` | `fb212236aca9a0690f7d3b46f50dc138f6dc66a8` |
 
-> ملاحظة: لم تُثبت بصمة security-check في سجل هذه الجولة؛ لذلك لا يُسمح بإعادة استخدامه أو نسخه اعتماداً على هذا التقرير وحده. يجب جلب البصمة من GitHub قبل أي مراجعة لاحقة.
+
 
 ## 2. منهجية التقييم
 
