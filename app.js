@@ -190,20 +190,32 @@
         return;
       }
 
-      try {
-        const res = await fetch(EMAIL_CONFIG.ENDPOINT, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-          body: JSON.stringify(payload)
-        });
-        if (!res.ok) throw new Error('network_error');
-        feedbackEl.className = 'form-feedback ok';
-        feedbackEl.textContent = 'تم استلام طلبك بنجاح. سيتواصل معك فريق جسور للرد والتأكيد عبر بريدك الإلكتروني.';
-        unifiedForm.reset();
-      } catch (err) {
-        feedbackEl.className = 'form-feedback err';
-        feedbackEl.textContent = 'تعذّر إرسال الطلب مؤقتًا. احتفظنا ببياناتك في الحقول، يمكنك المحاولة مجددًا.';
-      } finally {
+    try {
+const fd = new FormData();
+Object.entries(payload).forEach(([k, v]) => fd.append(k, String(v)));
+fd.append('_url', window.location.href);
+const res = await fetch(EMAIL_CONFIG.ENDPOINT, {
+method: 'POST',
+headers: { Accept: 'application/json' },
+body: fd
+});
+const data = await res.json().catch(() => ({}));
+if (!res.ok || data.success === 'false' || data.success === false) {
+const msg = String(data.message || '');
+if (msg.toLowerCase().includes('activation')) {
+feedbackEl.className = 'form-feedback ok';
+feedbackEl.textContent = 'تم إرسال رسالة التفعيل إلى بريد الاستقبال المعتمد. يرجى فتح البريد (والرسائل غير المرغوب فيها) والضغط على Activate Form.';
+return;
+}
+throw new Error(msg || 'network_error');
+}
+feedbackEl.className = 'form-feedback ok';
+feedbackEl.textContent = 'تم استلام طلبك بنجاح. سيتواصل معك فريق جسور للرد والتأكيد عبر بريدك الإلكتروني.';
+unifiedForm.reset();
+} catch (err) {
+feedbackEl.className = 'form-feedback err';
+feedbackEl.textContent = 'تعذّر إرسال الطلب مؤقتًا (' + (err && err.message ? err.message : 'network') + '). احتفظنا ببياناتك في الحقول، يمكنك المحاولة مجددًا.';
+} finally {
         isSending = false;
         submitBtn.disabled = false;
         submitBtn.textContent = 'إرسال الطلب';
