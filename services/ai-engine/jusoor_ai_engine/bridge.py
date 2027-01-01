@@ -8,15 +8,15 @@ from .crew_runtime import run_crewai, run_mock
 
 logger = logging.getLogger("jusoor_ai_engine.bridge")
 
-_EMAIL_RE = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}")
+_EMAIL_RE = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
 _PHONE_RE = re.compile(
-    r"(?<!\\w)(?:\\+\\d{1,3}[\\s.-]?|\\b00\\d{1,3}[\\s.-]?|\\b0\\d{1,3}[\\s.-]?)"
-    r"(?:\\(?\\d{2,4}\\)?[\\s.-]?){1,3}\\d{3,4}(?!\\w)"
-    r"|\\b\\d{3}[-.\\s]\\d{3}[-.\\s]\\d{3,4}\\b"
+    r"(?<!\w)(?:\+\d{1,3}[\s.-]?|\b00\d{1,3}[\s.-]?|\b0\d{1,3}[\s.-]?)"
+    r"(?:\(?\d{2,4}\)?[\s.-]?){1,3}\d{3,4}(?!\w)"
+    r"|\b\d{3}[-.\s]\d{3}[-.\s]\d{3,4}\b"
 )
 _ID_RE = re.compile(
-    r"(?i)(?:\\b(?:id|national[_\\s-]*id|passport|nid|ssn)[\\s:#-]*[A-Za-z0-9-]{4,}\\b"
-    r"|\\b\\d{6,16}\\b)"
+    r"(?i)(?:\b(?:id|national[_\s-]*id|passport|nid|ssn)[\s:#-]*[A-Za-z0-9-]{4,}\b"
+    r"|\b\d{6,16}\b)"
 )
 
 
