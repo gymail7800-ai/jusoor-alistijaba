@@ -1,6 +1,6 @@
 from jusoor_ai_engine.config import Settings
 from jusoor_ai_engine.contracts import IntegrationTriageRequest
-from jusoor_ai_engine.bridge import execute_triage_and_notify
+from jusoor_ai_engine.bridge import execute_triage_and_notify, redact_pii
 
 
 def test_bridge_mock_returns_review_only_payload():
@@ -18,7 +18,9 @@ def test_bridge_mock_returns_review_only_payload():
     )
 
     assert result.status == "simulated"
-    assert result.dry_run is True\n    # Regex-only pattern masking is not proof that all PII has been removed.\n    assert result.pii_redacted is False
+    assert result.dry_run is True
+    # Regex-only pattern masking is not proof that all PII has been removed.
+    assert result.pii_redacted is False
     assert result.requires_human_approval is True
     assert result.writes_performed is False
     assert result.telegram_draft["sent"] is False
@@ -58,3 +60,11 @@ def test_bridge_live_mode_fails_closed_without_trusted_classifier(monkeypatch):
         raise AssertionError("Live bridge must remain blocked without trusted classification")
 
     assert imported == []
+
+
+def test_redact_pii_masks_email_and_labeled_identifier():
+    value = redact_pii("Contact user@example.com; national_id: 123456789")
+    assert "user@example.com" not in value
+    assert "123456789" not in value
+    assert "[REDACTED_EMAIL]" in value
+    assert "[REDACTED_ID]" in value
