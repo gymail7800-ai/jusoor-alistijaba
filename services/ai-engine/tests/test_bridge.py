@@ -18,7 +18,7 @@ def test_bridge_mock_returns_review_only_payload():
     )
 
     assert result.status == "simulated"
-    assert result.dry_run is True
+    assert result.dry_run is True\n    # Regex-only pattern masking is not proof that all PII has been removed.\n    assert result.pii_redacted is False
     assert result.requires_human_approval is True
     assert result.writes_performed is False
     assert result.telegram_draft["sent"] is False
